@@ -4228,6 +4228,13 @@ describe('round 39: Eureka sealed-bid sale', () => {
       const p = loadPacket(`analyzed:${tx.id}`); const at = new Date('2026-11-27T19:00:00Z');
       expect(dealNextTask(tx, p, at, stage).label).toBe(`Overdue by 2 days: ${what} for 9 Fir.`);
       expect(packetSections(tx, p, at).find((x) => x.key === 'dates')!.lines).toContain(`Next: ${what}, overdue by 2 days`);
+      // (Round 142: ticking that reminder, dated after the sale's 20 days, raises no "sale may be void" step: it isn't one of the sale's payoffs.)
+      for (const sidRow of [true, false]) {
+        savePacket(`analyzed:${tx.id}`, { ...p, dates: p.dates.filter((x) => sidRow || !/^SID certificate payoff/.test(x.what)).map((x) => (x.own ? { ...x, resolved: true } : x)) });
+        const q = loadPacket(`analyzed:${tx.id}`);
+        const t = dealNextTask(tx, q, at, stage);
+        expect(`${t.label} ${JSON.stringify([t.tick, t.record, t.undo, t.advance2])} ${packetSections(tx, q, at).find((x) => x.key === 'dates')!.lines.join(' ')}`).not.toMatch(/sale stands|sale is void|after the 20-day deadline/);
+      }
     }
   });
 });
