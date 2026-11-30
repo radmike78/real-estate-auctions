@@ -4237,4 +4237,23 @@ describe('round 39: Eureka sealed-bid sale', () => {
       }
     }
   });
+  it('round 142 content: a 20-day SID deadline on a Sunday or legal holiday cites NRS 10.165 once, with an asterisk; a Saturday does not', async () => {
+    const { sidClosedNote, sidNextDayLaw } = await import('./dealStage');
+    const { suggestedDates, loadPacket } = await import('./dealPacket');
+    const tx: Deal = { ...deal, id: 'v142c', name: '5 Oak', state: 'NV', county: 'Washoe', kind: 'taxSale', plan: 'flip', stage: 'contract' };
+    saveDeals([tx]);
+    const mk = (sale: string, sid: string) => { savePacket(`analyzed:${tx.id}`, { ...EMPTY_PACKET, dates: suggestedDates(tx).map((w) => (/^Sale day/.test(w) ? { when: sale, what: w, who: 'T', resolved: true } : /^Payment deadline/.test(w) ? { when: sale, what: w, who: 'Me', resolved: true } : /^SID certificate payoff/.test(w) ? { when: sid, what: w, who: 'City of Reno' } : { when: '', what: w, who: '' })) }); return loadPacket(`analyzed:${tx.id}`); };
+    const sun = mk('2026-11-16', '2026-12-07'); // deadline Sunday Dec 6
+    const at = new Date('2026-11-30T19:00:00Z');
+    expect(sidNextDayLaw(sun)).toMatch(/NRS 10\.165\)\. Whether that covers this 20-day payoff is a legal question\*/);
+    expect(sidClosedNote(tx, sun, at)).toMatch(/NRS 10\.165/);
+    const label = dealNextTask(tx, sun, at, 'contract').label;
+    expect(label.match(/NRS 10\.165/g)?.length).toBe(1);
+    expect(label).toMatch(/Pay by Dec 4, 2026/);
+    const sat = mk('2026-11-15', '2026-12-07'); // deadline Saturday Dec 5
+    expect(sidNextDayLaw(sat)).toBe('');
+    expect(dealNextTask(tx, sat, at, 'contract').label).not.toMatch(/NRS 10\.165/);
+    const hol = mk('2026-11-06', '2026-11-25'); // deadline Thanksgiving, Nov 26
+    expect(sidNextDayLaw(hol)).toMatch(/NRS 10\.165/);
+  });
 });
