@@ -828,7 +828,9 @@ describe('Nevada round 4 flow', () => {
     const fresh = { when: '2026-11-05', what: 'Sale day', who: 'T', resolved: true };
     const undated = { ...EMPTY_PACKET, dates: [fresh, { when: '', what: 'Treasurer’s deed recorded', who: 'Treasurer', resolved: true }] };
     savePacket(`analyzed:${tax.id}`, undated);
-    expect(stageTasks(tax, 'contract', undated, later).some((x) => x.key === 'sid-affidavit')).toBe(true);
+    // (Some of the SID state reads the real clock: pin it to the test's day, so the test doesn't expire with the calendar.)
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(later);
+    try { expect(stageTasks(tax, 'contract', undated, later).some((x) => x.key === 'sid-affidavit')).toBe(true); } finally { vi.useRealTimers(); }
     expect(stageTasks(tax, 'contract', undated, later).find((x) => !x.done)?.key).not.toBe('record');
     // The Won hint says so while the SID step is open, and puts an overdue SID payoff first.
     const won = { ...tax, stage: 'contract' as const };
