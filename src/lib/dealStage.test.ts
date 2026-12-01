@@ -4268,18 +4268,30 @@ describe('round 39: Eureka sealed-bid sale', () => {
     const mk = (loan: string, insDone = false) => ({ ...EMPTY_PACKET, dates: [{ when: '2026-11-16', what: 'Offer accepted (Day 0)', who: 'Me', resolved: true }, { when: '2026-11-19', what: 'Earnest money due', who: 'Me', resolved: true }, { when: '2026-11-27', what: 'Inspection period ends', who: 'Me', resolved: insDone }, { when: loan, what: 'Loan approval deadline', who: 'Lender' }, { when: '2026-12-18', what: 'Closing', who: 'Title' }] });
     const t = dealNextTask(listing, mk('2026-12-08'), at, 'contract');
     expect(t.label).toMatch(/inspection period .* ended 11 days ago/);
-    expect(t.label).toMatch(/ Also today: Loan approval deadline \(Dec 8, 2026\), still open in Key dates\.$/);
-    expect(t.label.match(/Also today/g)).toHaveLength(1);
+    expect(t.label).toMatch(/ Also still open in Key dates: Loan approval deadline \(today, Dec 8, 2026\)\.$/);
+    expect(t.label.match(/Also still open/g)).toHaveLength(1);
     const next = packetSections(listing, mk('2026-12-08'), at).find((x) => x.key === 'dates')!.lines.find((x) => /^Next:/.test(x))!;
     expect(next).toMatch(/Inspection period ends/);
-    expect(next).toMatch(/ Also today: Loan approval deadline \(Dec 8, 2026\)\.$/);
-    expect(dealNextTask(listing, mk('2026-12-09'), at, 'contract').label).toMatch(/ Also tomorrow: Loan approval deadline \(Dec 9, 2026\)/);
-    // Two days out, or with no older open date, nothing is added.
-    expect(dealNextTask(listing, mk('2026-12-10'), at, 'contract').label).not.toMatch(/Also to/);
+    expect(next).toMatch(/ Also still open in Key dates: Loan approval deadline \(today, Dec 8, 2026\)\.$/);
+    expect(dealNextTask(listing, mk('2026-12-09'), at, 'contract').label).toMatch(/Loan approval deadline \(tomorrow, Dec 9, 2026\)/);
+    // The day after, it stays named while its row is open.
+    expect(dealNextTask(listing, mk('2026-12-07'), at, 'contract').label).toMatch(/Loan approval deadline \(passed Dec 7, 2026\)/);
+    // Two days out, nothing is added; once the older row is answered, the date leads its own step.
+    expect(dealNextTask(listing, mk('2026-12-10'), at, 'contract').label).not.toMatch(/Also still open/);
     const lead = dealNextTask(listing, mk('2026-12-08', true), at, 'contract').label;
     expect(lead).toMatch(/Loan approval deadline/);
-    expect(lead).not.toMatch(/Also to/);
+    expect(lead).not.toMatch(/Also still open/);
+    // Two dates due the same day, no older row: the second is named, once, in one sentence with a third.
+    const same = { ...EMPTY_PACKET, dates: [{ when: '2026-11-16', what: 'Offer accepted (Day 0)', who: 'Me' }, { when: '2026-12-08', what: 'Inspection period ends', who: 'Me' }, { when: '2026-12-08', what: 'Loan approval deadline', who: 'Lender' }, { when: '2026-12-09', what: 'Closing', who: 'Title' }] };
+    const st = dealNextTask(listing, same, at, 'contract').label;
+    expect(st).toMatch(/ Also still open in Key dates: Loan approval deadline \(today, Dec 8, 2026\); Closing \(tomorrow, Dec 9, 2026\)\.$/);
+    expect(st).not.toMatch(/Offer accepted \(Day 0\) \(/);
+    // "Closing" due today is named even when the leading step uses the word "closing" in passing.
+    const names = (await import('./dealPacket')).suggestedDates(listing);
+    const disc = names.find((w) => /disclosure/i.test(w))!;
+    const cl = { ...EMPTY_PACKET, dates: [{ when: '2026-11-27', what: disc, who: 'Seller' }, { when: '2026-12-08', what: 'Closing', who: 'Title' }] };
+    expect(dealNextTask(listing, cl, at, 'contract').label).toMatch(/Also still open in Key dates: Closing \(today, Dec 8, 2026\)\.$/);
     // Not on an auction win.
-    expect(dealNextTask({ ...nvFlip, stage: 'contract' as const }, mk('2026-12-08'), at, 'contract').label).not.toMatch(/Also to/);
+    expect(dealNextTask({ ...nvFlip, stage: 'contract' as const }, mk('2026-12-08'), at, 'contract').label).not.toMatch(/Also still open/);
   });
 });

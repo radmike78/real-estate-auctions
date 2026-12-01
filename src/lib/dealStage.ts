@@ -1471,17 +1471,20 @@ const noSaleDayBoth = (t: PlanTask, d: Deal, p: PacketData, stage: DealStage): P
   /* (a label that doesn't end its sentence gets a full stop first) */ const join = (w: string) => (/[.!?*”)]$/.test(w.trim()) ? w : `${w}.`) + add;
   return add ? { ...t, label: join(t.label), ...(t.text ? { text: join(t.text) } : {}) } : t;
 };
-/** Under contract on an offer: the contract's own dates that fall today or tomorrow while an older one is still open (the older one leads the step). */
-export const alsoDueRows = (d: Deal, p: PacketData, now: Date, stage: DealStage = stageOf(d)): (PacketData['dates'][number] & { days: number })[] => {
+/** Under contract on an offer: the contract's own deadlines still open that are due tomorrow, today or already passed, other than the one the step is about. */
+export const alsoDueRows = (d: Deal, p: PacketData, now: Date, body: string, stage: DealStage = stageOf(d)): (PacketData['dates'][number] & { days: number })[] => {
   if (stage !== 'contract' || wayOf(d) !== 'offer') return [];
   const today = dayOf(d, now);
-  const open = p.dates.filter((x) => !!x.when && !x.resolved && officialRow(d, x)).map((x) => ({ ...x, days: Math.round((Date.parse(`${x.when}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 864e5) }));
-  return open.some((x) => x.days < 0) ? open.filter((x) => x.days === 0 || x.days === 1).sort((a, b) => a.days - b.days) : [];
+  /* (events, not deadlines) */ const event = (w: string) => /^(Offer accepted|Acceptance|Contract signed|Approval notice received)/i.test(w.trim());
+  const open = p.dates.filter((x) => !!x.when && !x.resolved && officialRow(d, x) && !event(x.what)).map((x) => ({ ...x, days: Math.round((Date.parse(`${x.when}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 864e5) })).filter((x) => x.days <= 1).sort((x, y) => x.days - y.days);
+  /* (the row the step is about: the most overdue one whose first words the step uses, in any case) */ const low = body.toLowerCase(); const head = (w: string) => w.replace(/\([^)]*\)/g, ' ').trim().split(/[\s:]+/).slice(0, 2).join(' ').toLowerCase();
+  const lead = open.find((x) => !!head(x.what) && low.includes(head(x.what)));
+  return open.filter((x) => x !== lead && !body.includes(x.what));
 };
-/** The sentence that names them, leaving out any the text already names. */
+/** One sentence that names them. */
 export const alsoDueText = (d: Deal, p: PacketData, now: Date, body: string, stage: DealStage = stageOf(d)): string => {
-  const rows = alsoDueRows(d, p, now, stage).filter((x) => !body.toLowerCase().includes(x.what.toLowerCase()));
-  return rows.map((x) => ` Also ${x.days === 0 ? 'today' : 'tomorrow'}: ${x.what} (${prettyDay(x.when)}), still open in Key dates.`).join('');
+  const rows = alsoDueRows(d, p, now, body, stage);
+  return rows.length ? ` Also still open in Key dates: ${rows.map((x) => `${x.what.replace(/[:.]\s*$/, '')} (${x.days === 0 ? 'today, ' : x.days === 1 ? 'tomorrow, ' : 'passed '}${prettyDay(x.when)})`).join('; ')}.` : '';
 };
 const alsoDue = (t: PlanTask, d: Deal, p: PacketData, now: Date, stage: DealStage): PlanTask => {
   if (t.done) return t;
