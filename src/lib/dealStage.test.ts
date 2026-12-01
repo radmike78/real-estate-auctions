@@ -4330,4 +4330,25 @@ describe('round 39: Eureka sealed-bid sale', () => {
     // Not on an auction win.
     expect(dealNextTask({ ...nvFlip, stage: 'contract' as const }, mk('2026-12-08'), at, 'contract').label).not.toMatch(/Also still open/);
   });
+
+  it('round 146 clarity: a Nevada lien in hand or held keeps the “The owner paid” button on whichever step leads', () => {
+    const at = new Date('2027-06-01T18:00:00Z');
+    const nvFlip: Deal = { id: 'l146', name: 'SID cert 44', state: 'NV', county: 'Clark', kind: 'taxSale', plan: 'flip', notes: '', done: [], updatedAt: '2026-12-01T00:00:00Z' };
+    const lien = { ...nvFlip, kind: 'lien' as const, plan: 'lien' as const };
+    const p = { ...EMPTY_PACKET, dates: [{ when: '2026-12-15', what: 'Sale day', who: '', resolved: true }, { when: '2026-12-16', what: 'Payment deadline', who: 'Me', resolved: true }] };
+    savePacket('analyzed:l146', p);
+    for (const st of ['closed', 'owned'] as const) {
+      // every stage step done: the fallback step still offers it
+      localStorage.setItem(DEAL_STEPS_KEY, JSON.stringify({ 'analyzed:l146': { done: ROADMAP.map((x) => x.id), status: {} } }));
+      expect(dealNextTask({ ...lien, stage: st }, p, at, st).label).toMatch(st === 'closed' ? /^Mark SID cert 44 as holding/ : /^Find your next lien sale/);
+      expect(dealNextTask({ ...lien, stage: st }, p, at, st).advance2?.label).toMatch(/^The owner paid for /);
+      localStorage.removeItem(DEAL_STEPS_KEY);
+      expect(dealNextTask({ ...lien, stage: st }, p, at, st).advance2?.label).toMatch(/^The owner paid for /);
+    }
+    // Not before the certificate, not once the payoff is recorded, not on another kind of sale.
+    expect(dealNextTask({ ...lien, stage: 'contract' as const }, p, at, 'contract').advance2?.label ?? '').not.toMatch(/^The owner paid for /);
+    const paidRow = dealNextTask({ ...lien, stage: 'owned' as const }, p, at, 'owned').advance2!.addRow!;
+    expect(dealNextTask({ ...lien, stage: 'owned' as const }, { ...p, dates: [...p.dates, paidRow] }, at, 'owned').advance2?.label ?? '').not.toMatch(/^The owner paid for /);
+    expect(dealNextTask({ ...nvFlip, id: 'l146', stage: 'closed' as const }, p, at, 'closed').advance2?.label ?? '').not.toMatch(/^The owner paid for /);
+  });
 });

@@ -1494,7 +1494,9 @@ const alsoDue = (t: PlanTask, d: Deal, p: PacketData, now: Date, stage: DealStag
   const join = (w: string) => (/[.!?*”)]$/.test(w.trim()) ? w : `${w}.`) + add;
   return { ...t, label: join(t.label), ...(t.text ? { text: join(t.text) } : {}) };
 };
-export function dealNextTask(d: Deal, p: PacketData = loadPacket(`analyzed:${d.id}`), now = new Date(), stage: DealStage = stageOf(d)): PlanTask { return alsoDue(noSaleDayBoth(dealNextTask0(d, p, now, stage), d, p, stage), d, p, now, stage); }
+/** A Nevada lien certificate in hand or held: whichever step leads keeps the "The owner paid" button, so the usual ending (a payoff) can be recorded on any day. */
+const lienPaidAlways = (t: PlanTask, d: Deal, p: PacketData, stage: DealStage): PlanTask => (wayOf(d) === 'lien' && d.state === 'NV' && (stage === 'closed' || stage === 'owned') && !redeemedIn(p) && !t.advance2 ? { ...t, advance2: lienPaidButton(d, stage) } : t);
+export function dealNextTask(d: Deal, p: PacketData = loadPacket(`analyzed:${d.id}`), now = new Date(), stage: DealStage = stageOf(d)): PlanTask { return lienPaidAlways(alsoDue(noSaleDayBoth(dealNextTask0(d, p, now, stage), d, p, stage), d, p, now, stage), d, p, stage); }
 function dealNextTask0(d: Deal, p: PacketData, now: Date, stage: DealStage): PlanTask {
   p = fillSealedDay(d, p);
   const t = nextTaskFor(d, p, now, stage);
