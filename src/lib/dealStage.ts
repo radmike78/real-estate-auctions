@@ -1857,14 +1857,16 @@ function nextTaskFor(d: Deal, p: PacketData, now: Date, stage: DealStage): PlanT
       const text = `The challenge window ended ${daysAgo} day${daysAgo === 1 ? '' : 's'} ago (${prettyDay(winEnd)}, worked out from the deed’s recording): ${c.then}.`;
       return { key: 'date', days: -daysAgo, label: text, produces: 'a written answer on whether a suit was filed, noted in its deal packet', href: `#/deals/packet/${d.id}/dates`, tick: { label: c.tick!, row: 'Challenge window ends', when: winEnd, who: 'Your title company' }, answer: true, ...(late ? { redate: { label: `Wait for the 90-day limit: move the end to ${prettyDay(late)}`, row: 'Challenge window ends', when: late, who: 'Your title company' } } : {}), support: [], done: false, urgent: false, text };
     }
+    const tasksLeadWithPayoff = stageTasks(d, stage, p, now).find((x) => !x.done)?.key === 'payoff';
     const log = loadLog(`analyzed:${d.id}`);
     const openRow = areasFor(d.kind, liveIn(d)).map((a) => ({ a, r: log.rows[a.key] })).find(({ r }) => r?.open && !r.done);
-    if (openRow) {
+    /* (A payoff being collected leads: an open question never hides its “I was repaid” and “Undo” answers.) */ const collecting = redeemedIn(p) && !ticked(p, REDEEMED_ROW) && tasksLeadWithPayoff;
+    if (openRow && !collecting) {
       const text = `Get an answer to: ${openRow.r.open}${openRow.r.owner ? ` (${openRow.r.owner})` : ''}.`;
       return { key: 'open', label: text, produces: `the answer recorded under “${openRow.a.title}” in its evidence log`, href: `#/deals/packet/${d.id}/evidence`, support: [], done: false, urgent: true, text };
     }
     const waiting = p.qa.find((x) => x.q && !x.a);
-    if (waiting) {
+    if (waiting && !collecting) {
       const text = `Get an answer from your ${(proGuideByKey(waiting.role as never) ? roleTitleFor(d, waiting.role as never) : 'professional').toLowerCase()}: ${waiting.q}`;
       return { key: 'qa-wait', label: text, produces: 'their answer, with the date, in its deal packet', href: `#/deals/packet/${d.id}/pros`, support: [], done: false, urgent: true, text };
     }

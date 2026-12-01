@@ -4351,4 +4351,27 @@ describe('round 39: Eureka sealed-bid sale', () => {
     expect(dealNextTask({ ...lien, stage: 'owned' as const }, { ...p, dates: [...p.dates, paidRow] }, at, 'owned').advance2?.label ?? '').not.toMatch(/^The owner paid for /);
     expect(dealNextTask({ ...nvFlip, id: 'l146', stage: 'closed' as const }, p, at, 'closed').advance2?.label ?? '').not.toMatch(/^The owner paid for /);
   });
+
+  it('round 147 tools: a payoff being collected leads over an open question, so its answers are never hidden', () => {
+    const at = new Date('2027-06-01T18:00:00Z');
+    const lien: Deal = { id: 'l147', name: 'SID cert 44', state: 'NV', county: 'Clark', kind: 'lien', plan: 'lien', notes: '', done: [], updatedAt: '2026-12-01T00:00:00Z' };
+    const base = { ...EMPTY_PACKET, dates: [{ when: '2026-12-15', what: 'Sale day', who: '', resolved: true }, { when: '2026-12-16', what: 'Payment deadline', who: 'Me', resolved: true }], qa: [{ role: 'attorney', q: 'Can I foreclose early?', a: '' }] } as typeof EMPTY_PACKET;
+    for (const st of ['closed', 'owned'] as const) {
+      // Before the owner pays, the question leads as before (with the owner-paid button).
+      const before = dealNextTask({ ...lien, stage: st }, base, at, st);
+      expect(before.key).toBe('qa-wait');
+      expect(before.advance2?.label).toMatch(/^The owner paid for /);
+      const paid = { ...base, dates: [...base.dates, before.advance2!.addRow!] };
+      savePacket('analyzed:l147', paid);
+      const after = dealNextTask({ ...lien, stage: st }, paid, at, st);
+      expect(after.key).toBe('payoff');
+      expect(after.label).toMatch(/^Collect the payoff for SID cert 44/);
+    }
+    // A sheriff-sale win someone redeemed: the same.
+    const court: Deal = { ...lien, id: 'c147', name: '5 Elm St', kind: 'court', plan: 'flip' };
+    const red = { ...base, dates: [...base.dates, { when: '', what: 'Redemption money collected', who: '' }] };
+    savePacket('analyzed:c147', red);
+    expect(dealNextTask({ ...court, stage: 'closed' as const }, red, at, 'closed').key).toBe('payoff');
+    expect(dealNextTask({ ...court, stage: 'closed' as const }, base, at, 'closed').key).toBe('qa-wait');
+  });
 });
