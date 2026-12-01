@@ -1496,7 +1496,9 @@ const alsoDue = (t: PlanTask, d: Deal, p: PacketData, now: Date, stage: DealStag
 };
 /** A Nevada lien certificate in hand or held: whichever step leads keeps the "The owner paid" button, so the usual ending (a payoff) can be recorded on any day. */
 const lienPaidAlways = (t: PlanTask, d: Deal, p: PacketData, stage: DealStage): PlanTask => (wayOf(d) === 'lien' && d.state === 'NV' && (stage === 'closed' || stage === 'owned') && !redeemedIn(p) && !t.advance2 ? { ...t, advance2: lienPaidButton(d, stage) } : t);
-export function dealNextTask(d: Deal, p: PacketData = loadPacket(`analyzed:${d.id}`), now = new Date(), stage: DealStage = stageOf(d)): PlanTask { return lienPaidAlways(alsoDue(noSaleDayBoth(dealNextTask0(d, p, now, stage), d, p, stage), d, p, now, stage), d, p, stage); }
+/** A certificate-first win during its redemption wait: an open question's step keeps the "Someone redeemed it" button too, as every other step there does. */
+const redeemOnQuestion = (t: PlanTask, d: Deal, p: PacketData, now: Date, stage: DealStage): PlanTask => ((t.key === 'open' || t.key === 'qa-wait') && !t.advance2 && (stage === 'closed' || (stage === 'owned' && !!beforeDeed(d))) && certificateFirst(d) && !handled(p, 'Redemption period ends', now, d) && !ticked(p, DEED_AFTER_WAIT) && !redeemedIn(p) ? { ...t, advance2: redeemButton(d, redeemLabel(d, p, now)) } : t);
+export function dealNextTask(d: Deal, p: PacketData = loadPacket(`analyzed:${d.id}`), now = new Date(), stage: DealStage = stageOf(d)): PlanTask { return redeemOnQuestion(lienPaidAlways(alsoDue(noSaleDayBoth(dealNextTask0(d, p, now, stage), d, p, stage), d, p, now, stage), d, p, stage), d, p, now, stage); }
 function dealNextTask0(d: Deal, p: PacketData, now: Date, stage: DealStage): PlanTask {
   p = fillSealedDay(d, p);
   const t = nextTaskFor(d, p, now, stage);
@@ -1862,7 +1864,7 @@ function nextTaskFor(d: Deal, p: PacketData, now: Date, stage: DealStage): PlanT
     const openRow = areasFor(d.kind, liveIn(d)).map((a) => ({ a, r: log.rows[a.key] })).find(({ r }) => r?.open && !r.done);
     /* (A payoff being collected leads: an open question never hides its “I was repaid” and “Undo” answers.) */ const collecting = redeemedIn(p) && !ticked(p, REDEEMED_ROW) && tasksLeadWithPayoff;
     if (openRow && !collecting) {
-      const text = `Get an answer to: ${openRow.r.open}${openRow.r.owner ? ` (${openRow.r.owner})` : ''}.`;
+      const text = `Get an answer to: ${openRow.r.open}${openRow.r.owner ? ` (${openRow.r.owner}).` : /[?!.]\s*$/.test(openRow.r.open ?? '') ? '' : '.'}`;
       return { key: 'open', label: text, produces: `the answer recorded under “${openRow.a.title}” in its evidence log`, href: `#/deals/packet/${d.id}/evidence`, support: [], done: false, urgent: true, text };
     }
     const waiting = p.qa.find((x) => x.q && !x.a);

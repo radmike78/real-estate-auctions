@@ -4373,5 +4373,16 @@ describe('round 39: Eureka sealed-bid sale', () => {
     savePacket('analyzed:c147', red);
     expect(dealNextTask({ ...court, stage: 'closed' as const }, red, at, 'closed').key).toBe('payoff');
     expect(dealNextTask({ ...court, stage: 'closed' as const }, base, at, 'closed').key).toBe('qa-wait');
+    // round 148 tools: during the redemption wait the question step keeps the "Someone redeemed it" button, and pressing it leads to the payoff.
+    const wait = { ...base, dates: [{ when: '2027-05-18', what: 'Sale day', who: '', resolved: true }, { when: '2027-05-18', what: 'Payment deadline', who: 'Me', resolved: true }, { when: '2027-05-20', what: 'Certificate of sale recorded', who: '', resolved: true }] };
+    savePacket('analyzed:c147', wait);
+    const q = dealNextTask({ ...court, stage: 'closed' as const }, wait, at, 'closed');
+    expect(q.key).toBe('qa-wait');
+    expect(q.advance2?.label).toMatch(/^Someone redeemed it: collect the payoff/);
+    const red2 = { ...wait, dates: [...wait.dates, q.advance2!.addRow!] };
+    savePacket('analyzed:c147', red2);
+    expect(dealNextTask({ ...court, stage: 'closed' as const }, red2, at, 'closed').key).toBe('payoff');
+    // Not on a kind with no redemption wait.
+    expect(dealNextTask({ ...court, kind: 'trustee' as const, stage: 'closed' as const }, wait, at, 'closed').advance2?.label ?? '').not.toMatch(/redeemed/);
   });
 });
