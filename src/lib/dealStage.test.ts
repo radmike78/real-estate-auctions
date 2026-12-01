@@ -4323,6 +4323,10 @@ describe('round 39: Eureka sealed-bid sale', () => {
     expect(cal).not.toMatch(/Add the date for Closing/);
     // With the site's Closing row there and blank, it asks for that date.
     expect(stageTasks(reo, 'contract', { ...only, dates: [...only.dates, { when: '', what: 'Closing', who: 'Title' }] }, at).find((x) => x.key === 'dates')!.label).toMatch(/Add the date for Closing/);
+    // A short sale walked by the step buttons: the approval step names the button that adds its row.
+    const sOnly = stageTasks({ ...short, id: 's145' }, 'contract', only, at).find((x) => x.key === 'short-approval')!;
+    expect(sOnly.produces).toMatch(/if that row isn’t there yet, press “Add the usual dates that are missing” in Key dates first/);
+    expect(stageTasks({ ...short, id: 's145' }, 'contract', { ...only, dates: [...only.dates, { when: '', what: appr, who: '' }] }, at).find((x) => x.key === 'short-approval')!.produces).not.toMatch(/isn’t there yet/);
     // Not on an auction win.
     expect(dealNextTask({ ...nvFlip, stage: 'contract' as const }, mk('2026-12-08'), at, 'contract').label).not.toMatch(/Also still open/);
   });
