@@ -3857,8 +3857,12 @@ describe('round 39: Eureka sealed-bid sale', () => {
     saveDeals([tx]);
     const p = { ...EMPTY_PACKET, dates: base(tx).map((x) => (/^Sale day/.test(x.what) ? { ...x, when: '2026-11-25' } : /^Payment deadline/.test(x.what) ? { ...x, when: '2026-11-26' } : x)) };
     savePacket(`analyzed:${tx.id}`, p);
-    const all = packetSections(tx, p, new Date('2026-11-27T19:00:00Z')).map((x) => x.lines.join('\n')).join('\n');
-    expect(all).not.toMatch(/has passed/);
+    // (The cash line reads the real clock: pin it to the day viewed.)
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-27T19:00:00Z'));
+    try {
+      const all = packetSections(tx, p, new Date('2026-11-27T19:00:00Z')).map((x) => x.lines.join('\n')).join('\n');
+      expect(all).not.toMatch(/has passed/);
+    } finally { vi.useRealTimers(); }
     const li: Deal = { ...deal, id: 'v132g', name: '78 Oak', state: 'NV', county: 'Washoe', kind: 'lien', plan: 'flip', stage: 'contract' };
     saveDeals([li]);
     const pl = { ...EMPTY_PACKET, dates: base(li).map((x) => (/^Sale day/.test(x.what) ? { ...x, when: '2026-11-25' } : /^Payment deadline/.test(x.what) ? { ...x, when: '2026-12-02' } : x)) };
@@ -4311,6 +4315,14 @@ describe('round 39: Eureka sealed-bid sale', () => {
     expect(mt).not.toMatch(/Also still open/);
     expect(packetSections(short, met, at).find((x) => x.key === 'dates')!.lines.join(' | ')).toMatch(/met \(approved Nov 30, 2026\)/);
     expect(packetSections(short, met, at).find((x) => x.key === 'dates')!.lines.join(' | ')).not.toMatch(/Also still open/);
+    // Under contract with only the earnest money row (the step buttons' path): the calendar step names the button, not a Closing row that isn't there (round 145 clarity).
+    const only = { ...EMPTY_PACKET, dates: [{ when: '2026-12-01', what: 'Earnest money due', who: 'Escrow', resolved: true }] };
+    const reo = { ...listing, id: 'r145', kind: 'reo' as const };
+    const cal = stageTasks(reo, 'contract', only, at).find((x) => x.key === 'dates')!.label;
+    expect(cal).toMatch(/press “Add the usual dates that are missing” in Key dates/);
+    expect(cal).not.toMatch(/Add the date for Closing/);
+    // With the site's Closing row there and blank, it asks for that date.
+    expect(stageTasks(reo, 'contract', { ...only, dates: [...only.dates, { when: '', what: 'Closing', who: 'Title' }] }, at).find((x) => x.key === 'dates')!.label).toMatch(/Add the date for Closing/);
     // Not on an auction win.
     expect(dealNextTask({ ...nvFlip, stage: 'contract' as const }, mk('2026-12-08'), at, 'contract').label).not.toMatch(/Also still open/);
   });
