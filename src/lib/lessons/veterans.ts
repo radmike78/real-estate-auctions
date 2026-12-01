@@ -69,7 +69,7 @@ export const veterans: Lesson = {
     {
       heading: 'Housing grants for veterans with disabilities',
       blocks: [
-        'VA’s housing grants help veterans with certain service-connected disabilities buy, build or change a home they’ll live in. For fiscal year 2026, a Specially Adapted Housing (SAH) grant was up to $126,526, and a Special Housing Adaptation (SHA) grant was up to $25,350. VA updates the amounts each October. Fiscal year 2026 ended September 30, 2026, and in early October VA’s page still listed these amounts, so new ones may now apply: check VA before you count on one.* They’re for your own home, not rental property.',
+        'VA’s housing grants help veterans with certain service-connected disabilities buy, build or change a home they’ll live in. For fiscal year 2027 (October 2026 through September 2027), a Specially Adapted Housing (SAH) grant is up to $133,042, and a Special Housing Adaptation (SHA) grant is up to $26,654. VA updates the amounts each fiscal year, so check VA’s page for the current ones before you count on one. They’re for your own home, not rental property.',
       ],
     },
     {
