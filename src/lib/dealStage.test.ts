@@ -4260,4 +4260,26 @@ describe('round 39: Eureka sealed-bid sale', () => {
     const hol = mk('2026-11-06', '2026-11-25'); // deadline Thanksgiving, Nov 26
     expect(sidNextDayLaw(hol, new Date('2026-11-27T18:00:00Z'))).toMatch(/here Nov 30, 2026\..*If you haven’t paid yet, pay by Nov 30, 2026/);
   });
+  it('round 143 tools: under contract, a contract date that is today or tomorrow is named while an older open date leads', async () => {
+    const { packetSections } = await import('./dealPacket');
+    const nvFlip: Deal = { ...deal, id: 'f143', name: '21 Birch Ln', state: 'NV', county: 'Clark', kind: 'trustee', plan: 'flip' };
+    const listing = { ...nvFlip, kind: 'listing' as const, stage: 'contract' as const };
+    const at = new Date('2026-12-08T18:00:00Z');
+    const mk = (loan: string, insDone = false) => ({ ...EMPTY_PACKET, dates: [{ when: '2026-11-16', what: 'Offer accepted (Day 0)', who: 'Me', resolved: true }, { when: '2026-11-19', what: 'Earnest money due', who: 'Me', resolved: true }, { when: '2026-11-27', what: 'Inspection period ends', who: 'Me', resolved: insDone }, { when: loan, what: 'Loan approval deadline', who: 'Lender' }, { when: '2026-12-18', what: 'Closing', who: 'Title' }] });
+    const t = dealNextTask(listing, mk('2026-12-08'), at, 'contract');
+    expect(t.label).toMatch(/inspection period .* ended 11 days ago/);
+    expect(t.label).toMatch(/ Also today: Loan approval deadline \(Dec 8, 2026\), still open in Key dates\.$/);
+    expect(t.label.match(/Also today/g)).toHaveLength(1);
+    const next = packetSections(listing, mk('2026-12-08'), at).find((x) => x.key === 'dates')!.lines.find((x) => /^Next:/.test(x))!;
+    expect(next).toMatch(/Inspection period ends/);
+    expect(next).toMatch(/ Also today: Loan approval deadline \(Dec 8, 2026\)\.$/);
+    expect(dealNextTask(listing, mk('2026-12-09'), at, 'contract').label).toMatch(/ Also tomorrow: Loan approval deadline \(Dec 9, 2026\)/);
+    // Two days out, or with no older open date, nothing is added.
+    expect(dealNextTask(listing, mk('2026-12-10'), at, 'contract').label).not.toMatch(/Also to/);
+    const lead = dealNextTask(listing, mk('2026-12-08', true), at, 'contract').label;
+    expect(lead).toMatch(/Loan approval deadline/);
+    expect(lead).not.toMatch(/Also to/);
+    // Not on an auction win.
+    expect(dealNextTask({ ...nvFlip, stage: 'contract' as const }, mk('2026-12-08'), at, 'contract').label).not.toMatch(/Also to/);
+  });
 });

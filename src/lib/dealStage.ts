@@ -1471,7 +1471,26 @@ const noSaleDayBoth = (t: PlanTask, d: Deal, p: PacketData, stage: DealStage): P
   /* (a label that doesn't end its sentence gets a full stop first) */ const join = (w: string) => (/[.!?*”)]$/.test(w.trim()) ? w : `${w}.`) + add;
   return add ? { ...t, label: join(t.label), ...(t.text ? { text: join(t.text) } : {}) } : t;
 };
-export function dealNextTask(d: Deal, p: PacketData = loadPacket(`analyzed:${d.id}`), now = new Date(), stage: DealStage = stageOf(d)): PlanTask { return noSaleDayBoth(dealNextTask0(d, p, now, stage), d, p, stage); }
+/** Under contract on an offer: the contract's own dates that fall today or tomorrow while an older one is still open (the older one leads the step). */
+export const alsoDueRows = (d: Deal, p: PacketData, now: Date, stage: DealStage = stageOf(d)): (PacketData['dates'][number] & { days: number })[] => {
+  if (stage !== 'contract' || wayOf(d) !== 'offer') return [];
+  const today = dayOf(d, now);
+  const open = p.dates.filter((x) => !!x.when && !x.resolved && officialRow(d, x)).map((x) => ({ ...x, days: Math.round((Date.parse(`${x.when}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 864e5) }));
+  return open.some((x) => x.days < 0) ? open.filter((x) => x.days === 0 || x.days === 1).sort((a, b) => a.days - b.days) : [];
+};
+/** The sentence that names them, leaving out any the text already names. */
+export const alsoDueText = (d: Deal, p: PacketData, now: Date, body: string, stage: DealStage = stageOf(d)): string => {
+  const rows = alsoDueRows(d, p, now, stage).filter((x) => !body.toLowerCase().includes(x.what.toLowerCase()));
+  return rows.map((x) => ` Also ${x.days === 0 ? 'today' : 'tomorrow'}: ${x.what} (${prettyDay(x.when)}), still open in Key dates.`).join('');
+};
+const alsoDue = (t: PlanTask, d: Deal, p: PacketData, now: Date, stage: DealStage): PlanTask => {
+  if (t.done) return t;
+  const add = alsoDueText(d, p, now, t.text ?? t.label, stage);
+  if (!add) return t;
+  const join = (w: string) => (/[.!?*”)]$/.test(w.trim()) ? w : `${w}.`) + add;
+  return { ...t, label: join(t.label), ...(t.text ? { text: join(t.text) } : {}) };
+};
+export function dealNextTask(d: Deal, p: PacketData = loadPacket(`analyzed:${d.id}`), now = new Date(), stage: DealStage = stageOf(d)): PlanTask { return alsoDue(noSaleDayBoth(dealNextTask0(d, p, now, stage), d, p, stage), d, p, now, stage); }
 function dealNextTask0(d: Deal, p: PacketData, now: Date, stage: DealStage): PlanTask {
   p = fillSealedDay(d, p);
   const t = nextTaskFor(d, p, now, stage);
