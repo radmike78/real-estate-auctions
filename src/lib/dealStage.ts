@@ -1476,7 +1476,8 @@ const alsoDueRows = (t: PlanTask, d: Deal, p: PacketData, now: Date, stage: Deal
   if (stage !== 'contract' || wayOf(d) !== 'offer' || t.done) return [];
   const body = t.text ?? t.label; const today = dayOf(d, now);
   /* (events, not deadlines) */ const event = (w: string) => /^(Offer accepted|Acceptance|Contract signed|Approval notice received)/i.test(w.trim());
-  const open = p.dates.filter((x) => !!x.when && !x.resolved && officialRow(d, x) && !event(x.what)).map((x) => ({ ...x, days: Math.round((Date.parse(`${x.when}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 864e5) })).filter((x) => x.days <= 1).sort((x, y) => x.days - y.days);
+  /* (rows the steps already treat as behind the reader, such as a lender's approval deadline met by a dated approval notice, or as not due yet) */ const skip = [...behindStage(d, stage), ...notYet(d, stage, p, now)];
+  const open = p.dates.filter((x) => !!x.when && !x.resolved && officialRow(d, x) && !event(x.what) && !skip.some((w) => sameDate(x, w))).map((x) => ({ ...x, days: Math.round((Date.parse(`${x.when}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 864e5) })).filter((x) => x.days <= 1).sort((x, y) => x.days - y.days);
   const bare = (w: string) => w.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
   /* (the rows the step's own buttons act on) */ const acted = [t.tick?.row, t.redate?.row, t.record?.closes, t.advance2?.closes, t.undo?.removeRow].filter((w): w is string => !!w);
   /* (else the most overdue row whose first words the step uses, in any case; two steps use other words for their row) */ const low = body.toLowerCase(); const head = (w: string) => { const h = bare(w).split(/[\s:]+/).slice(0, 2).join(' ').toLowerCase(); return h === 'defect cancellation' && low.includes('disclosed defect') ? 'disclosed defect' : h === 'lienholder approval' && low.includes('lender’s approval') ? 'lender’s approval' : h; };

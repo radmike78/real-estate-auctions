@@ -4302,6 +4302,15 @@ describe('round 39: Eureka sealed-bid sale', () => {
     const lien = (await import('./dealPacket')).suggestedDates(short).find((w) => /Lienholder approval/i.test(w))!;
     const sp = { ...EMPTY_PACKET, dates: [{ when: '2026-11-20', what: 'Contract signed', who: 'Me', resolved: true }, { when: '2026-12-05', what: lien, who: 'Lender' }, { when: '2026-12-28', what: 'Closing', who: 'Title' }] };
     expect(dealNextTask(short, sp, at, 'contract').label).not.toMatch(/Also still open/);
+    // A short sale's approval deadline met by a dated approval notice isn't listed as still open (round 144 clarity).
+    const appr = (await import('./dealPacket')).suggestedDates(short).find((w) => /Approval notice received/i.test(w))!;
+    const met = { ...EMPTY_PACKET, dates: [{ when: '2026-11-20', what: 'Contract signed', who: 'Me', resolved: true }, { when: '2026-11-22', what: 'Earnest money due', who: 'Me', resolved: true }, { when: '2026-12-05', what: lien, who: 'Lender' }, { when: '2026-11-30', what: appr, who: 'Lender' }, { when: '2026-12-13', what: 'Inspection period ends', who: 'Me' }, { when: '2026-12-28', what: 'Closing', who: 'Title' }] };
+    saveDeals([short]); savePacket(`analyzed:${short.id}`, met);
+    const mt = dealNextTask(short, met, at, 'contract').label;
+    expect(mt).toMatch(/Inspection period ends/);
+    expect(mt).not.toMatch(/Also still open/);
+    expect(packetSections(short, met, at).find((x) => x.key === 'dates')!.lines.join(' | ')).toMatch(/met \(approved Nov 30, 2026\)/);
+    expect(packetSections(short, met, at).find((x) => x.key === 'dates')!.lines.join(' | ')).not.toMatch(/Also still open/);
     // Not on an auction win.
     expect(dealNextTask({ ...nvFlip, stage: 'contract' as const }, mk('2026-12-08'), at, 'contract').label).not.toMatch(/Also still open/);
   });
