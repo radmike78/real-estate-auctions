@@ -4291,6 +4291,17 @@ describe('round 39: Eureka sealed-bid sale', () => {
     const disc = names.find((w) => /disclosure/i.test(w))!;
     const cl = { ...EMPTY_PACKET, dates: [{ when: '2026-11-27', what: disc, who: 'Seller' }, { when: '2026-12-08', what: 'Closing', who: 'Title' }] };
     expect(dealNextTask(listing, cl, at, 'contract').label).toMatch(/Also still open in Key dates: Closing \(today, Dec 8, 2026\)\.$/);
+    // A step never lists its own row again (the defect and lender-approval steps use other words for it).
+    const def = names.find((w) => /Defect cancellation/i.test(w))!;
+    const dp = { ...EMPTY_PACKET, dates: [{ when: '2026-12-07', what: def, who: 'Me' }, { when: '2026-12-22', what: 'Closing', who: 'Title' }] };
+    const dt = dealNextTask(listing, dp, at, 'contract').label;
+    expect(dt).toMatch(/disclosed defect/);
+    expect(dt).not.toMatch(/Also still open/);
+    expect(packetSections(listing, dp, at).find((x) => x.key === 'dates')!.lines.join(' | ')).not.toMatch(/Also still open/);
+    const short = { ...listing, kind: 'short' as const };
+    const lien = (await import('./dealPacket')).suggestedDates(short).find((w) => /Lienholder approval/i.test(w))!;
+    const sp = { ...EMPTY_PACKET, dates: [{ when: '2026-11-20', what: 'Contract signed', who: 'Me', resolved: true }, { when: '2026-12-05', what: lien, who: 'Lender' }, { when: '2026-12-28', what: 'Closing', who: 'Title' }] };
+    expect(dealNextTask(short, sp, at, 'contract').label).not.toMatch(/Also still open/);
     // Not on an auction win.
     expect(dealNextTask({ ...nvFlip, stage: 'contract' as const }, mk('2026-12-08'), at, 'contract').label).not.toMatch(/Also still open/);
   });

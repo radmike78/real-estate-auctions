@@ -1420,10 +1420,10 @@ export function packetSections(d: Deal, p: PacketData = loadPacket(`analyzed:${d
         const withPay = !sidStep && !!sidBeforePay(d, p, now) && (t.text ?? t.label).includes(sidBeforePay(d, p, now).trim().slice(0, 40));
         if (sidStep || withPay) { /* (the one fact it adds: whether the 20-day deadline itself has passed) */ const late = !!sidDeadline(p) && sidDeadline(p) < nvNow(now).day ? ', past the 20-day deadline' : ''; const line = withPay ? (late ? 'Next: the SID payoff question, past the 20-day deadline, and the payment (see Your next action).' : 'Next: the payment, and the SID payoff question that comes with it (see Your next action).') : t.key === 'sid-affidavit' ? `Next: the special improvement district (SID) question${late} (see Your next action).` : `Next: the SID certificate payoff${late} (see Your next action).`; const k = ln.findIndex((x) => /^Next:/.test(x) || x === 'Nothing else is due now.'); if (k >= 0) ln[k] = line; else ln.push(line); }
       }
-      // (Under contract: the contract's other open deadlines due tomorrow, today or passed are named on the Next line too.)
-      { const k = ln.findIndex((x) => /^Next:/.test(x)); if (k >= 0) { const add = alsoDueText(d, p, now, ln[k]); if (add) ln[k] = (/[.!?*”)]$/.test(ln[k].trim()) ? ln[k] : `${ln[k]}.`) + add; } }
       const waiting = !!recovery || keyDatesAsked(d) || ln.some((t) => /^Still to add/.test(t) || (/^Next:/.test(t) && /Your next action|until you mark|did anyone|ask the Treasurer|collect|enter the new/i.test(t)));
       datesWaiting = waiting;
+      // (Under contract: the contract's other open deadlines due tomorrow, today or passed are named on the Next line too.)
+      { const k = ln.findIndex((x) => /^Next:/.test(x)); if (k >= 0) { const add = alsoDueText(d, p, now, ln[k]); if (add) ln[k] = (/[.!?*”)]$/.test(ln[k].trim()) ? ln[k] : `${ln[k]}.`) + add; } }
       return tickShown && !waiting && p.calendarReviewedFor !== stageOf(d) && !keyDatesDone(p) && keyDatesDone({ ...p, calendarReviewedFor: stageOf(d) }) ? [...ln, `To finish this part, check the box “I checked every deadline for this stage” in Key dates once the dates match ${offer ? 'your signed contract' : 'the official notices'}.`] : ln; })();
   out.push({
     key: 'dates',

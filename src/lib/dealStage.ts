@@ -1472,23 +1472,23 @@ const noSaleDayBoth = (t: PlanTask, d: Deal, p: PacketData, stage: DealStage): P
   return add ? { ...t, label: join(t.label), ...(t.text ? { text: join(t.text) } : {}) } : t;
 };
 /** Under contract on an offer: the contract's own deadlines still open that are due tomorrow, today or already passed, other than the one the step is about. */
-export const alsoDueRows = (d: Deal, p: PacketData, now: Date, body: string, stage: DealStage = stageOf(d)): (PacketData['dates'][number] & { days: number })[] => {
-  if (stage !== 'contract' || wayOf(d) !== 'offer') return [];
-  const today = dayOf(d, now);
+const alsoDueRows = (t: PlanTask, d: Deal, p: PacketData, now: Date, stage: DealStage): (PacketData['dates'][number] & { days: number })[] => {
+  if (stage !== 'contract' || wayOf(d) !== 'offer' || t.done) return [];
+  const body = t.text ?? t.label; const today = dayOf(d, now);
   /* (events, not deadlines) */ const event = (w: string) => /^(Offer accepted|Acceptance|Contract signed|Approval notice received)/i.test(w.trim());
   const open = p.dates.filter((x) => !!x.when && !x.resolved && officialRow(d, x) && !event(x.what)).map((x) => ({ ...x, days: Math.round((Date.parse(`${x.when}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 864e5) })).filter((x) => x.days <= 1).sort((x, y) => x.days - y.days);
-  /* (the row the step is about: the most overdue one whose first words the step uses, in any case) */ const low = body.toLowerCase(); const head = (w: string) => w.replace(/\([^)]*\)/g, ' ').trim().split(/[\s:]+/).slice(0, 2).join(' ').toLowerCase();
-  const lead = open.find((x) => !!head(x.what) && low.includes(head(x.what)));
-  return open.filter((x) => x !== lead && !body.includes(x.what));
+  const bare = (w: string) => w.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  /* (the rows the step's own buttons act on) */ const acted = [t.tick?.row, t.redate?.row, t.record?.closes, t.advance2?.closes, t.undo?.removeRow].filter((w): w is string => !!w);
+  /* (else the most overdue row whose first words the step uses, in any case; two steps use other words for their row) */ const low = body.toLowerCase(); const head = (w: string) => { const h = bare(w).split(/[\s:]+/).slice(0, 2).join(' ').toLowerCase(); return h === 'defect cancellation' && low.includes('disclosed defect') ? 'disclosed defect' : h === 'lienholder approval' && low.includes('lender’s approval') ? 'lender’s approval' : h; };
+  const byAct = open.filter((x) => acted.some((w) => sameDate(x, w)));
+  const lead = byAct.length ? byAct : open.filter((x) => !!head(x.what) && low.includes(head(x.what))).slice(0, 1);
+  return open.filter((x) => !lead.includes(x) && !body.includes(x.what) && !body.includes(bare(x.what)));
 };
-/** One sentence that names them. */
-export const alsoDueText = (d: Deal, p: PacketData, now: Date, body: string, stage: DealStage = stageOf(d)): string => {
-  const rows = alsoDueRows(d, p, now, body, stage);
-  return rows.length ? ` Also still open in Key dates: ${rows.map((x) => `${x.what.replace(/[:.]\s*$/, '')} (${x.days === 0 ? 'today, ' : x.days === 1 ? 'tomorrow, ' : 'passed '}${prettyDay(x.when)})`).join('; ')}.` : '';
-};
+const alsoDueSentence = (rows: (PacketData['dates'][number] & { days: number })[]): string => rows.length ? ` Also still open in Key dates: ${rows.map((x) => `${x.what.replace(/[:;,]\s*$/, '')} (${x.days === 0 ? 'today, ' : x.days === 1 ? 'tomorrow, ' : 'passed '}${prettyDay(x.when)})`).join('; ')}.` : '';
+/** The same sentence for the Key dates Next line: the step's rows, less any the line itself names. */
+export const alsoDueText = (d: Deal, p: PacketData, now: Date, line: string, stage: DealStage = stageOf(d)): string => alsoDueSentence(alsoDueRows(noSaleDayBoth(dealNextTask0(d, p, now, stage), d, p, stage), d, p, now, stage).filter((x) => !line.includes(x.what)));
 const alsoDue = (t: PlanTask, d: Deal, p: PacketData, now: Date, stage: DealStage): PlanTask => {
-  if (t.done) return t;
-  const add = alsoDueText(d, p, now, t.text ?? t.label, stage);
+  const add = alsoDueSentence(alsoDueRows(t, d, p, now, stage));
   if (!add) return t;
   const join = (w: string) => (/[.!?*”)]$/.test(w.trim()) ? w : `${w}.`) + add;
   return { ...t, label: join(t.label), ...(t.text ? { text: join(t.text) } : {}) };
