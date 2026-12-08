@@ -1675,12 +1675,12 @@ export function packetSections(d: Deal, p: PacketData = loadPacket(`analyzed:${d
   // 6. Evidence
   const areas = areasFor(d.kind, liveIn(d));
   const checked = areas.filter((a) => log.rows[a.key]?.done);
-  const open = areas.map((a) => ({ a, r: log.rows[a.key] })).filter(({ r }) => r?.open && !r.done);
+  const open = areas.map((a) => ({ a, r: log.rows[a.key] })).filter(({ r }) => r?.open?.trim() && !r.done);
   out.push({
     key: 'evidence',
     title: 'What you’ve verified, and what’s open',
     status: checked.length === areas.length ? 'done' : checked.length || open.length ? 'started' : 'missing',
-    lines: [`${checked.length} of ${areas.length} areas checked${checked.length ? `: ${checked.map((x) => x.title).join(', ')}` : ''}`, ...open.map(({ a, r }) => `Open (${a.title}): ${r.open}${r.owner ? `, ${r.owner}` : ''}`), ...areas.filter((a) => !log.rows[a.key]?.done && !log.rows[a.key]?.open).map((a) => `Not checked: ${a.title}`)],
+    lines: [`${checked.length} of ${areas.length} areas checked${checked.length ? `: ${checked.map((x) => x.title).join(', ')}` : ''}`, ...open.map(({ a, r }) => `Open (${a.title}): ${r.open.trim()}${r.owner?.trim() ? `, ${r.owner.trim()}` : ''}`), ...areas.filter((a) => !log.rows[a.key]?.done && !log.rows[a.key]?.open?.trim()).map((a) => `Not checked: ${a.title}`)],
   });
 
   // 7. Professionals

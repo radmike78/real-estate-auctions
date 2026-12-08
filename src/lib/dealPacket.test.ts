@@ -105,6 +105,8 @@ describe('the deal packet', () => {
     expect(nextAction(deal, EMPTY_PACKET, now).text).toMatch(/^Get an answer to: Is there a senior lien\? Write the answer under “/);
     saveLog('analyzed:d1', cleanLog({ rows: { title: { open: '   ' } } }));
     expect(nextAction(deal, EMPTY_PACKET, now).text).not.toMatch(/^Get an answer to/);
+    // (Round 150 tools: nor does the packet's evidence part list it as open.)
+    { const ev = packetSections(deal, EMPTY_PACKET, now).find((s) => s.key === 'evidence')!; expect(ev.status).toBe('missing'); expect(ev.lines.join('|')).not.toMatch(/Open \(/); }
     // Ticking the area closes it.
     saveLog('analyzed:d1', cleanLog({ rows: { title: { open: 'Does the 2023 roofing lien survive?', owner: 'Title company, Friday', done: true } } }));
     expect(nextAction(deal, EMPTY_PACKET, now).text).not.toMatch(/^Get an answer to/);

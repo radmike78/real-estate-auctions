@@ -23,7 +23,7 @@ export default function EvidenceLog({ dealId, name, kind, initiallyOpen = false,
     setLog(next);
   };
   const done = areas.filter((a) => log.rows[a.key]?.done).length;
-  const openCount = areas.filter((a) => (log.rows[a.key]?.open ?? '').trim()).length;
+  /* (A ticked area's question is closed, as Your next action says.) */ const openCount = areas.filter((a) => (log.rows[a.key]?.open ?? '').trim() && !log.rows[a.key]?.done).length;
   const set = (key: string, patch: Partial<EvidenceRow>) => update((l) => ({ ...l, rows: { ...l.rows, [key]: { ...(l.rows[key] ?? emptyRow()), ...patch } } }));
   const gate = GATES.find((g) => g.key === log.gate);
   return (

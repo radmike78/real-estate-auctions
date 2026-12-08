@@ -2738,6 +2738,8 @@ cite.cite { font-style: normal; font-size: max(0.82em, 15px); color: var(--muted
 .packet-status.missing { background: var(--caution-bg); color: var(--caution); }
 .packet-next { border-left: 4px solid var(--accent); background: var(--surface-2); border-radius: 8px; padding: 12px 16px; margin: 0 0 16px; }
 .packet-next p { margin: 4px 0 0; }
+/* A step can quote the reader's own words (a pasted web address): let them wrap. */
+.packet-next > p, .plan-now-task h3, .plan-now-task p, .deal-card p { overflow-wrap: anywhere; }
 .packet-next .packet-next-head { font-size: 1.05rem; margin: 0; padding: 0; border: 0; background: none; }
 .packet-next a, .packet-next .linkish { display: inline-flex; align-items: center; min-height: 44px; }
 .deal-actions .btn { white-space: nowrap; }
