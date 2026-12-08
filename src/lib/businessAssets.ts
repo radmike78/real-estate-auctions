@@ -16,7 +16,7 @@ export const BUSINESS_SOURCES: BusinessSource[] = [
     name: 'U.S. Bankruptcy Court, District of Nevada',
     owner: 'Federal court',
     url: 'https://www.nvb.uscourts.gov/',
-    what: 'Chapter 7 and Chapter 11 cases for Nevada businesses. Trustees sell equipment, inventory, vehicles, real estate and whole businesses, with court approval.',
+    what: 'Chapter 7 cases (the business closes and a trustee sells what it owns) and Chapter 11 cases (it keeps running while it reorganizes) for Nevada businesses. Trustees sell equipment, inventory, vehicles, real estate and whole businesses, with court approval.',
     howToUse: 'Sale notices and bid procedures are filed in each case. Contact the trustee, or the sale contact named in the court’s sale notice.',
   },
   {

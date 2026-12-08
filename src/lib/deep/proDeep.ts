@@ -1112,7 +1112,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
       "Vacancy: a policy may stop covering some losses after 60 days of vacancy. So budget for a vacant-property policy or endorsement while you renovate."
     ],
     money: [
-      "Ask how your agent is paid and whether they can quote several carriers. (We found no sourced typical commission figure. Ask the agent directly.)",
+      "Ask how your agent is paid and whether they can quote several carriers.",
       "In California, if a claim is delayed or underpaid, you can file a free complaint with the Department of Insurance. The department says it has recovered more than $280 million for Eaton and Palisades fire survivors through direct intervention."
     ],
     checklist: [
@@ -1422,7 +1422,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
       "Very small, nearby rentals where the owner has time to self-manage and knows landlord-tenant law."
     ],
     costs: [
-      "Management fees: ask for every fee in writing, such as monthly management, leasing, renewal and maintenance markups. (No sourced typical percentage was found.)",
+      "Management fees: ask for every fee in writing, such as monthly management, leasing, renewal and maintenance markups. Fees vary, so compare more than one manager.",
       "Loss risk: in one Nevada case a broker failed to pay owners their rents and deposits. That included more than $23,000 for one owner’s four units (2025 order).",
       "Recovery fund limits. In California, up to $50,000 per transaction and $250,000 per licensee. In Nevada, up to $25,000 per judgment and $100,000 per licensee (NRS 645.844). In Arizona, up to $30,000 per transaction and $90,000 per licensee. In Texas, up to $125,000 per transaction and $250,000 per license holder (Occupations Code 1101.610).",
       "Legal and court costs to get a judgment. In California, Arizona and Texas, the recovery fund pays only after a court judgment."
@@ -1570,12 +1570,12 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
       "Attorney fees: California’s utility shutoff statute awards fees to the prevailing party."
     ],
     money: [
-      "Ask whether the attorney charges a flat fee per uncontested eviction, or bills by the hour if the tenant contests. Ask what court and service costs are extra. (No sourced typical fee figure was found.)"
+      "Ask whether the attorney charges a flat fee per uncontested eviction, or bills by the hour if the tenant contests. Ask what court and service costs are extra. Fees vary, so compare written quotes."
     ],
     checklist: [
       "Confirm the attorney regularly handles landlord evictions in the county where the property is.",
       "Ask which notice your situation requires (nonpayment, lease violation, no-cause) and the deadline in that state.",
-      "Ask about local rent control or “just cause” rules. In California, many cities have them.",
+      "Ask about local rent control or “just cause” rules. In California, many cities have them; Nevada has no statewide rent control.",
       "Ask how long an uncontested and a contested case usually take in that court.",
       "Agree never to use self-help (lockouts, utility shutoffs, removing belongings) while the case runs.",
       "For auction or REO purchases, ask how to remove a former owner or occupant who isn’t on a lease, and whether a tenant gets 90 days’ notice or can stay to the end of a lease under federal law."
@@ -1805,14 +1805,14 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
       "Standard single-family home purchases with no commercial history, where a Phase I is usually not part of the deal (confirm with your lender)."
     ],
     costs: [
-      "Phase I fee: get written quotes. (No sourced typical fee was found.)",
+      "Phase I fee: get written quotes; fees vary.",
       "Phase II testing, if the Phase I flags concerns. In one Pennsylvania gas station case, Phase II work uncovered seven underground tanks where records showed two.",
       "Cleanup liability: a South Carolina buyer that failed to qualify as a bona fide prospective purchaser had to share the cleanup costs at a site where it had already spent at least $194,000.",
       "State cleanup claims: Nevada’s environmental agency had spent about $160,000 by 2008 at a Las Vegas dry-cleaner site and sought repayment from owners.",
       "Grants can offset costs for public and nonprofit redevelopers. Silver City, New Mexico used a $168,393 EPA assessment grant for Phase I and II work."
     ],
     money: [
-      "Ask for a written fixed fee for the Phase I and a separate estimate for any Phase II sampling. (No sourced typical fee was found.)",
+      "Ask for a written fixed fee for the Phase I and a separate estimate for any Phase II sampling.",
       "Cities, counties and other eligible entities can apply for EPA Brownfields Assessment grants. Phase I work paid for by those grants must follow the AAI rule (40 CFR Part 312)."
     ],
     checklist: [

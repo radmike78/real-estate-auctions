@@ -92,7 +92,7 @@ export default function HomeownerHelpPage() {
 
       <section>
         <h2>Renting a home that’s in foreclosure?</h2>
-        <p>If the home you rent is sold at a mortgage (trustee) foreclosure, you still have rights. As a bona fide tenant, you get at least 90 days’ written notice before you can be asked to leave, and you can stay to the end of your lease unless the new owner will live in the home (federal Protecting Tenants at Foreclosure Act). Keep paying rent as your lease requires, and ask a legal aid office about your rights.</p>
+        <p>If the home you rent is sold at a mortgage (trustee) foreclosure, you still have rights. As a bona fide (genuine) tenant, you get at least 90 days’ written notice before you can be asked to leave, and you can stay to the end of your lease unless the new owner will live in the home (federal Protecting Tenants at Foreclosure Act). Keep paying rent as your lease requires, and ask a legal aid office about your rights.</p>
         <ByState lines={TENANTS} />
       </section>
 

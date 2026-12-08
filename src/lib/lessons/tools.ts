@@ -81,7 +81,7 @@ export const tools: Lesson = {
           { label: 'Arizona Department of Real Estate: public database', url: 'https://services.azre.gov/publicdatabase/', what: 'Arizona agents and brokers.' },
           { label: 'Texas Real Estate Commission: license holder search', url: 'https://www.trec.texas.gov/license-search', what: 'Texas agents, brokers and inspectors.' },
           { label: 'NMLS Consumer Access', url: 'https://www.nmlsconsumeraccess.org/', what: 'Mortgage lenders, brokers and loan officers in every state.' },
-          { label: 'Nevada Secretary of State: business search', url: 'https://orion.nv.gov/portal/public/', what: 'Who is behind a Nevada company or LLC.' },
+          { label: 'Nevada Secretary of State: business search', url: 'https://orion.nv.gov/portal/public/', what: 'Who is behind a Nevada company or LLC. Searching may ask you to create a free account.*' },
           { label: 'California Secretary of State: business search', url: 'https://bizfileonline.sos.ca.gov/search/business', what: 'Who is behind a California company or LLC.' },
           { label: 'Arizona Corporation Commission: entity search', url: 'https://arizonabusinesscenter.azcc.gov/EntitySearch/Index', what: 'Who is behind an Arizona company or LLC.' },
           { label: 'Texas Secretary of State: SOSPortal business search', url: 'https://www.sos.state.tx.us/corp/sosda/index.shtml', what: 'Who is behind a Texas company or LLC, for $1 per search.' },
