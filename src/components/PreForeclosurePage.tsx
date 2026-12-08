@@ -231,6 +231,13 @@ export default function PreForeclosurePage({ initialQuery = '', section }: { ini
         sub={guideOpen ? undefined : myState && myState !== 'NV' ? 'Learn how a foreclosure reaches the auction, without contacting anyone.' : 'Follow homes from notice of default to auction, without contacting anyone.'}
       />
 
+      {SHOW_SAMPLE_DATA && rows.length > 0 && (
+        <div className="caution sample-banner" role="note">
+          <strong>These are fictional sample records</strong> for trying out the tracker. None of them is a real property or a real notice. A live feed of Clark County Recorder notices will be
+          connected once a data-use agreement with the Recorder’s office is in place. For real notices, see “Where to find notices” below.
+        </div>
+      )}
+
       <StatePicker label="Where is the home?" />
 
       {!guideOpen && rows.length === 0 && (
@@ -266,13 +273,6 @@ export default function PreForeclosurePage({ initialQuery = '', section }: { ini
         </details>
       </div>
 
-
-      {SHOW_SAMPLE_DATA && rows.length > 0 && (
-        <p className="muted">
-          <strong>Sample data:</strong> a live feed of Clark County Recorder notices will be
-          connected once a data-use agreement with the Recorder's office is in place.
-        </p>
-      )}
 
       <DrillDown sections={sections} active={section} baseHref="#/pre-foreclosures" label="Pre-foreclosure guide" />
 
@@ -321,6 +321,7 @@ export default function PreForeclosurePage({ initialQuery = '', section }: { ini
                 <li key={p.id} className="track-card">
                   <div className="track-top">
                     <span className="track-badges">
+                      {SHOW_SAMPLE_DATA && <span className="badge tone-info">Sample</span>}
                       <span className={`badge tone-${info.tone}`}>{info.label}</span>
                       {moved && <span className="badge tone-info">Stage changed</span>}
                     </span>
