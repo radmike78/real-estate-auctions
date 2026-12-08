@@ -16,7 +16,7 @@ export const BUSINESS_SOURCES: BusinessSource[] = [
     name: 'U.S. Bankruptcy Court, District of Nevada',
     owner: 'Federal court',
     url: 'https://www.nvb.uscourts.gov/',
-    what: 'Chapter 7 and Chapter 11 cases for Nevada businesses. Trustees sell equipment, inventory, vehicles, real estate and whole businesses, with court approval.',
+    what: 'Chapter 7 cases (the business closes and a trustee sells what it owns) and Chapter 11 cases (it keeps running while it reorganizes) for Nevada businesses. Trustees sell equipment, inventory, vehicles, real estate and whole businesses, with court approval.',
     howToUse: 'Sale notices and bid procedures are filed in each case. Contact the trustee, or the sale contact named in the court’s sale notice.',
   },
   {
@@ -37,7 +37,7 @@ export const BUSINESS_SOURCES: BusinessSource[] = [
     name: 'Clark County Sheriff: civil section',
     owner: 'Clark County',
     url: 'https://www.clarkcountynv.gov/government/departments/sheriff_civil/',
-    what: 'Sales under a writ of execution, to pay a court judgment. Business property can be seized and sold this way (NRS Chapter 21).',
+    what: 'Sales under a writ of execution (a court order to seize and sell property), to pay a court judgment. Business property can be seized and sold this way (NRS Chapter 21).',
     howToUse: 'Check the sheriff’s notices: each one sets the payment terms. Property is sold as-is.',
   },
   {

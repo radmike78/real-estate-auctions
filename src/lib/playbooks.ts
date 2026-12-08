@@ -21,7 +21,8 @@ export interface Playbook {
   plain?: string;
   forSale: boolean;
   glance: { label: string; value: string }[];
-  steps: { title: string; detail: string }[];
+  /** `link`: a page on this site the step names (shown after its text). */
+  steps: { title: string; detail: string; link?: { label: string; href: string } }[];
   survives: { wipedOut: string[]; mayStay: string[] };
   mistakes: { mistake: string; prevent: string }[];
   example: { title: string; story: string; lesson: string };
@@ -70,7 +71,7 @@ const NEVADA: Playbook[] = [
       { title: 'Register and pay the deposit', detail: 'In Clark County, register online or at the Treasurer’s office by the deadline, with the $5,000 certified-funds deposit (other counties set their own). The deed will be issued to exactly the name on your form, so decide that first.' },
       { title: 'Auction day', detail: 'In Clark County, only the registered bidder can bid, by showing their bidder card. Parcels are offered one at a time in the published order. The auctioneer reads the parcel number and minimum bid. Arrive early. The notice has the day’s rules.' },
       { title: 'Pay by the deadline', detail: 'In Clark County, pay by 1:00 p.m.: pay in full for every parcel you win. If you don’t, you lose the deposit and are banned from future sales. Unsold or unpaid parcels may be re-auctioned at 2:00 p.m.' },
-      { title: 'After you pay', detail: 'If you didn’t check before you bid, ask the Treasurer now whether a city or county filed a special improvement district (SID) affidavit for the parcel (a sworn statement that an SID lien certificate is unpaid; the filing cutoff is 3 business days before the sale). If one was, pay that city or county within 20 days after the sale, or the sale is void and the Treasurer may keep up to 10% of what you paid (NRS 361.595(6)). Ask your insurer whether you can bind coverage from the day you pay. Once any SID payoff is settled, the Treasurer records your quitclaim deed (Clark County: within about 30 days; ask your Treasurer) and mails it to you; once it’s recorded, secure the property. If anyone lives there, plan possession with an attorney (Clark County says it won’t help). Ask a title company when they can insure. Many need a quiet title action first.' },
+      { title: 'After you pay', detail: 'If you didn’t check before you bid, ask the Treasurer now whether a city, town or county filed a special improvement district (SID) affidavit for the parcel (a sworn statement that an SID lien certificate is unpaid; the filing cutoff is 3 business days before the sale). If one was, pay that city or county within 20 days after the sale, or the sale is void and the Treasurer may keep up to 10% of what you paid (NRS 361.595(6)). Ask your insurer whether you can bind coverage from the day you pay. Once any SID payoff is settled, the Treasurer records your quitclaim deed (Clark County: within about 30 days; ask your Treasurer) and mails it to you; once it’s recorded, secure the property. If anyone lives there, plan possession with an attorney (Clark County says it won’t help). Ask a title company when they can insure. Many need a quiet title action first.' },
     ],
     survives: {
       wipedOut: ['The delinquent property taxes and costs paid by your bid', 'Most private liens and mortgages (confirm with a title professional)'],
@@ -81,7 +82,7 @@ const NEVADA: Playbook[] = [
       { mistake: 'Planning to resell right away', prevent: 'Budget for the wait. A title company may not insure until the 2-year window to sue after the deed has passed (NRS 361.600), unless a quiet title action is won or (Douglas County’s FAQ says) the former owner claims the excess proceeds. The excess-proceeds claim is between the former owner (or a lienholder) and the county Treasurer, not the buyer (NRS 361.610): don’t contact the former owner about it. Ask a title company before you plan a resale.' },
       { mistake: 'Registering in the wrong name', prevent: 'The deed goes to exactly the bidder name on your registration form. Clark County’s registration form requires an individual’s name, not a company, LLC or trust (check your own county’s form). To hold it in an entity, record your own deed to it after you receive the Treasurer’s deed. Ask an attorney first.' },
       { mistake: 'Hoping to buy an unsold parcel later', prevent: 'The county doesn’t sell parcels over the counter. Unsold parcels may come back at a future auction.' },
-      { mistake: 'Missing the SID payoff', prevent: 'If a city or county filed a special improvement district (SID) affidavit for the parcel, you must pay what’s owed within 20 days after the sale, or the sale is void (NRS 361.595(6)). Ask the Treasurer after the filing cutoff (3 business days before the sale), before you bid.' },
+      { mistake: 'Missing the SID payoff', prevent: 'If a city, town or county filed a special improvement district (SID) affidavit for the parcel, you must pay what’s owed within 20 days after the sale, or the sale is void (NRS 361.595(6)). Ask the Treasurer after the filing cutoff (3 business days before the sale), before you bid.' },
       { mistake: 'Winning several parcels without the cash for all of them', prevent: 'Bring certified funds for everything you might win. One unpaid parcel costs the deposit and a ban.' },
     ],
     example: {
@@ -105,7 +106,7 @@ const NEVADA: Playbook[] = [
   {
     key: 'sid',
     title: 'Nevada SID lien certificates',
-    short: 'Lien certificates',
+    short: 'SID lien certificates',
     oneLine: 'The county or city treasurer sells the lien for unpaid special improvement district (SID) assessments. You buy a debt that earns interest, not the property.',
     youGet: 'A certificate of sale: the right to be repaid plus 1% a month. You can ask for a deed only if the owner never redeems, and the certificate expires if you wait too long.',
     plain: 'Not the house. You get the right to be repaid what you paid plus 1% a month. You can ask for the deed only if the owner never pays. That right runs out if you wait too long.',
@@ -174,7 +175,7 @@ const NEVADA: Playbook[] = [
       { label: 'Where listed', value: 'Recorded notices of sale (County Recorder), the trustee named in the notice, and legal newspapers' },
     ],
     steps: [
-      { title: 'Follow the notices', detail: 'Track the notice of default and notice of sale. The pre-foreclosure tracker explains each stage and says where the notices are filed. The notice of sale gives the date, place and trustee.' },
+      { title: 'Follow the notices', detail: 'Track the notice of default and notice of sale. The pre-foreclosure tracker explains each stage and says where the notices are filed. The notice of sale gives the date, place and trustee.', link: { label: 'Pre-foreclosure tracker', href: '#/pre-foreclosures' } },
       { title: 'Identify which loan is foreclosing', detail: 'If it’s a second mortgage or another junior lien, the first mortgage stays with the house, and it becomes your problem. Get a title search.' },
       { title: 'Check for senior debts', detail: 'Property taxes, HOA dues (the super-priority part: up to 9 months of dues, plus some upkeep charges and capped costs), IRS liens and city liens may survive.' },
       { title: 'Look at the property', detail: 'From the outside only. Assume it may be occupied and need major repairs. There is no seller disclosure form at a trustee sale. But the trustee and the lender must tell you in writing about defects they know of, at the latest when the property is transferred to you or when you ask. So ask (NRS 113.130).' },
@@ -390,7 +391,7 @@ const NEVADA: Playbook[] = [
     forSale: true,
     glance: [
       { label: 'How it’s sold', value: 'The same channels as homes: Treasurer tax sales, trustee sales, court and sheriff sales, court-appointed receivers, and bank or government sellers' },
-      { label: 'Value', value: 'Rental property: by income (net operating income ÷ cap rate). Land, and buildings a business will use itself: by recent sales of similar commercial property. Not by comparing it with homes' },
+      { label: 'Value', value: 'Rental property: by income (net operating income ÷ cap rate; the cap rate is the yearly net income buyers in that market expect, as a percent of the price). Land, and buildings a business will use itself: by recent sales of similar commercial property. Not by comparing it with homes' },
       { label: 'Environmental', value: 'A Phase I environmental site assessment (ASTM E1527-21) can protect you from federal cleanup liability. To get that protection, have it completed (or updated) within one year before you take title, with key parts done or updated within 180 days. You also need to qualify for the protection and meet ongoing duties after you buy' },
       { label: 'Tenants', value: 'A lease can be wiped out unless there’s a non-disturbance agreement. That applies to a lease that comes after the loan being foreclosed, or one the tenant agreed to put behind it (subordination). If the lease is wiped out, you can remove the tenant, but the tenant can also leave. The federal tenant protection law (PTFA) covers residential tenants, including in apartment buildings. It does not cover stores, offices or other commercial tenants' },
       { label: 'Financing', value: 'Auctions usually want full payment (cash or certified funds) at the sale or soon after; your sale guide gives the exact deadline. Afterwards: commercial, bridge or hard-money loans. SBA 504 and 7(a) loans are for a business that will use the building, not rental investment' },
@@ -400,7 +401,7 @@ const NEVADA: Playbook[] = [
     steps: [
       { title: 'Pin down what you’re buying', detail: 'Use the Assessor record for land use, building size, year built and sales. Use the parcel map to find the parcel and spot questions. The title company confirms legal access from recorded easements, and a survey confirms boundaries.' },
       { title: 'Get the rent roll and leases, if you can', detail: 'A receiver or listing broker can usually provide them. At an auction you often can’t. Until you can confirm the leases, count the rent as zero, but don’t assume the building is legally empty or that you can move in right away.' },
-      { title: 'Value it the right way', detail: 'For a rental building, divide net operating income (rent after vacancy and operating costs) by the cap rate. Ask a local commercial broker or appraiser for current cap rates for this type of property. For land or an owner-user building: recent sales of similar commercial property.' },
+      { title: 'Value it the right way', detail: 'For a rental building, divide net operating income (rent after vacancy and operating costs) by the cap rate (the yearly net income buyers in that market expect, as a percent of the price: $50,000 a year at a 7% cap rate is about $714,000). Ask a local commercial broker or appraiser for current cap rates for this type of property. For land or an owner-user building (one the buyer’s own business will occupy): recent sales of similar commercial property.' },
       { title: 'Order a title search', detail: 'Commercial parcels often carry easements, reciprocal easement agreements, CC&Rs, mechanic’s liens and recorded leases. Know which survive the sale.' },
       { title: 'Screen for contamination', detail: 'Check EPA and state records for the address, and ask what the property was used for. Gas stations, dry cleaners and auto shops are high risk. Order a Phase I assessment before you’re committed: during the contract’s feasibility period in a negotiated purchase, or before you bid at an auction. Without it you can lose the federal protection from cleanup costs, so if you can’t get one in time, count that risk in whether to buy at all.' },
       { title: 'Check zoning, code and permits', detail: 'Make sure your planned use is allowed and there are no open code cases or expired permits.' },
@@ -421,7 +422,7 @@ const NEVADA: Playbook[] = [
       ],
     },
     mistakes: [
-      { mistake: 'Valuing it like a house', prevent: 'Use income and cap rate. A vacant building is worth its value once leased, minus the cost of getting there. That cost includes lost rent, leasing commissions and tenant improvements.' },
+      { mistake: 'Valuing it like a house', prevent: 'Use income and cap rate. A vacant building is worth its value once leased, minus the cost of getting there. That cost includes lost rent, leasing commissions (the broker’s fee for finding a tenant) and tenant improvements (the build-out a landlord pays for a new tenant).' },
       { mistake: 'Skipping the environmental check', prevent: 'Past uses can mean cleanup costs bigger than the price. Check EPA and state records, and ask about past tenants.' },
       { mistake: 'Assuming the tenants will keep paying', prevent: 'Get estoppel certificates, and budget for vacancy, leasing commissions and tenant improvements.' },
       { mistake: 'Forgetting accessibility rules', prevent: 'In an existing building open to the public, barriers must be removed where that’s easy and affordable. Renovations must meet the ADA standards. As the landlord, you share responsibility with your tenants (28 CFR 36.201(b)). Spell out who does what in each lease. Budget for parking, entrance and restroom fixes.' },
@@ -431,7 +432,7 @@ const NEVADA: Playbook[] = [
       story: 'A buyer won a small retail building at a tax sale for a fraction of its value. One former tenant was a dry cleaner. Soil tests found solvent contamination that cost more than the purchase price to clean up.',
       lesson: 'Check past uses and environmental records before bidding, and get a Phase I assessment when you can.',
     },
-    team: [T.commercialBroker, T.title, T.attorney, T.environmental, T.commercialLender, T.insurance, T.contractor, T.propertyManager, T.cpa],
+    team: [T.commercialBroker, T.title, T.attorney, T.environmental, T.commercialLender, T.insurance, T.commercialContractor, T.propertyManager, T.cpa],
     sources: [
       { label: 'NRS Chapter 107: deeds of trust and trustee sales', url: NRS('107') },
       { label: 'NRS Chapter 361: property tax and tax sales', url: NRS('361') },

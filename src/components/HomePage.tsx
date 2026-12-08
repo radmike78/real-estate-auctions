@@ -132,7 +132,7 @@ export default function HomePage() {
         {(mode !== 'explore' || roadmapDone().length > 0 || loadDeals().length > 0) && <PlanNext variant="home" />}
         <details>
         <summary>How DeedOwl counts your progress</summary>
-        <p>My plan ({total} roadmap tasks) counts your real progress, and your next step comes from it. Practice and lessons build skill. A few things tick roadmap tasks for you: finishing Decide, writing your goal, the scam-warning lesson and, through an agent, finishing practice part 2. Practice missions are rehearsal on made-up deals, so finishing them doesn’t mean you’re ready to buy.</p>
+        <p>My plan ({total} roadmap tasks) counts your real progress, and your next step comes from it. Practice and lessons build skill. A few things tick roadmap tasks for you: finishing Decide, writing your goal, the scam-warning lesson and, if your plan is to buy through an agent, finishing part 2 of the practice purchase. Practice missions are rehearsal on made-up deals, so finishing them doesn’t mean you’re ready to buy.</p>
         </details>
       </section>
     </main>

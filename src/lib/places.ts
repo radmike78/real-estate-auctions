@@ -46,3 +46,14 @@ export function matchPlaces(places: Place[], typed: string, limit = 8): Place[] 
   const contains = places.filter((p) => !norm(p.name).startsWith(q) && norm(p.name).includes(q)).sort(byBig);
   return [...starts, ...contains].slice(0, limit);
 }
+
+/**
+ * The one place whose whole name is what someone typed (any letter case), or null when no place, or more than one
+ * (two places of the same name in different counties), has that name. Lets a fully typed city count as chosen.
+ */
+export function exactPlace(places: Place[], typed: string): Place | null {
+  const q = norm(typed);
+  if (!q) return null;
+  const same = places.filter((p) => norm(p.name) === q);
+  return same.length === 1 ? same[0] : null;
+}

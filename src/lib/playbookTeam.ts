@@ -10,10 +10,12 @@ export const TEAM = {
   title: { role: 'Title and escrow company', when: 'A title search before you bid, and title insurance when available', href: '#/pros/title', pro: 'title' },
   attorney: { role: 'Real estate attorney', when: 'Reviewing surviving liens, sale validity and quiet title', href: '#/pros/attorney', pro: 'attorney' },
   eviction: { role: 'Eviction help', when: 'An eviction attorney or process server, once your deed is recorded, if anyone lives there (in Nevada, title under the sale must be perfected first: generally, once your deed is recorded and any redemption period has ended, NRS 40.255)*', href: '#/pros/eviction', pro: 'eviction' },
-  insurance: { role: 'Insurance agent', when: 'Coverage starting the day the property is your risk (often the day you pay); ask about a vacant or occupied home', href: '#/pros/insurance', pro: 'insurance' },
+  insurance: { role: 'Insurance agent', when: 'Coverage starting the day the property is your risk (often the day you pay); ask about a vacant or occupied property', href: '#/pros/insurance', pro: 'insurance' },
   evictionAfterDeed: { role: 'Eviction help', when: 'An eviction attorney, once you have the deed if anyone still lives there (until then, ask your attorney what you may do*)', href: '#/pros/eviction', pro: 'eviction' },
   insuranceCert: { role: 'Insurance agent', when: 'Coverage from the day you get the certificate of sale (ask about insuring a home you don’t own yet, vacant or occupied*)', href: '#/pros/insurance', pro: 'insurance' },
   contractor: { role: 'Contractor and home inspector', when: 'An exterior look before the sale; a full scope once you have the keys (check the contractor’s license where your state requires one)', href: '#/pros/contractor', pro: 'contractor' },
+  /** The same entry for a commercial building (no "home" in the name). */
+  commercialContractor: { role: 'Contractor and building inspector', when: 'An exterior look before the sale; a full scope once you have the keys (check the contractor’s license where your state requires one)', href: '#/pros/contractor', pro: 'contractor' },
   /** For an offer on a listed home (bank-owned, short sale): you inspect during the contract, not after. */
   offerInspector: { role: 'Home inspector and contractors', when: 'Inspection and written repair bids before your inspection deadline, with the access the seller allows; ask the listing agent to turn on utilities for it', href: '#/pros/inspector', pro: 'inspector' },
   /** For an offer on a listed home: title and insurance come during escrow, not before a bid. */

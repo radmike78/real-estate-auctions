@@ -730,7 +730,7 @@ describe('Nevada round 4 flow', () => {
     const lastDay = dealNextTask(clark, yes, new Date('2026-12-03T06:00:00Z'), 'contract');
     expect(lastDay.label).not.toMatch(/ended/);
     expect(lastDay.days).toBe(0);
-    expect(lastDay.label).toMatch(/Pay it by Dec 2, 2026, 20 days after the sale, or the sale is void/);
+    expect(lastDay.label).toMatch(/Pay it to the city, town or county that filed the affidavit by Dec 2, 2026, 20 days after the sale, or the sale is void/);
     // Just after Nevada midnight it has ended, wherever the reader is.
     expect(dealNextTask(clark, yes, new Date('2026-12-03T08:30:00Z'), 'contract').days).toBeLessThan(0);
     savePacket(`analyzed:${clark.id}`, late20);
@@ -2973,7 +2973,7 @@ describe('round 39: Eureka sealed-bid sale', () => {
     saveDeals([ph]);
     const pr = { ...EMPTY_PACKET, dates: [...rows, { when: '', what: 'SID certificate payoff', who: 'City of Henderson' }] };
     const ask = stageTasks(ph, 'contract', pr, now).find((x) => x.key === 'sid-affidavit')!;
-    expect(ask.label).toMatch(/Did a city or county file an SID affidavit for another payoff to City of Henderson/);
+    expect(ask.label).toMatch(/Did a city, town or county file an SID affidavit for another payoff to City of Henderson/);
     expect(ask.label).not.toMatch(/^Asked/);
     expect(ask.undo?.undatedOnly).toBe(true);
     // (A reader's reminder to the same payee moves into that payee's blank row, case aside.)
@@ -4326,6 +4326,8 @@ describe('round 39: Eureka sealed-bid sale', () => {
     // A short sale walked by the step buttons: the approval step names the button that adds its row.
     const sOnly = stageTasks({ ...short, id: 's145' }, 'contract', only, at).find((x) => x.key === 'short-approval')!;
     expect(sOnly.produces).toMatch(/if that row isn’t there yet, press “Add the usual dates that are missing” in Key dates first/);
+    // An empty packet shows the other button, so the step names that one.
+    expect(stageTasks({ ...short, id: 's145' }, 'contract', EMPTY_PACKET, at).find((x) => x.key === 'short-approval')!.produces).toMatch(/if that row isn’t there yet, press “Start with the usual dates for this sale” in Key dates first/);
     expect(stageTasks({ ...short, id: 's145' }, 'contract', { ...only, dates: [...only.dates, { when: '', what: appr, who: '' }] }, at).find((x) => x.key === 'short-approval')!.produces).not.toMatch(/isn’t there yet/);
     // Not on an auction win.
     expect(dealNextTask({ ...nvFlip, stage: 'contract' as const }, mk('2026-12-08'), at, 'contract').label).not.toMatch(/Also still open/);

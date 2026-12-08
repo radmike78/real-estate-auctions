@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { areaLabel, areaLong, storedArea, useMyArea, type Area } from '../lib/myArea';
-import { loadPlaces, matchPlaces, type Place } from '../lib/places';
+import { exactPlace, loadPlaces, matchPlaces, type Place } from '../lib/places';
 import { STATES, countyName, type StateCode } from '../lib/regions';
 import { useModal } from '../lib/useModal';
 
@@ -65,7 +65,17 @@ export function AreaPicker({ onDone, doneLabel = 'Done', extra, optional = false
       if (optional) onDone?.();
       return;
     }
-    if (unfinished) { input.current?.focus(); return; }
+    if (unfinished) {
+      // The city typed out in full (the only place of that name): it counts as chosen, as if picked from the list.
+      const exact = places ? exactPlace(places, typed) : null;
+      if (!exact) { input.current?.focus(); return; }
+      choose(exact);
+      // In more than one county: the county question shows first.
+      if (exact.counties.length !== 1) return;
+      setArea({ state, city: exact.name, county: exact.counties[0] });
+      onDone?.();
+      return;
+    }
     if (needsCounty) return;
     // Cities still loading, same state: nothing was changed here, so keep the saved area as it is.
     if (!places && area?.state === state && countyOnly === (area.city ? null : area.county)) { onDone?.(); return; }

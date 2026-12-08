@@ -136,7 +136,7 @@ export const SECTIONS: DrillSection[] = [
         <p>
           Don’t go looking for short sales by contacting homeowners who are behind on payments. If an owner decides to sell, a licensed
           agent usually lists the home on the MLS; ask your agent. To follow a property’s foreclosure status without contacting anyone,
-          the <a href="#/pre-foreclosures">pre-foreclosure tracker</a> says where the notices are filed.
+          use the <a href="#/pre-foreclosures">pre-foreclosure tracker</a>: it says where the notices are filed.
         </p>
         <h3 className="topic-head">{nameYourState('The law in your state', getMyState())}</h3>
         <ByState lines={OWNERS} />

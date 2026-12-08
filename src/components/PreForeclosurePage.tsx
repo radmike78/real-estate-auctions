@@ -228,10 +228,10 @@ export default function PreForeclosurePage({ initialQuery = '', section }: { ini
         compact={guideOpen}
         eyebrow={<span className="eyebrow">Not for sale yet · Guide: {stateName ?? 'NV, CA, AZ, UT, TX'}</span>}
         title={guideOpen ? <a className="title-link" href="#/pre-foreclosures">Pre-foreclosure tracker</a> : <>Pre-foreclosure <span className="grad">tracker</span></>}
-        sub={guideOpen ? undefined : myState && myState !== 'NV' ? 'Learn how a foreclosure reaches the auction, without contacting anyone.' : 'Follow homes from notice of default to auction, without contacting anyone.'}
+        sub={guideOpen ? undefined : (myState && myState !== 'NV') || rows.length === 0 ? 'Learn how a foreclosure reaches the auction, without contacting anyone.' : 'Follow homes from notice of default to auction, without contacting anyone.'}
       />
 
-      {SHOW_SAMPLE_DATA && rows.length > 0 && (
+      {SHOW_SAMPLE_DATA && rows.length > 0 && !guideOpen && (
         <div className="caution sample-banner" role="note">
           <strong>These are fictional sample records</strong> for trying out the tracker. None of them is a real property or a real notice. A live feed of Clark County Recorder notices will be
           connected once a data-use agreement with the Recorder’s office is in place. For real notices, see “Where to find notices” below.
@@ -256,7 +256,7 @@ export default function PreForeclosurePage({ initialQuery = '', section }: { ini
       )}
 
       <div className="caution pre-no-contact" role="note">
-        {myState && myState !== 'NV' ? (
+        {(myState && myState !== 'NV') || rows.length === 0 ? (
           <p><strong>Do not contact homeowners in foreclosure.</strong> Being behind on payments doesn’t mean the home is for sale.</p>
         ) : (
           <p><strong>Do not contact these homeowners.</strong> A notice of default means an owner is behind on payments, not that the home is for sale.</p>
@@ -282,6 +282,11 @@ export default function PreForeclosurePage({ initialQuery = '', section }: { ini
             <div className="notice" role="status">
               <strong>{changed.length} tracked {changed.length === 1 ? 'property has' : 'properties have'} moved to a new stage</strong> since you
               last marked them seen.
+              {changed.some((r) => !shown.includes(r)) && (
+                <button className="linkish" onClick={() => { setStage('all'); setTrackedOnly(true); setQ(''); }}>
+                  Show them
+                </button>
+              )}
               <button className="linkish" onClick={() => update({ ...watch, ...Object.fromEntries(changed.map((r) => [r.p.id, r.t.stage])) })}>
                 Mark all seen
               </button>
@@ -306,8 +311,8 @@ export default function PreForeclosurePage({ initialQuery = '', section }: { ini
           </div>
 
           {shown.length === 0 && (
-            <EmptyState title={trackedOnly ? 'You’re not tracking any notices yet' : 'No notices match'}>
-              <p>{trackedOnly ? 'Choose “Track” on any notice below to follow it here. Clear “Tracked only” to see them all.' : 'Try another address, parcel number or stage, or choose “All stages”.'}</p>
+            <EmptyState title={trackedOnly && Object.keys(watch).length === 0 ? 'You’re not tracking any notices yet' : 'No notices match'}>
+              <p>{trackedOnly && Object.keys(watch).length === 0 ? 'Choose “Track” on any notice below to follow it here. Clear “Tracked only” to see them all.' : trackedOnly ? 'None of the notices you track match this filter. Choose “All stages”, or clear the search box.' : 'Try another address, parcel number or stage, or choose “All stages”.'}</p>
             </EmptyState>
           )}
           <p className="small muted">{shown.length} of {rows.length} properties</p>
@@ -321,7 +326,7 @@ export default function PreForeclosurePage({ initialQuery = '', section }: { ini
                 <li key={p.id} className="track-card">
                   <div className="track-top">
                     <span className="track-badges">
-                      {SHOW_SAMPLE_DATA && <span className="badge tone-info">Sample</span>}
+                      {SHOW_SAMPLE_DATA && <span className="badge tone-plain">Sample</span>}
                       <span className={`badge tone-${info.tone}`}>{info.label}</span>
                       {moved && <span className="badge tone-info">Stage changed</span>}
                     </span>

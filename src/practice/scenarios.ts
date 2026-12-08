@@ -404,7 +404,7 @@ const TAX: Flow = {
   team: (p) => [
     contact('title', PEOPLE.title, 'A title search before you bid, and title insurance when possible.', [
       { label: 'Order a title search', send: `Hi Morgan, please run a title search on parcel ${p.apn} before the Treasurer’s auction.`, reply: 'Will do. You’ll have it before the registration deadline. (See the practice title search in the research step.) (Simulated reply.)' },
-      { label: 'Ask about title insurance', send: 'If I win at the tax sale, can you insure the title right away?', reply: 'Usually not right away. Anyone claiming the land, usually the former owner, can sue to recover it for 2 years after the Treasurer’s deed is delivered (NRS 361.600), and many insurers won’t insure until that window passes or a quiet title action is done. Plan on holding it for a while, or budget for quiet title. (Simulated reply.)' },
+      { label: 'Ask about title insurance', send: 'If I win at the tax sale, can you insure the title right away?', reply: 'Usually not right away. Anyone claiming the land, usually the former owner, can sue to recover it for 2 years after the Treasurer’s deed is delivered (NRS 361.600), and many insurers won’t insure until that window passes or a quiet title action is done.* Plan on holding it for a while, or budget for quiet title. (Simulated reply.)' },
     ]),
     contact('attorney', PEOPLE.attorney, 'Quiet title, surviving liens and anyone living there.', [
       { label: 'Ask for a quiet title quote', send: 'If I win a parcel at the tax sale, what would a quiet title action cost?', reply: 'If nobody contests it, quiet title often runs about $1,500 to $5,000 or more, and it takes months, not weeks.* I’ll give you a written quote once I see the title search and know who has to be served. (Simulated reply.)' },
@@ -469,7 +469,7 @@ const TAX: Flow = {
       question: 'A buyer offers to buy it from you next month, with title insurance. Can you close?',
       choices: [
         { label: 'Probably not yet: many title companies need a quiet title action, or the 2-year window after the deed to pass, first', correct: true, feedback: 'Right. That’s why the practice numbers hold it for 12 months. Budget time and money for quiet title before you plan a resale.' },
-        { label: 'Yes, a tax deed is clean title', correct: false, feedback: 'A tax deed is a quitclaim with no warranty. Many insurers won’t insure until quiet title or the 2-year window after the deed passes.' },
+        { label: 'Yes, a tax deed is clean title', correct: false, feedback: 'A tax deed is a quitclaim with no warranty. Many insurers won’t insure until quiet title or the 2-year window after the deed passes.*' },
       ],
     },
     mistakeQuiz('mistake', pb.mistakes[3]),
@@ -643,8 +643,8 @@ const FORECLOSURE: Flow = {
                   reply: residentialTenants(p)
                     ? `${tenantsNote(p, 'foreclosure')} A former owner who stays gets a 3-day notice under NRS 40.255. Don’t change locks or remove belongings yourself. (Simulated reply.)`
                     : p.id === 'motel'
-                      ? 'Short-stay guests and a manager who lives there for the job usually aren’t tenants, but anyone who has stayed 30 days or more may have tenant rights (NRS 118A.180). Tell me who is there on sale day and I’ll plan how you take possession. Don’t change locks or remove belongings yourself. (Simulated reply.)'
-                      : 'If the former owner stays, they get a 3-day notice under NRS 40.255. If there turn out to be tenants, bona fide tenants get at least 90 days’ written notice under federal law, Nevada requires a written notice of the change of ownership (NRS 40.255), and you take on their security deposits (NRS 118A.244). Don’t change locks or remove belongings yourself. (Simulated reply.)',
+                      ? 'Short-stay guests and a manager who lives there for the job usually aren’t tenants,* but anyone who has stayed 30 days or more may have tenant rights (NRS 118A.180). Tell me who is there on sale day and I’ll plan how you take possession. Don’t change locks or remove belongings yourself. (Simulated reply.)'
+                      : 'If the former owner stays, they get a 3-day notice under NRS 40.255. If there turn out to be tenants, bona fide (genuine) tenants get at least 90 days’ written notice under federal law, Nevada requires a written notice of the change of ownership (NRS 40.255), and you take on their security deposits (NRS 118A.244). Don’t change locks or remove belongings yourself. (Simulated reply.)',
                 },
           ]
         : []),
