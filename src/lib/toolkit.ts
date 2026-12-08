@@ -36,7 +36,7 @@ export interface BuyBox {
 }
 
 export const PROPERTY_TYPE_OPTIONS = ['Single-family house', 'Condo or townhouse', 'Duplex to fourplex', 'Manufactured home', 'Apartment building (5+ units)', 'Commercial property', 'Mixed-use property', 'Land'];
-export const STRATEGY_OPTIONS = ['Live in one unit, rent the others', 'Buy and hold a rental', 'Buy, fix, rent and refinance (BRRRR)', 'Fix and flip', 'Bank-owned and government homes', 'Tax and foreclosure auctions', 'Lien certificates (earn interest until the owner pays)', 'Still deciding'];
+export const STRATEGY_OPTIONS = ['Live in one unit, rent the others', 'Buy and hold a rental', 'Buy, fix, rent and refinance (BRRRR)', 'Fix and flip', 'Bank-owned and government homes', 'Apartments and commercial property', 'Tax and foreclosure auctions', 'Lien certificates (earn interest until the owner pays)', 'Still deciding'];
 /** The buy-box strategy for liens: there's no property to rent, so rent and bedroom fields don't apply. */
 export const LIEN_STRATEGY = 'Lien certificates (earn interest until the owner pays)';
 export const DEAL_BREAKERS = [
@@ -50,6 +50,21 @@ export const DEAL_BREAKERS = [
   'Can’t get insurance at a workable price',
   'Negative cash flow with realistic rent',
 ];
+
+// A lien certificate has no rent and nothing to insure: those two don't fit it, and these do.
+const RENTAL_ONLY_BREAKERS = ['Can’t get insurance at a workable price', 'Negative cash flow with realistic rent'];
+// An apartment or commercial building is bought occupied (the tenants are the income) and has no HOA of its own.
+export const COMMERCIAL_DEAL_BREAKERS = ['Rent roll or leases I can’t verify', 'Income coverage below the lender’s minimum', 'Environmental (Phase I) problems'];
+export const LIEN_DEAL_BREAKERS = ['Landlocked or unusable parcel', 'Owner in bankruptcy', 'Interest rate below the minimum in my notes'];
+// Nevada's rate is set by law, 1% a month (NRS 271.610): nothing to bid, so the wait is the choice instead.
+export const NV_LIEN_DEAL_BREAKERS = ['Landlocked or unusable parcel', 'Owner in bankruptcy', 'Redemption period longer than my notes allow (2 years with a building)'];
+/** The deal breakers offered for a buy box strategy (in its state, for lien certificates). */
+export const dealBreakersFor = (strategy: string, state?: string): string[] =>
+  strategy === LIEN_STRATEGY ? [...DEAL_BREAKERS.filter((t) => !RENTAL_ONLY_BREAKERS.includes(t)), ...(state === 'NV' ? NV_LIEN_DEAL_BREAKERS : LIEN_DEAL_BREAKERS)]
+  // A flip is sold, not rented: no rent to fall short.
+  : strategy === 'Fix and flip' ? DEAL_BREAKERS.filter((t) => t !== 'Negative cash flow with realistic rent')
+  : strategy === 'Apartments and commercial property' ? [...DEAL_BREAKERS.filter((t) => t !== 'HOA with special assessments or lawsuits' && t !== 'Occupied, with no clear path to possession'), ...COMMERCIAL_DEAL_BREAKERS]
+  : DEAL_BREAKERS;
 
 export const EMPTY_BUY_BOX: BuyBox = { state: '', area: '', types: [], strategy: '', priceMax: 0, repairsMax: 0, cashMax: 0, minCashFlow: 0, beds: '', dealBreakers: [], notes: '' };
 
@@ -69,14 +84,14 @@ export function cleanBuyBox(v: unknown): BuyBox {
     cashMax: num(o.cashMax),
     minCashFlow: num(o.minCashFlow),
     beds: str(o.beds, 40),
-    dealBreakers: pick(o.dealBreakers, DEAL_BREAKERS),
+    dealBreakers: pick(o.dealBreakers, [...DEAL_BREAKERS, ...LIEN_DEAL_BREAKERS, ...NV_LIEN_DEAL_BREAKERS, ...COMMERCIAL_DEAL_BREAKERS]),
     notes: str(o.notes, 1000),
     ...(cleanAssumptions(o.priceAssumptions) ? { priceAssumptions: cleanAssumptions(o.priceAssumptions) } : {}),
   };
 }
 
 /** Saved price assumptions, if they're all numbers in range (percentages and months up to 100). */
-function cleanAssumptions(v: unknown): PriceAssumptions | undefined {
+export function cleanAssumptions(v: unknown): PriceAssumptions | undefined {
   if (!v || typeof v !== 'object') return undefined;
   const o = v as Record<string, unknown>;
   const keys = ['downPct', 'closingPct', 'reserveMonths', 'ratePct', 'taxInsPct'] as const;

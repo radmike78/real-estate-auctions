@@ -5,7 +5,7 @@
 
 export interface Office { url: string; checked: string | null; note?: string; contactOnly?: boolean }
 
-export interface CountyOffices { taxSale?: Office; treasurer?: Office; assessor?: Office; recorder?: Office; sheriff?: Office }
+export interface CountyOffices { taxSale?: Office; /** Special improvement district (SID) lien certificate sales (NRS 271), where the county holds them. */ specialAssessment?: Office; treasurer?: Office; assessor?: Office; recorder?: Office; sheriff?: Office }
 
 export const COUNTY_OFFICES: Record<string, CountyOffices> = {
   "AZ/Apache": {
@@ -527,7 +527,7 @@ export const COUNTY_OFFICES: Record<string, CountyOffices> = {
     sheriff: { url: "https://www.carsoncity.gov/government/departments-g-z/sheriff-s-office/divisions/civil-records", checked: "2026-10-10" },
   },
   "NV/Churchill": {
-    taxSale: { url: "https://www.churchillcountynv.gov/640/Tax-Sale", checked: "2026-09-29", note: "Recent sales ran online through Bid4Assets; start from the county’s page for the current sale." },
+    taxSale: { url: "https://www.churchillcountynv.gov/640/Tax-Sale", checked: "2026-11-12", note: "The county says recent sales were conducted online; start from the county’s page and the current sale notice for where and how to bid." },
     treasurer: { url: "https://www.churchillcountynv.gov/114/ClerkTreasurer", checked: "2026-09-29" },
     assessor: { url: "https://www.churchillcountynv.gov/88/Assessor", checked: "2026-09-29" },
     recorder: { url: "https://www.churchillcountynv.gov/168/Recorder", checked: "2026-09-29" },
@@ -539,9 +539,10 @@ export const COUNTY_OFFICES: Record<string, CountyOffices> = {
     assessor: { url: "https://maps.clarkcountynv.gov/assessor/AssessorParcelDetail/site.aspx", checked: "2026-10-10" },
     recorder: { url: "https://recorderecomm.clarkcountynv.gov/AcclaimWeb/Search/SearchTypeSimpleSearch", checked: "2026-10-10" },
     sheriff: { url: "https://www.clarkcountynv.gov/government/departments/sheriff_civil/sheriff_s_sales/", checked: "2026-09-29" },
+    specialAssessment: { url: "https://www.clarkcountynv.gov/government/elected_officials/county_treasurer/faqs", checked: "2026-11-03", note: "The Treasurer’s FAQ covers SID lien certificate sales: you register on sale day, a random number generator picks the buyer for each parcel, and you pay by 10:00 a.m. the next business day in cash, a cashier’s check or a money order, with a W-9." },
   },
   "NV/Douglas": {
-    taxSale: { url: "https://cltr.douglascountynv.gov/treasury-taxes/delinquent-property-list-tax-sales", checked: "2026-09-29" },
+    taxSale: { url: "https://cltr.douglascountynv.gov/treasury-taxes/delinquent-property-list-tax-sales", checked: "2026-11-05", note: "Recent sales ran online through Bid4Assets; start from the county’s page for the current sale." },
     treasurer: { url: "https://cltr.douglascountynv.gov/treasury-taxes", checked: "2026-09-29" },
     assessor: { url: "https://www.douglascountynv.gov/government/departments/assessor", checked: "2026-09-29" },
     recorder: { url: "https://www.douglascountynv.gov/government/departments/recorder", checked: "2026-09-29" },
@@ -555,14 +556,14 @@ export const COUNTY_OFFICES: Record<string, CountyOffices> = {
     sheriff: { url: "https://www.elkosheriff.com/", checked: "2026-10-08", contactOnly: true },
   },
   "NV/Esmeralda": {
-    taxSale: { url: "https://www.accessesmeralda.com/annual_land_auction_and_faqs.php", checked: "2026-09-29" },
+    taxSale: { url: "https://www.accessesmeralda.com/annual_land_auction_and_faqs.php", checked: "2026-09-29", note: "This page may still show an earlier year’s auction. Contact the Clerk-Treasurer for the current sale notice." },
     treasurer: { url: "https://www.accessesmeralda.com/county_offices/clerk_treasurer/index.php", checked: "2026-09-29" },
     assessor: { url: "https://www.accessesmeralda.com/county_offices/assessor/index.php", checked: "2026-09-29" },
     recorder: { url: "https://www.accessesmeralda.com/county_offices/auditor_recorder/index.php", checked: "2026-09-29" },
     sheriff: { url: "https://www.accessesmeralda.com/county_offices/sheriff.php", checked: "2026-10-08", contactOnly: true },
   },
   "NV/Eureka": {
-    taxSale: { url: "https://www.eurekacountynv.gov/departments/treasurerpublic-guardian/delinquent-tax-auction/", checked: "2026-09-29" },
+    taxSale: { url: "https://www.eurekacountynv.gov/departments/treasurerpublic-guardian/delinquent-tax-auction/", checked: "2026-11-11", note: "Sealed-bid only: one bid per parcel on the county’s bid form, with full payment enclosed (money order, cashier’s check or card, with a 2.5% card fee), must reach the Treasurer’s office by the deadline in the notice (usually 4 p.m. the day before the sale date; the office is open Monday to Thursday except holidays, so if it’s closed that day the deadline may be earlier*): send it by USPS, FedEx or UPS early enough to arrive in time, or hand-deliver it. A card is charged when the bid wins, and a declined card gives the parcel to the next-highest bidder. Put each bid in its own envelope, marked with the parcel number: if one envelope holds more than one bid, the county rejects all of them. There’s no verbal bidding at the sale. Confirm the dates in the current notice." },
     treasurer: { url: "https://www.eurekacountynv.gov/departments/treasurerpublic-guardian/", checked: "2026-09-29" },
     assessor: { url: "https://www.eurekacountynv.gov/departments/assessor/", checked: "2026-09-29" },
     recorder: { url: "https://www.eurekacountynv.gov/departments/clerk-recorder/", checked: "2026-09-29" },
@@ -576,11 +577,11 @@ export const COUNTY_OFFICES: Record<string, CountyOffices> = {
     sheriff: { url: "https://www.humboldtcountynv.gov/526/Civil-Division", checked: "2026-10-08" },
   },
   "NV/Lander": {
-    taxSale: { url: "https://www.landercountynv.org/government/treasurer/index.php", checked: "2026-09-29", contactOnly: true, note: "No separate tax sale page is listed here. Contact the office for current sale notices and bidding rules. Recent sales ran online through Bid4Assets; start from the county’s page for the current sale." },
+    taxSale: { url: "https://www.landercountynv.org/government/treasurer/tax_sale_.php", checked: "2026-11-11", note: "Recent sales ran online through Bid4Assets; start from the county’s page for the current sale." },
     treasurer: { url: "https://www.landercountynv.org/government/treasurer/index.php", checked: "2026-09-29" },
     assessor: { url: "https://www.landercountynv.org/government/assessor/index.php", checked: "2026-09-29" },
     recorder: { url: "https://www.landercountynv.org/government/recorder_s_office/index.php", checked: "2026-09-29" },
-    sheriff: { url: "https://landerso.gov/", checked: "2026-10-08", contactOnly: true },
+    sheriff: { url: "https://landerso.gov/", checked: "2026-11-11", contactOnly: true, note: "The Sheriff’s site has no civil-sale details yet: call the office, or ask the County Clerk, about civil sales." },
   },
   "NV/Lincoln": {
     taxSale: { url: "https://lincolncountynv.org/departments/treasurers-office/tax-auction/", checked: "2026-09-29" },
@@ -590,7 +591,7 @@ export const COUNTY_OFFICES: Record<string, CountyOffices> = {
     sheriff: { url: "https://lincolncountynv.org/departments/sheriffs-office/", checked: "2026-10-08", contactOnly: true },
   },
   "NV/Lyon": {
-    taxSale: { url: "https://www.lyon-county.org/1113/Tax-Sale-Information", checked: "2026-09-29", note: "Recent sales ran online through Bid4Assets; start from the county’s page for the current sale." },
+    taxSale: { url: "https://www.lyon-county.org/1113/Tax-Sale-Information", checked: "2026-11-11", note: "Lyon sells every odd-numbered year (its page lists June 2027 next), online through Bid4Assets; start from the county’s page for the current sale. Lyon adds a 10% buyer’s premium, recording fees and the transfer tax to your bid: enter them in Analyze." },
     treasurer: { url: "https://www.lyon-county.org/16/Clerk-Treasurer", checked: "2026-09-29" },
     assessor: { url: "https://www.lyon-county.org/55/Assessor", checked: "2026-09-29" },
     recorder: { url: "https://www.lyon-county.org/108/Recorder", checked: "2026-09-29" },
@@ -604,7 +605,7 @@ export const COUNTY_OFFICES: Record<string, CountyOffices> = {
     sheriff: { url: "https://mineralcountynv.us/government/sheriff/index.php", checked: "2026-10-08", contactOnly: true },
   },
   "NV/Nye": {
-    taxSale: { url: "https://www.nyecountynv.gov/264/More-Information", checked: "2026-09-29", note: "Recent sales ran online through Bid4Assets; start from the county’s page for the current sale." },
+    taxSale: { url: "https://www.nyecountynv.gov/1118/2026-Online-Only-Tax-Sale-Auctions", checked: "2026-11-11", note: "Recent sales ran online through Bid4Assets (the county’s last sale, in May 2026, was online only, with no live auction). Nye adds a 10% fee (at least $100) to the final bid, and bidders send a $500 deposit in certified funds plus a $35 processing fee. Analyze fills in the 10% as the buyer’s premium; on a bid under $1,000, the $100 minimum is more. Start from the county’s page for the current sale." },
     treasurer: { url: "https://www.nyecountynv.gov/253/Treasurer", checked: "2026-09-29" },
     assessor: { url: "https://www.nyecountynv.gov/267/Assessor", checked: "2026-09-29" },
     recorder: { url: "https://www.nyecountynv.gov/210/Recorder", checked: "2026-09-29" },
@@ -618,7 +619,7 @@ export const COUNTY_OFFICES: Record<string, CountyOffices> = {
     sheriff: { url: "https://www.pershingcountynv.gov/government/sheriff_s_office/index.php", checked: "2026-10-08", contactOnly: true },
   },
   "NV/Storey": {
-    taxSale: { url: "https://www.storeycounty.org/140/Tax-Lien-Sale-Information", checked: "2026-09-29" },
+    taxSale: { url: "https://www.storeycounty.org/140/Tax-Lien-Sale-Information", checked: "2026-11-11", note: "The county’s page calls it a “tax lien sale”, but the county sells the property itself after the Treasurer takes title in trust for the state and county (a “trustee deed”, not a foreclosure trustee’s deed; NRS 361.585, 361.595). Contact the Treasurer for sale dates and rules." },
     treasurer: { url: "https://www.storeycounty.org/210/Treasurer", checked: "2026-09-29" },
     assessor: { url: "https://www.storeycounty.org/132/Assessor", checked: "2026-09-29" },
     recorder: { url: "https://www.storeycounty.org/338/Recorder", checked: "2026-09-29" },
@@ -626,6 +627,7 @@ export const COUNTY_OFFICES: Record<string, CountyOffices> = {
   },
   "NV/Washoe": {
     taxSale: { url: "https://www.washoecounty.gov/treas/TaxSale.php", checked: "2026-09-29" },
+    specialAssessment: { url: "https://www.washoecounty.gov/treas/SpecialAssessments.php", checked: "2026-11-03", note: "Buyers are chosen by a show of hands; if several want a parcel, the County draws buyer numbers. Payment is due by 10:00 a.m. the next day. The County’s page says the 1% a month interest isn’t prorated. Confirm these in the sale notice." },
     treasurer: { url: "https://nv-washoe.publicaccessnow.com/Treasurer/TaxSearch.aspx", checked: "2026-10-10" },
     assessor: { url: "https://www.washoecounty.gov/assessor/cama/index.php", checked: "2026-10-10" },
     recorder: { url: "https://icris.washoecounty.us/ssrecorder/", checked: "2026-10-10" },

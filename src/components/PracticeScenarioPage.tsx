@@ -1,7 +1,11 @@
+import { useSiteFeatures } from '../lib/siteFeatures';
+import { practiceState } from '../lib/planNext';
+import { getMyState } from '../lib/myState';
 import { shuffled } from '../lib/shuffle';
 import { useEffect, useMemo, useState, type ReactElement } from 'react';
 import { useLastActivity } from '../lib/journey';
 import PageHero from './PageHero';
+import OwlNote from './OwlNote';
 import StatePicker from './StatePicker';
 import EmptyState from './EmptyState';
 import { PracticeRibbon } from './PracticePage';
@@ -10,19 +14,24 @@ import { useMyState } from '../lib/myState';
 import { STATES } from '../lib/regions';
 import { exitPlans, buyingCosts } from '../practice/exitPlans';
 import { fmtMoney } from '../lib/status';
-import { scenarioById } from '../practice/scenarios';
+import { scenarioById, sidPrice } from '../practice/scenarios';
 import { firstOpenStage, loadProgress, resetProgress, saveProgress, type ScenarioProgress } from '../practice/progress';
 import type { Scenario, Stage, Task } from '../practice/types';
 import { useNoIndex } from '../lib/noindex';
+import RoutePracticeDone from './RoutePracticeDone';
 
 const taskKey = (stage: Stage, t: Task) => `${stage.key}/${t.id}`;
 
 /** One practice run: a fictional listing, then stage by stage through the purchase. */
 export default function PracticeScenarioPage({ id, stageKey }: { id: string; stageKey?: string }) {
+  const accountsReady = !!useSiteFeatures()?.accounts;
   const scenario = useMemo(() => scenarioById(id), [id]);
   useLastActivity(`#/practice/${id}${stageKey ? `/${stageKey}` : ''}`, scenario ? `Practice purchase: ${scenario.headline}` : undefined);
   const [progress, setProgress] = useState<ScenarioProgress>(() => loadProgress(id));
-  const [mine] = useMyState();
+  // A Nevada lien deal in focus (on the lien route) practices the SID run under Nevada rules, whatever your own state.
+  const [mineRaw] = useMyState();
+  // Only the SID lien run: the other Nevada runs keep your own state (and their "Not your state's rules" badge).
+  const mine = practiceState() === 'NV' && scenario?.playbookKey === 'sid' ? 'NV' : mineRaw;
   useEffect(() => setProgress(loadProgress(id)), [id]);
   useNoIndex(!scenario);
   // On phones the step buttons are one swipeable row: bring the current step into view.
@@ -44,7 +53,8 @@ export default function PracticeScenarioPage({ id, stageKey }: { id: string; sta
   }
   if (mine !== 'NV') return (
     <main className="page">
-      <PageHero compact top={<a href="#/practice">← Practice</a>} title="This purchase exercise uses Nevada rules" sub="Change your investing state to open it, or return to Practice for exercises in your selected state." />
+      <PageHero compact top={<a href="#/practice">← Practice</a>} title="This purchase exercise uses Nevada rules" />
+      <OwlNote>Change your investing state to open it, or return to Practice for exercises in your selected state.</OwlNote>
       <section aria-labelledby="scenario-state-head">
         <h2 id="scenario-state-head">Your investing state</h2>
         <StatePicker label="Show rules for" />
@@ -121,7 +131,7 @@ export default function PracticeScenarioPage({ id, stageKey }: { id: string; sta
               <a className="btn big" href={`#/practice/${s.id}`}>Finish: see your results&nbsp;→</a>
             )}
           </div>
-          {!stageDone(stage) && <p className="small muted">Work through every card to complete this step. Guest progress stays in this browser. If signed in, use Save my work to keep progress in your account.</p>}
+          {!stageDone(stage) && <p className="small muted">Work through every card to complete this step. Guest progress stays in this browser. {accountsReady ? 'If signed in, use Save my work to keep progress in your account.' : ''}</p>}
         </section>
       )}
       {!stage && allDone && <Results s={s} progress={progress} />}
@@ -143,8 +153,9 @@ function Listing({ s, progress, total, onReset }: { s: Scenario; progress: Scena
         <dl className="practice-facts">
           <div><dt>Parcel number</dt><dd>{p.apn} <span className="small muted">(book 999 isn’t used by the Assessor)</span></dd></div>
           {p.facts.map((f) => <div key={f.label}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
-          <div><dt>Practice value once repaired</dt><dd>{fmtMoney(p.value)}</dd></div>
-          {p.repairs > 0 && <div><dt>Practice repair estimate</dt><dd>{fmtMoney(p.repairs)} <span className="small muted">(from the outside)</span></dd></div>}
+          {s.sale === 'sid' && <div><dt>Practice certificate price</dt><dd>{fmtMoney(sidPrice(p))} <span className="small muted">(what you’d pay for the lien certificate)</span></dd></div>}
+          <div><dt>{s.sale === 'sid' ? 'Practice value once repaired (only if you ever end up owning it)' : 'Practice value once repaired'}</dt><dd>{fmtMoney(p.value)}</dd></div>
+          {p.repairs > 0 && <div><dt>{s.sale === 'sid' ? 'Practice repair estimate (only if you ever end up owning it)' : 'Practice repair estimate'}</dt><dd>{fmtMoney(p.repairs)} <span className="small muted">(from the outside)</span></dd></div>}
           <div><dt>Occupancy</dt><dd>{p.occupancy === 'Tenants' ? 'Tenants' : p.occupancy === 'Vacant' ? 'Vacant' : 'Unknown'}</dd></div>
         </dl>
         <h3>The sale</h3>
@@ -167,20 +178,24 @@ function Listing({ s, progress, total, onReset }: { s: Scenario; progress: Scena
 }
 
 function Results({ s, progress }: { s: Scenario; progress: ScenarioProgress }) {
+  const accountsReady = !!useSiteFeatures()?.accounts;
   const decisions = s.stages.flatMap((st) => st.tasks.filter((t) => t.kind === 'decision').map((t) => `${st.key}/${t.id}`));
   const right = decisions.filter((k) => progress.firstTry[k]).length;
+  const lien = s.playbookKey === 'sid';
   return (
     <section className="lead-card practice-results" aria-labelledby="results-head">
       <h2 id="results-head">You finished this practice run</h2>
       <p className="lead">{right} of {decisions.length} decisions right on the first try.</p>
+      {/* The lien practice is the SID run; the auction practice is a run at an auction (not a listed bank-owned home or a short sale). */}
+      <RoutePracticeDone what="run" fits={(id) => (getMyState() === 'NV' || practiceState() === 'NV') && (id === 'c-practice' ? s.playbookKey === 'sid' : ['tax', 'foreclosure', 'hoa', 'sheriff', 'irs'].includes(s.playbookKey))} />
       <p>When you’re ready for a real one:</p>
       <ul>
         <li><a href={`#/playbooks/${s.playbookKey}`}>Read the full guide for this sale</a></li>
-        <li><a href="#/analyze?plan=flip">Run your own numbers in Analyze a deal (Fix and sell)</a></li>
+        <li><a href={lien ? '#/analyze?plan=lien' : '#/analyze?plan=flip'}>{lien ? 'Run your own numbers in the lien calculator' : 'Run your own numbers in Analyze a deal (Fix and flip)'}</a></li>
         <li><a href="#/pros">Learn who you need and how to find them</a></li>
         <li><a href="#/practice">Practice another kind of sale or property</a></li>
       </ul>
-      <p className="small muted">Guest results stay in this browser; account progress is kept when you use Save my work. Our guides are general education; for your own deal, work with qualified professionals.</p>
+      <p className="small muted">Guest results stay in this browser{accountsReady ? '; account progress is kept when you use Save my work' : ''}. Our guides are general education; for your own deal, work with qualified professionals.</p>
     </section>
   );
 }
@@ -198,13 +213,25 @@ function StagePrompts({ tasks }: { tasks: Task[] }) {
   );
 }
 
+/** A card's "Got it" (or similar) button goes away once pressed: focus moves to the card's heading, so the next Tab goes on
+ *  from there instead of from the top of the page. */
+function keepCardFocus(btn: HTMLElement) {
+  const card = btn.closest<HTMLElement>('.task-card');
+  setTimeout(() => {
+    const h = card && document.contains(card) ? card.querySelector<HTMLElement>('h3') : null;
+    if (!h) return;
+    h.setAttribute('tabindex', '-1');
+    h.focus();
+  }, 0);
+}
+
 /** `showKind`: label each card (Learn, Decide, Numbers…) only when a step mixes kinds of task; otherwise it just repeats the step. */
 function TaskCard({ task, k, progress, update, markDone, showKind }: { task: Task; k: string; progress: ScenarioProgress; update: (fn: (p: ScenarioProgress) => ScenarioProgress) => void; markDone: (k: string) => void; showKind: boolean }) {
   const done = progress.done.includes(k);
   const head = (label: string, title: string) => (
     <div className="task-head">
       {showKind && <div className={`task-kind kind-${task.kind}`}>{label}</div>}
-      <h3>{title}{done && <span className="task-done" aria-label="Done"> ✓</span>}</h3>
+      <h3>{title}{done && <><span className="task-done" aria-hidden="true"> ✓</span><span className="sr-only"> (done)</span></>}</h3>
     </div>
   );
 
@@ -214,7 +241,7 @@ function TaskCard({ task, k, progress, update, markDone, showKind }: { task: Tas
         <article className={`task-card${done ? ' is-done' : ''}`}>
           {head('Learn', task.title)}
           {task.body.map((b, i) => <p key={i}>{b}</p>)}
-          {!done && <button className="btn btn-secondary" onClick={() => markDone(k)}>Got it</button>}
+          {!done && <button className="btn btn-secondary" onClick={(e) => { keepCardFocus(e.currentTarget); markDone(k); }}>Got it</button>}
         </article>
       );
     case 'event':
@@ -222,7 +249,7 @@ function TaskCard({ task, k, progress, update, markDone, showKind }: { task: Tas
         <article className={`task-card event${done ? ' is-done' : ''}`}>
           {head('What happens', task.title)}
           {task.body.map((b, i) => <p key={i}>{b}</p>)}
-          {!done && <button className="btn btn-secondary" onClick={() => markDone(k)}>Continue</button>}
+          {!done && <button className="btn btn-secondary" onClick={(e) => { keepCardFocus(e.currentTarget); markDone(k); }}>Continue</button>}
         </article>
       );
     case 'checklist':
@@ -277,7 +304,7 @@ function TaskCard({ task, k, progress, update, markDone, showKind }: { task: Tas
             </table>
             {task.note && <p className="small muted doc-note">{task.note}</p>}
           </div>
-          {!done && <button className="btn btn-secondary" onClick={() => markDone(k)}>{task.from === 'You' || task.from.startsWith('You ') ? 'Prepared' : 'Reviewed'}</button>}
+          {!done && <button className="btn btn-secondary" onClick={(e) => { keepCardFocus(e.currentTarget); markDone(k); }}>{task.from === 'You' || task.from.startsWith('You ') ? 'Prepared' : 'Reviewed'}</button>}
         </article>
       );
     case 'numbers':
@@ -310,7 +337,7 @@ function TaskCard({ task, k, progress, update, markDone, showKind }: { task: Tas
           </table>
           <p>{task.lesson}</p>
           <p className="small muted">Practice numbers, not market data.{!cash && ' A real pre-approval comes from a licensed loan officer.'}</p>
-          {!done && <button className="btn btn-secondary" onClick={() => markDone(k)}>I understand my budget</button>}
+          {!done && <button className="btn btn-secondary" onClick={(e) => { keepCardFocus(e.currentTarget); markDone(k); }}>I understand my budget</button>}
         </article>
       );
     }
@@ -371,7 +398,7 @@ function ContactTask({ task, k, done, head, progress, update }: { task: Extract<
       </div>
       <div className="row">
         {task.messages.map((m, i) => (
-          <button key={i} className="btn btn-secondary" disabled={typing !== null || sent.includes(i)} onClick={() => send(i)}>{m.label}</button>
+          <button key={i} className="btn btn-secondary" disabled={typing !== null || sent.includes(i)} onClick={(e) => { keepCardFocus(e.currentTarget); send(i); }}>{m.label}</button>
         ))}
       </div>
     </article>
@@ -383,7 +410,7 @@ function NumbersTask({ task, k, done, head, markDone }: { task: Extract<Task, { 
   const start = task.compareTo.amount;
   const startName = task.compareTo.label.replace(/ \(.*\)$/, '').toLowerCase();
   const buy = buyingCosts(i, start);
-  const plans = exitPlans(i, task.asIsValue, start);
+  const plans = exitPlans(i, task.asIsValue, start, task.waitMonths ?? 0);
   const fix = plans[plans.length - 1];
   const two = plans.length > 1;
   const buyRows: [string, number][] = [
@@ -448,10 +475,12 @@ function NumbersTask({ task, k, done, head, markDone }: { task: Extract<Task, { 
           <tfoot>{row('Your maximum', (p) => (p.maxBid ? fmtMoney(p.maxBid) : 'No price works'), true)}</tfoot>
         </table>
       </div>
+      {two && task.asIsNote && <p className="numbers-note">{task.asIsNote}</p>}
+      {two && !!task.waitMonths && <p className="numbers-note">Both ways count the {task.waitMonths === 12 ? '1-year' : task.waitMonths === 6 ? '180-day' : task.waitMonths === 2 ? '60-day' : `${task.waitMonths}-month`} redemption wait: you can’t sell with a clear title until the redemption period ends and you have the deed.</p>}
       {two && <p>Selling as-is means less work, less cash tied up and a quicker exit, for a smaller profit. Fixing it up can earn more, but your money is tied up longer, and you carry the risk of repairs running over, a slow sale or a lower price. {fix.maxBid ? `This practice buyer plans to fix and sell, so the maximum is ${fmtMoney(fix.maxBid)}.` : 'Here, no price leaves the target profit either way.'}</p>}
       <p>{task.lesson}</p>
-      <p className="small muted">Practice numbers, not market data. <a href="#/analyze?plan=flip">Try your own in Analyze a deal (Fix and sell)</a>.</p>
-      {!done && <button className="btn btn-secondary" onClick={() => markDone(k)}>I understand my maximum</button>}
+      <p className="small muted">Practice numbers, not market data. <a href="#/analyze?plan=flip">Try your own in Analyze a deal (Fix and flip)</a>.</p>
+      {!done && <button className="btn btn-secondary" onClick={(e) => { keepCardFocus(e.currentTarget); markDone(k); }}>I understand my maximum</button>}
     </article>
   );
 }

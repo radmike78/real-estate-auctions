@@ -310,7 +310,10 @@ export function maxBidSteps(i: BidInputs): { label: string; amount: number }[] {
   const exit = Math.round(nz(i.exitValue));
   const rows = costs.filter(([, v]) => v > 0).map(([label, v]) => ({ label, amount: -Math.round(v) }));
   const profit = exit + rows.reduce((a, x) => a + x.amount, 0) - bid;
-  return [{ label: 'Resale value after repairs', amount: exit }, ...rows, { label: 'Profit you want (set aside)', amount: -profit }];
+  // The walk-away price is a whole dollar amount (and the transfer tax steps per $500), so the profit left can be a few
+  // dollars over your target: say both, rather than move rounding into a cost line.
+  const want = Math.round(requiredProfit(i));
+  return [{ label: 'Resale value after repairs', amount: exit }, ...rows, { label: profit === want ? 'Profit you want (set aside)' : `Profit left (your target: $${want.toLocaleString('en-US')})`, amount: -profit }];
 }
 
 /**
@@ -321,10 +324,13 @@ export const REDEMPTION_RULES = {
   none: { label: 'No redemption', months: 0, ratePct: 0, daily: 0, flat: 0, flat2Pct: 0 },
   hoa: { label: 'HOA foreclosure: 60 days, +1% a month', months: 2, ratePct: 12, daily: 0, flat: 0, flat2Pct: 0 },
   sheriff: { label: 'Sheriff’s sale: 1 year, +1% a month', months: 12, ratePct: 12, daily: 0, flat: 0, flat2Pct: 0 },
-  irs: { label: 'IRS seizure sale: 180 days, +20% a year', months: 6, ratePct: 20, daily: 1, flat: 0, flat2Pct: 0 },
+  irs: { label: 'IRS seizure sale: 180 days, +20% a year compounded daily', months: 6, ratePct: 20, daily: 1, flat: 0, flat2Pct: 0 },
 } as const;
 type RuleShape = { months: number; ratePct: number; daily: number; flat?: number; flat2Pct?: number };
 export const ruleOf = (i: BidInputs, rules: Record<string, RuleShape> = REDEMPTION_RULES): string => {
+  // No wait is no redemption, whatever rate is left in the interest field (it's hidden then, and counts for nothing).
+  // (A wait shown as 0, to a tenth of a month, counts as none too.)
+  if (Math.round(nz(i.redemptionMonths) * 10) === 0 && 'none' in rules) return 'none';
   for (const [k, r] of Object.entries(rules))
     if (nz(i.redemptionMonths) === r.months && nz(i.redemptionRatePct) === r.ratePct && nz(i.redemptionDaily) === r.daily && nz(i.redemptionFlat) === (r.flat ?? 0) && nz(i.redemptionFlat2Pct) === (r.flat2Pct ?? 0)) return k;
   return 'custom';

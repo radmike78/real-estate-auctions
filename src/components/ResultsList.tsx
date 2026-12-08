@@ -61,7 +61,7 @@ export default function ResultsList({ properties }: { properties: Property[] }) 
             <a className={`card${risk}`} href={`#/property/${p.id}`}>
               <div className="card-top">
                 <span className={`card-icon${p.sale ? '' : ' wait'}`} aria-hidden>{p.sale ? SALE_ICON[p.sale.saleType] : <IconClock />}</span>
-                <StatusBadge status={p.status} />
+                <StatusBadge status={p.status} label={p.sale?.saleType === 'REO' && p.status === 'ONLINE_BIDDING' ? 'Bank-owned: online offers' : undefined} />
                 {p.sale && <span className="muted small">{SALE_TYPE_LABEL[p.sale.saleType]}</span>}
               </div>
               <h3>{p.address}</h3>
@@ -80,7 +80,7 @@ export default function ResultsList({ properties }: { properties: Property[] }) 
                   <dd className={fmtMoney(m.minimumBid).length > 9 ? 'long' : undefined}>{fmtMoney(m.minimumBid)}</dd>
                 </div>
                 <div className="key">
-                  <dt>Auction</dt>
+                  <dt>{p.sale?.saleType === 'REO' ? 'Offers' : 'Auction'}</dt>
                   <dd>
                     {p.sale?.startsAt ? fmtDate(p.sale.startsAt) : '—'}
                     {d !== null && d >= 0 && <span className="card-days">{whenLabel(d)}</span>}
@@ -95,6 +95,7 @@ export default function ResultsList({ properties }: { properties: Property[] }) 
                   {/* Plain ink, not "profit" green: this is before repairs, costs and uncertain liens. */}
                   <dd className={m.estimatedEquity !== null && m.estimatedEquity < 0 ? 'neg' : ''}>
                     {fmtMoney(m.estimatedEquity)}
+                    {m.uncertain > 0 && m.estimatedEquity !== null && <span className="muted small" style={{ display: 'block' }}>Leaves out {fmtMoney(m.uncertain)} of liens that may survive</span>}
                     <span className="card-days">not profit</span>
                   </dd>
                 </div>

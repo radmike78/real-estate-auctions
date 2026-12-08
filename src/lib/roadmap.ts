@@ -6,6 +6,8 @@
 // Accuracy rules: steps describe the usual process in plain words, never a state's deadlines or forms as universal
 // rules. State-specific details live in the sale guides the steps link to. Scripts never involve contacting a
 // homeowner, an occupant or a former owner (site rule): official sellers, your own team and the county only.
+import { getMyState } from './myState';
+import type { StateCode } from './regions';
 
 export type RoadmapPath = 'listing' | 'auction' | 'certificate';
 
@@ -38,6 +40,8 @@ export interface RoadmapStep {
   path?: RoadmapPath[];
   /** When the step can be marked “Doesn't apply”, and why (e.g. a rental step on a flip). */
   skip?: string;
+  /** States where this step doesn't exist (Nevada has one county selling lien certificates: nothing to compare). */
+  notIn?: StateCode[];
   /** Annotated guides to the documents this step turns on (docGuides.ts). */
   guides?: string[];
   /** The evidence-log area this step fills in for the deal you're working on (evidence.ts). */
@@ -56,8 +60,8 @@ export const ROADMAP_PHASES: Record<RoadmapStep['phase'], string> = {
 
 export const ROADMAP_PATHS: Record<RoadmapPath, { label: string; hint: string }> = {
   listing: { label: 'Through an agent', hint: 'Listed homes, bank-owned homes and short sales: make an offer, then follow the agreed contract conditions and deadlines. Your right to inspect, cancel or recover a deposit depends on the contract and local law.' },
-  auction: { label: 'At an auction', hint: 'Tax, foreclosure, sheriff and IRS sales of the property itself: you research first, then bid, usually with no inside look and no way out after you win.' },
-  certificate: { label: 'Lien certificates', hint: 'You buy a lien that earns interest, not the property. Owners usually pay them off; you own the property only if a court or the law later gives it to you. In Arizona, these are county tax liens. In Nevada, these are Clark County special assessment (SID) liens.' },
+  auction: { label: 'At an auction', hint: 'Tax, foreclosure, HOA, sheriff and IRS sales of the property itself: you research first, then bid, usually with no inside look and no way out after you win.' },
+  certificate: { label: 'Lien certificates', hint: 'You buy a lien that earns interest, not the property. Owners usually pay them off;* you own the property only if a court or the law later gives it to you. In Arizona, these are county tax liens. In Nevada, these are special improvement district (SID) liens, sold by Clark County, Washoe County and some cities.' },
 };
 
 const AGENT: RoadmapPath[] = ['listing'];
@@ -118,12 +122,12 @@ export const ROADMAP: RoadmapStep[] = [
     id: 'market', phase: 2, title: 'Pick a county and how you’ll buy',
     text: 'Choose where you’ll buy, and exactly what kind of sale. A deed, a lien certificate and an offer through an agent are different purchases with different rules.',
     outcome: 'A state, a county, the kind of sale, and what you’d actually get (a deed, a certificate, or a contract to buy).',
-    steps: ['Choose your state and county. Buying a listed or bank-owned home through an agent? Read “Making an offer and closing”. At an auction or a lien sale? Read your state’s sale guide for that kind of sale.', 'Choose your route at the top of this roadmap: through an agent, at an auction, or lien certificates.', 'You’ll look at real properties in Find deals later, after practice and lining up your team.'],
+    steps: ['Choose your state and county. Buying a listed or bank-owned home through an agent? Read “Making an offer and closing”. At an auction or a lien sale? Read your state’s sale guide for that kind of sale.', 'Choose your route at the top of this roadmap: through an agent, at an auction, or, where your state sells them, lien certificates.', 'You’ll look at real properties in Find deals later, after practice and lining up your team.'],
     doneWhen: 'You know your county, the kind of sale, and what you’d get if you buy.',
     action: 'Sale guides: every way to buy', href: '#/playbooks',
   },
   {
-    id: 'market-compare', phase: 2, title: 'Compare two areas before choosing',
+    id: 'market-compare', phase: 2, path: PROPERTY, title: 'Compare two areas before choosing',
     text: 'An affordable property is not enough: check whether the area supports your strategy.',
     outcome: 'Notes comparing two areas, your chosen area and the evidence behind your choice.',
     steps: ['Compare recent sold and rented properties, competing listings and time on market for the property type you want.', 'Use Census data for housing and population context, and local employment data for economic context. Area averages are not proof of rent for a particular home.', 'Check local rental rules, zoning, property taxes, insurance availability and hazards.', 'Ask a local agent and property manager to challenge your assumptions. Record sources, dates and unresolved questions in your buy-box notes.'],
@@ -131,19 +135,36 @@ export const ROADMAP: RoadmapStep[] = [
     action: 'Research tools and market exercise', href: '#/learn/tools',
   },
   {
-    id: 'buybox', phase: 2, title: 'Write your buy box',
+    id: 'buybox', phase: 2, path: PROPERTY, title: 'Write your buy box',
     text: 'Set your limits before you look, so a property can’t talk you into it.',
-    outcome: 'A saved buy box: area, property type, price limit, repair limit, return target and deal breakers.',
+    outcome: 'A saved buy box: area, property type, price limit and deal breakers (a repair limit and a return target too, if you set them).',
     steps: ['Fill in the buy box below.', 'Add at least three deal breakers, things that end a deal no matter the price.', 'Print or download it.'],
-    doneWhen: 'Your buy box has an area, a property type, a price limit and deal breakers.',
+    doneWhen: 'Your buy box has an area, a property type, a price limit and at least three deal breakers.',
+    action: 'Fill in your buy box', href: '#/toolkit/buy-box',
+  },
+  // Lien certificates: you judge a county's sale and a lien's risk, not a market's rents or a property's repairs.
+  {
+    id: 'c-compare', phase: 2, path: LIEN, title: 'Compare two lien sales',
+    text: 'Each sale (a county’s, or a city’s where cities hold their own) runs differently. Compare two before you choose where to buy.',
+    outcome: 'Notes comparing two lien sales, the one you chose and why.',
+    steps: ['For each sale, read the official seller’s sale page (the county or city treasurer): when the sale is, how it’s run (online or in person) and how buyers are chosen.', 'Note how many parcels are offered and what kinds (vacant land, homes, commercial).', 'Note how payment works, the deadlines and any fees.', 'Record sources, dates and open questions in your buy-box notes.'],
+    doneWhen: 'You compared two sales and recorded why you chose one, with sources and open questions.',
+    action: 'Your county’s lien sale page', href: '#/find-deals',
+  },
+  {
+    id: 'c-buybox', phase: 2, path: LIEN, title: 'Write your lien limits',
+    text: 'Set your limits before the sale, so a list of parcels can’t talk you into tying up more than you meant to.',
+    outcome: 'Saved limits: the cash you’ll tie up in certificates, the most per certificate, the longest wait you’ll accept and the parcels you’ll skip.',
+    steps: ['Choose Lien certificates as your strategy in the buy box below and enter the cash you’ll tie up.', 'Enter the most you’ll pay for one certificate in its field, and in the buy box notes write the longest you’re willing to wait to be paid.', 'In the notes too, list the parcels you’ll skip no matter what (for example, land you’d never want to own if the lien isn’t paid).'],
+    doneWhen: 'Your buy box shows Lien certificates, the cash you’ll tie up and the most for one certificate, with your longest wait and the parcels you’ll skip in its notes.',
     action: 'Fill in your buy box', href: '#/toolkit/buy-box',
   },
   {
     id: 'financing', phase: 2, title: 'Know how you’ll pay',
-    text: 'Compare the ways of paying for your kind of purchase. Most auctions and lien sales need cash or certified funds, on a short deadline.',
+    text: 'Compare the ways of paying for your kind of purchase: through an agent, usually a loan with a down payment; at most auctions and lien sales, cash or certified funds on a short deadline.',
     outcome: 'How you’ll pay, and the cash you need on top of any loan.',
-    steps: ['Read the financing lesson.', 'For an auction or lien sale, read your sale guide’s payment rules: deposit, form of payment, and deadline.', 'Write down where the money comes from and when it has to be there.'],
-    doneWhen: 'You know how you’ll pay and that you can meet the sale’s payment rules.',
+    steps: ['Read the financing lesson.', 'Buying through an agent: ask a lender which loan fits, the down payment and the cash to close. At an auction or lien sale: read your sale guide’s payment rules (deposit, form of payment and deadline).', 'Write down where the money comes from and when it has to be there.'],
+    doneWhen: 'You know how you’ll pay, and that you can meet the payment rules for your kind of purchase.',
     action: 'Compare ways to pay', href: '#/learn/financing',
   },
 
@@ -160,21 +181,21 @@ export const ROADMAP: RoadmapStep[] = [
     id: 'a-practice', phase: 3, path: AUCTION, title: 'Finish a practice auction',
     text: 'Work one auction purchase with fictional paperwork before you risk money: the notice, the title search, your maximum bid, sale day and what comes after.',
     outcome: 'Three auction drills done for your state (and a full practice sale where Practice offers one), with your written maximum bid and how you set it.',
-    steps: ['In Practice, do three auction drills for your state (topic: Auctions and tax liens), then read your state’s sale guide for the kind of sale you plan to use. Where Practice offers a full practice auction for your state, work one property to the end.', 'Write your maximum bid and the costs behind it before sale day in the practice.', 'Try at least three “Would you buy it?” drills, including one with liens that survive the sale.'],
+    steps: ['In Practice, do three auction drills for your state (topic: Auctions and lien certificates), then read your state’s sale guide for the kind of sale you plan to use. Where Practice offers a full practice auction for your state, work one property to the end.', 'Write your maximum bid and the costs behind it before sale day in the practice.', 'Try at least three “Would you buy it?” drills, including one with liens that survive the sale.'],
     doneWhen: 'You’ve finished three auction drills (and a full practice auction where your state has one), with the maximum bid you’d have set written down for one of them.',
-    action: 'Practice an auction', href: '#/practice?sale=tax',
+    action: 'Practice an auction', href: '#/practice',
   },
   {
     id: 'c-practice', phase: 3, path: LIEN, title: 'Practice a lien purchase',
-    text: 'A lien certificate earns interest until the owner pays; you don’t get the property or any rent. Practice the parts that decide whether it pays: the price, the wait, the costs while you wait, and what happens if it’s never paid.',
-    outcome: 'A practice record: the certificate price and rate, a holding budget, three payoff scenarios, and when you’d bring in an attorney.',
+    text: 'A lien certificate earns interest until the owner pays; you don’t get the property or any rent unless it’s never paid and you later demand a deed. Practice the parts that decide whether it pays: the price, the wait, the costs while you wait, and what happens if it’s never paid.',
+    outcome: 'A practice record: the certificate price and interest rate, a holding budget, two payoff results and a never-paid plan, and when you’d bring in an attorney.',
     steps: [
-      'In Nevada, work the special assessment (SID) lien practice in Practice, from the notice to the wait for redemption.', 'In Arizona, do the tax lien drill in Practice, then read your county’s tax lien guide. Arizona sales are auctions where the lowest interest-rate bid wins, not a drawing at a fixed 1% a month.',
-      'In the lien calculator, try three payoffs: paid in 6 months, paid in 2 years, and never paid.',
+      'In Nevada, work the special improvement district (SID) lien practice in Practice, from the notice to the wait for redemption.', 'In Arizona, do the tax lien drill in Practice, then read your county’s tax lien guide. Arizona sales are auctions where the lowest interest-rate bid wins.',
+      'In the lien calculator, try two payoffs: paid in 6 months and paid in 2 years. For never paid, write what you’d do and what it would cost (the deal packet lists it).',
       'List the later taxes or assessments you might pay to protect your lien, and add them to your holding budget.',
       'Write the point where you’d ask an attorney about enforcing the lien, and what that would cost.',
     ],
-    doneWhen: 'You have the three payoff results, a holding budget with later taxes, and a written attorney trigger.',
+    doneWhen: 'You have the two payoff results and your never-paid plan, a holding budget with later taxes, and a written attorney trigger.',
     action: 'Open lien practice', href: '#/practice?sale=sid',
     also: { label: 'Open the lien calculator', href: '#/analyze?plan=lien' },
   },
@@ -190,10 +211,11 @@ export const ROADMAP: RoadmapStep[] = [
     id: 'team', phase: 3, title: 'Line up your team',
     text: 'Know who you’ll call for each part of the deal, and check their licenses before you need them.',
     outcome: 'A name and a checked license for each role your route needs.',
-    steps: ['Build your team list in Your team for your kind of purchase.', 'Check each license with the state lookup.', 'Ask each one what they charge, how fast they can act, and what they won’t do.'],
+    steps: ['See which roles your kind of purchase needs in Your team, then write each one’s name in your team list in My plan.', 'Check each license with the state lookup.', 'Ask each one what they charge, how fast they can act, and what they won’t do.'],
     say: { to: 'Each professional', script: '“I’m planning to buy [kind of property] in [county] through [kind of sale]. Have you worked on this kind of purchase? What do you charge, how quickly can you act, and what would you need from me?”' },
     doneWhen: 'Every role your route needs has a name, a checked license where one is required, and written fees.',
-    action: 'Build your team', href: '#/pros',
+    action: 'Who your route needs', href: '#/pros',
+    also: { label: 'Your team list (My plan)', href: '#/toolkit/team' },
   },
   {
     id: 'lender', phase: 3, path: AGENT, title: 'Get pre-approved, or document your cash',
@@ -220,7 +242,7 @@ export const ROADMAP: RoadmapStep[] = [
     id: 'a-funds', phase: 3, path: [...AUCTION, ...LIEN], title: 'Have the funds the sale requires',
     text: 'Auctions and lien sales want cash or certified funds, often a deposit to register and the rest within a short deadline.',
     outcome: 'Money in the form and amount your sale requires, available by the deadline.',
-    steps: ['Read the official bidder rules for the deposit, form of payment and deadline.', 'Ask your bank how long a cashier’s check or wire takes, and what it costs.', 'Keep a cushion for costs after the sale: recording, back taxes or liens that stay, insurance and repairs.'],
+    steps: ['Read the official bidder rules for the deposit, form of payment and deadline.', 'Ask your bank how long a cashier’s check or wire takes, and what it costs.', 'Keep a cushion for costs after the sale: at an auction, recording, back taxes or liens that stay, insurance and repairs; with a lien certificate, the later years’ taxes you may pay to protect it.'],
     say: { to: 'Your bank', script: '“I may need a cashier’s check or a wire for [$amount] on [date] for a county sale. How long does each take, what does it cost, and what’s your daily limit?”' },
     doneWhen: 'You can show the funds in the required form by the sale’s deadline.',
     action: 'Read your sale guide', href: '#/playbooks',
@@ -236,11 +258,11 @@ export const ROADMAP: RoadmapStep[] = [
   },
   {
     id: 'c-paper', phase: 3, path: LIEN, title: 'Research real parcels on paper',
-    text: 'Pick parcels from your county’s published lien list and research them as if you were bidding. You’re judging the lien’s risk, not a property’s rent.',
+    text: 'Pick parcels from your county’s published lien list and research them as if you were going to buy them. You’re judging the lien’s risk, not a property’s rent.',
     outcome: 'Three parcels researched, with one you’d skip and why.',
     steps: [
       'Choose three parcels from the official list for your county’s next lien sale.',
-      'For each, write: the parcel number, what’s on the land and its assessed value (from the assessor), the lien amount, and the rate or bid rules.',
+      'For each, write: the parcel number, what’s on the land and its assessed value (from the assessor), the lien amount, and how that sale picks its buyers (its rules say).',
       'Note anything that makes payoff or enforcement harder: other liens, a parcel too small or odd to use, or a property in bankruptcy.',
       'Run each one in the lien calculator, and write one reason you’d skip at least one of them.',
     ],
@@ -256,7 +278,7 @@ export const ROADMAP: RoadmapStep[] = [
     text: 'Find a real listing that fits your buy box, then decide quickly whether it deserves more work.',
     outcome: 'One property that passes your buy box, and a list of facts you still need.',
     steps: ['Search listings, bank-owned homes or short sales in your area.', 'Compare it to your buy box. If it fails, move on.', 'Write what you still need: real rents or sales nearby, condition, HOA rules, insurance and taxes.', 'Enter it in Analyze to get its checklist.'],
-    stop: 'If it fails your buy box, stop. Don’t bend the box to fit the property.',
+    stop: 'If it fails your buy box, that’s the moment to pause rather than bend the box to fit the property. Whether to go on is your call, based on your situation and risk tolerance.',
     doneWhen: 'It passes your buy box, and you have your list of missing facts.',
     action: 'Find deals', href: '#/find-deals',
   },
@@ -278,7 +300,7 @@ export const ROADMAP: RoadmapStep[] = [
     steps: ['Ask an insurance agent for a quote for how you’ll use it (a rental needs a landlord policy).', 'Ask the county what the property tax will be after you buy.', 'Get the HOA’s dues and rules on renting.', 'Run the numbers in Analyze with these real costs.'],
     say: { to: 'Insurance agent', script: '“I’m buying [address] as a [rental / home]. Could you quote a policy for that use? What’s not covered, what’s the deductible, and are there limits if it’s empty for a while?”' },
     docs: ['Insurance quote', 'HOA rules and dues (the full resale documents come after you’re under contract)'],
-    stop: 'If it can’t be insured at a price that works, or the HOA bans your plan, walk away.',
+    stop: 'If it can’t be insured at a price that works, or the HOA bans your plan, many buyers walk away. Weigh it against your situation and risk tolerance.',
     doneWhen: 'Your Analyze numbers use a real insurance quote, the tax after purchase and the HOA dues.',
     action: 'Analyze a deal', href: '#/analyze',
   },
@@ -289,7 +311,7 @@ export const ROADMAP: RoadmapStep[] = [
     evidence: 'sale',
     text: 'Work only from the official seller’s list: the county, the trustee, the sheriff or the IRS.',
     outcome: 'The official notice for one property: sale date, place or website, opening bid, deposit and payment rules.',
-    steps: ['Get the list from the official seller (Find deals links them by county).', 'Save the notice for the property, with the date you saved it.', 'Write down the sale’s rules: registration, deposit, form of payment and deadline.'],
+    steps: ['Get the list from the official seller: Find deals links the county offices and says where trustee-sale notices are recorded or published.', 'Save the notice for the property, with the date you saved it.', 'Write down the sale’s rules: registration, deposit, form of payment and deadline.'],
     say: { to: 'The county treasurer, trustee or sheriff', script: '“I’m thinking about bidding at your [date] sale. Where can I find the bidder rules, the property list and any updates? What deposit and form of payment do you need, and when is the balance due?”' },
     docs: ['The official notice of sale', 'The bidder rules or terms of sale'],
     doneWhen: 'You have the official notice and the written sale rules for one property.',
@@ -303,7 +325,7 @@ export const ROADMAP: RoadmapStep[] = [
     steps: ['Order a title search, or pay a title company to review the records.', 'List the liens that could survive this kind of sale (your sale guide explains which).', 'Look from the street and on the county map: condition, access, and whether it looks lived in. Don’t contact the owner or anyone living there.', 'Check zoning and code violations with the city or county.'],
     say: { to: 'Title company', script: '“I’m considering bidding on [parcel number] at a [kind of sale] on [date]. Could you search the records and tell me which liens would likely survive that sale, and whether you’d insure the title afterward?”' },
     docs: ['Title search or report', 'County map, tax record and any code-violation records'],
-    stop: 'If liens that stay with the property make the numbers fail, or a title company wouldn’t insure it, skip it.',
+    stop: 'If liens that stay with the property make the numbers fail, or a title company wouldn’t insure it, that’s a strong reason to pass. Your situation and risk tolerance decide it.',
     doneWhen: 'You have a title search and a written list of what stays with the property.',
     action: 'Read how the sale works', href: '#/playbooks',
   },
@@ -334,30 +356,30 @@ export const ROADMAP: RoadmapStep[] = [
     id: 'c-sale', phase: 4, path: LIEN, title: 'Learn your county’s lien sale',
     evidence: 'sale',
     text: 'Each county runs its own sale with its own dates, vendor and rules.',
-    outcome: 'The sale date, how to register, what you bid, how you pay, and the deadlines.',
-    steps: ['Read the sale guide for your state’s lien sale.', 'Read the county treasurer’s own rules page.', 'Register by the county’s deadline.'],
-    say: { to: 'County treasurer', script: '“I’d like to bid at your lien sale. Where are the bidder rules and the list? How do I register, what fees apply, and when and how is payment due?”' },
-    docs: ['Bidder registration', 'A W-9 if the county asks for one (for reporting interest you earn)'],
-    doneWhen: 'You’re registered, and the sale rules are saved.',
+    outcome: 'The sale date, how to register, how buyers are chosen, how you pay, and the deadlines.',
+    steps: ['Read the sale guide for your state’s lien sale.', 'Read the county treasurer’s own rules page.', 'Find out how and when the county takes registration: some take it ahead of the sale, some only in person on sale day. Register ahead if yours does.'],
+    say: { to: 'County treasurer', script: '“I’d like to buy at your lien sale. Where are the sale rules and the list? How do I register, what fees apply, and when and how is payment due?”' },
+    docs: ['The sale’s buyer registration form', 'A W-9 if the county asks for one (for reporting interest you earn)'],
+    doneWhen: 'You know the sale date, how and when to register (and you’re registered, if your county takes it ahead of the sale), and the sale rules are saved.',
     action: 'Your county’s lien sale page', href: '#/find-deals',
     also: { label: 'Read the lien guides', href: '#/playbooks' },
   },
   {
     id: 'c-research', phase: 4, path: LIEN, title: 'Research every parcel',
     evidence: 'title',
-    text: 'Owners usually pay off the lien, but bid only on parcels you’d actually want to own if one isn’t.',
+    text: 'Owners usually pay off the lien,* but go after only parcels you’d actually want to own if one isn’t.',
     outcome: 'A short list of parcels you’d be willing to own, with notes on each.',
     steps: ['Check each parcel on the county map: access, size, zoning and use.', 'Leave out slivers, drainage strips and land with no access.', 'Check for other liens and special assessments.'],
-    stop: 'If you wouldn’t want to own the parcel, don’t bid on it.',
+    stop: 'If you wouldn’t want to own the parcel, think hard before you buy the lien: if no one pays, you may end up with it.',
     doneWhen: 'Your list has only parcels you checked and would be willing to own.',
     action: 'Lien guides', href: '#/playbooks',
   },
   {
     id: 'c-budget', phase: 4, path: LIEN, title: 'Budget for the whole holding period',
     evidence: 'exit',
-    text: 'Plan for more than the purchase: later years’ taxes you may pay, fees, and an attorney if you ever foreclose.',
+    text: 'Plan for more than the purchase: later years’ taxes you may pay, fees, and what it costs if a lien is never paid. In Arizona, that’s an attorney for a foreclosure case. In Nevada, if a lien is never paid, getting the property means serving formal notice on the owner, then asking the Treasurer for a deed.',
     outcome: 'A budget for the purchase, later taxes, fees, and a possible attorney.',
-    steps: ['Total what you’ll pay at the sale, with fees.', 'Estimate later years’ taxes you may choose to pay.', 'Arizona: get an attorney’s rough cost for a foreclosure case, in case you need one. Nevada (SID): budget for the formal notice to the owner (an attorney or process server) and the delinquent taxes and assessments you must pay before the treasurer issues a deed.'],
+    steps: ['Total what you’ll pay at the sale, with fees.', 'Estimate later years’ taxes you may choose to pay.', 'Arizona: get an attorney’s rough cost for a foreclosure case, in case you need one. In Nevada, budget for the formal notice to the owner (an attorney or process server) and the delinquent taxes and assessments you must pay before the Treasurer issues a deed.'],
     doneWhen: 'Your budget covers the purchase, later taxes, fees and a possible attorney.',
     action: 'Lien calculator', href: '#/analyze?plan=lien',
   },
@@ -371,7 +393,7 @@ export const ROADMAP: RoadmapStep[] = [
     steps: ['Set your walk-away price from your analysis before you write the offer.', 'Ask your agent to include inspection, appraisal and loan contingencies, with deadlines you can meet.', 'Ask your agent or attorney to confirm that the required signatures and acceptance steps are complete, and when the contract becomes binding under its terms and local law.', 'Confirm the effective date and what starts each deadline, then record the dates on your calendar.'],
     say: { to: 'Your agent', script: '“I’d like to offer [$price], with inspection, appraisal and loan contingencies. What deadlines are realistic for each, and what happens to my deposit if I cancel inside them?”' },
     docs: ['Purchase contract', 'Pre-approval letter or proof of funds'],
-    stop: 'Don’t go above your maximum or drop your contingencies to win.',
+    stop: 'Decide before you offer whether you’d go above your maximum or give up a contingency to win, and what that would put at risk (your deposit, a repair bill, a low appraisal). Your situation, finances and risk tolerance decide it; talk it through with your agent or attorney.',
     doneWhen: 'You have the completed contract, your agent or attorney has confirmed its effective date and deadline start points, and the dates are on your calendar.',
     action: 'Making an offer and closing', href: '#/learn/negotiate',
   },
@@ -394,7 +416,7 @@ export const ROADMAP: RoadmapStep[] = [
     steps: ['Book the inspection right away. Add specialists the inspector suggests (a sewer camera, a roofer, an electrician).', 'Sort the findings: fix now, budget for later.', 'Get written bids for the big items.', 'Before the deadline, ask for a lower price or repairs, go ahead, or cancel, in writing.'],
     say: { to: 'Your agent', script: '“The inspection found [items], with bids totaling [$]. I’d like to ask for [a price reduction of $ / repairs by a licensed contractor with permits] before my inspection deadline on [date].”' },
     docs: ['Inspection report', 'Repair bids', 'Your written request, and the seller’s answer'],
-    stop: 'If the repairs don’t fit your cash, and the seller won’t adjust, cancel before the deadline.',
+    stop: 'If the repairs don’t fit your cash and the seller won’t adjust, your contract may let you cancel before the deadline. Whether to depends on your situation and risk tolerance; ask your agent.',
     doneWhen: 'You have the report and you’ve answered the seller in writing before the deadline.',
     action: 'Your team: inspector', href: '#/pros/inspector',
   },
@@ -418,7 +440,7 @@ export const ROADMAP: RoadmapStep[] = [
     steps: ['Read the title commitment’s requirements (to clear before closing) and exceptions (not covered).', 'Ask the title officer how each unusual item will be cleared.', 'Read the HOA rules, budget and any special assessments within your review period.'],
     say: { to: 'Title officer', script: '“In the commitment for [address], how will requirement [#] be cleared before closing? Will I get a recorded release? Which exceptions should I understand before I close?”' },
     docs: ['Title commitment', 'HOA resale documents (rules, budget, reserves, dues statement)'],
-    stop: 'If a lien can’t be cleared, or the HOA rules block your plan, cancel within your contract’s review period.',
+    stop: 'If a lien can’t be cleared, or the HOA rules block your plan, your contract may let you cancel within its review period. Ask your agent or attorney before the deadline.',
     doneWhen: 'Each title requirement has a plan, and you’ve read the HOA documents within the review period.',
     action: 'Your team: title and escrow', href: '#/pros/title',
   },
@@ -467,7 +489,7 @@ export const ROADMAP: RoadmapStep[] = [
     evidence: 'exit',
     text: 'Work out the most you’ll bid with every cost counted, and write it down before the sale.',
     outcome: 'A written maximum bid (your walk-away price), with every cost behind it.',
-    steps: ['Use Analyze a deal (Fix and sell) with your value, repairs, liens that stay, holding costs and selling costs.', 'Write the number down, and take it to the sale.'],
+    steps: ['Use Analyze a deal (Fix and flip) with your value, repairs, liens that stay, holding costs and selling costs.', 'Write the number down, and take it to the sale.'],
     doneWhen: 'Your maximum is written down and your funds meet the sale’s payment rules.',
     action: 'Set your maximum bid', href: '#/analyze?plan=flip',
   },
@@ -480,7 +502,7 @@ export const ROADMAP: RoadmapStep[] = [
     docs: ['Bidder registration form', 'Deposit receipt', 'A W-9 if the seller asks'],
     stop: 'Set your maximum before the sale, from your own numbers, and decide ahead of time what you’ll do if bidding passes it. Your situation, finances and risk tolerance decide where that line is. Losing an auction usually costs only your research and any non-refundable fees; overpaying can cost much more.',
     doneWhen: 'You bid within your maximum, or walked away.',
-    action: 'Practice an auction', href: '#/practice?sale=tax',
+    action: 'Read your sale’s bidding rules', href: '#/playbooks',
   },
   {
     id: 'a-pay', phase: 5, path: AUCTION, title: 'Pay, and get the right paperwork',
@@ -507,12 +529,12 @@ export const ROADMAP: RoadmapStep[] = [
 
   // 5. Buy it: lien certificates
   {
-    id: 'c-bid', phase: 5, path: LIEN, title: 'Bid and pay',
+    id: 'c-bid', phase: 5, path: LIEN, title: 'Get your certificates and pay',
     evidence: 'sale',
-    text: 'Bid only on parcels on your list, and pay in full by the county’s deadline.',
+    text: 'Go after only parcels on your list, and pay in full by the county’s deadline.',
     outcome: 'Your certificates paid for and listed with the county.',
-    steps: ['Bid on your researched parcels only.', 'Pay in full, in the form the county requires, by its deadline.', 'Save each certificate and receipt.'],
-    docs: ['Certificate of purchase (or the county’s record of it)', 'Payment receipts'],
+    steps: ['In Arizona, bid on your researched parcels only.', 'In Nevada, sign up only for parcels on your list: buyers are picked by a drawing or a show of hands, so be ready to pay for any you’re picked for.', 'Pay in full, in the form the county requires, by its deadline.', 'Save each certificate and receipt.'],
+    docs: ['Your lien certificate (as the sale names it), or the official record of it', 'Payment receipts'],
     doneWhen: 'Each certificate is paid for and saved.',
     action: 'Lien guides', href: '#/playbooks',
   },
@@ -521,14 +543,14 @@ export const ROADMAP: RoadmapStep[] = [
     evidence: 'exit',
     text: 'Keep a simple record of each certificate: what you paid, the interest rate, and what you’ve been paid back.',
     outcome: 'A record of every certificate, matched to the county’s payments to you.',
-    steps: ['Record each certificate: parcel, amount, rate, date.', 'Match each payoff the county sends you to your record.', 'Decide each year whether to pay later years’ taxes on the parcels you still hold.'],
+    steps: ['Record each certificate: parcel, amount, interest rate and date.', 'Match each payoff the county sends you to your record.', 'Decide each year whether to pay later years’ taxes on the parcels you still hold.'],
     doneWhen: 'Every certificate is recorded, and every payoff matches.',
     action: 'Lien calculator', href: '#/analyze?plan=lien',
   },
   {
     id: 'c-decide', phase: 5, path: LIEN, title: 'Decide what to do with unpaid liens',
     evidence: 'exit',
-    text: 'If a lien is still unpaid when the law allows, decide with an attorney whether to act. Arizona: after 3 years, and before the lien expires at 10, the holder can sue to foreclose, and the court can order a sale instead of a deed. Nevada (SID): there’s no lawsuit. After the redemption period ends, the owner must be formally served with notice; 60 days later, if still unpaid, the holder can pay the delinquent taxes and ask the treasurer for a deed. The certificate expires 3 years after the redemption period ends. In every state, notices go through your attorney or a process server, never through contacting the owner yourself.',
+    text: 'If a lien is still unpaid when the law allows, decide with an attorney whether to act. Notices go through your attorney or a process server, never through contacting the owner yourself. Arizona: after 3 years, and before the lien expires at 10, the holder can sue to foreclose, and the court can order a sale instead of a deed. In Nevada, there’s no foreclosure lawsuit: after the redemption period ends (2 years if there was a home or other significant improvement, as the city or county decides; otherwise 120 days), the owner must be formally served with notice; 60 days later, if still unpaid, the holder can pay the delinquent taxes and ask the Treasurer for a deed. The certificate expires 3 years after the redemption period ends.',
     outcome: 'A decision, made with an attorney, for each lien still unpaid at the earliest date the law allows.',
     steps: ['Note the earliest date you may act and the last date before the lien expires.', 'Talk with an attorney about cost and timing. In Arizona, also ask whether a court-ordered sale could pay you instead of giving you the deed.', 'Decide: start the process, or keep holding.'],
     say: { to: 'Attorney', script: '“I hold the certificate on [parcel], bought [date], still unpaid. What are my options and deadlines in [state], what would it cost to get a deed, and what could stop it?”' },
@@ -549,11 +571,11 @@ export const ROADMAP: RoadmapStep[] = [
   {
     id: 'a-before-remodel', phase: 6, path: AUCTION, title: 'Before you remodel: check your rights',
     evidence: 'sale',
-    text: 'Secure, insure and maintain the property right away, and fix what it needs to stay safe. Hold off on remodeling until any redemption period has ended, you have lawful possession, and a title company will insure the title or your attorney says what’s safe to do.',
+    text: 'Insure the property right away, and secure and maintain it as far as you lawfully can (if someone still lives there, ask your attorney what you may do), fixing what it needs to stay safe. Remodeling before any redemption period has ended, before you have lawful possession, or before a title company will insure the title (or your attorney says what’s safe) puts that money at risk.',
     outcome: 'The redemption end date on your calendar, lawful possession, and a written answer from your title company or attorney before you remodel.',
-    steps: ['Write down the date any redemption period ends, counted the way your sale guide says. In Texas, a tax sale’s period is counted from the day the deed is filed for record.', 'Secure, insure and maintain the property, and make repairs needed for safety. Keep every receipt: some redemption rules repay certain costs.', 'Confirm you have lawful possession. If anyone lives there, follow your attorney’s process.', 'Ask your title company when it will insure the title, and your attorney what you may do before then.'],
+    steps: ['Write down the date any redemption period (or challenge or recovery-suit window) ends, counted the way your sale guide says. In Texas, a tax sale’s period is counted from the day the deed is filed for record.', 'Secure, insure and maintain the property, and make repairs needed for safety. Keep every receipt: some redemption rules repay certain costs.', 'Confirm you have lawful possession. If anyone lives there, follow your attorney’s process.', 'Ask your title company when it will insure the title, and your attorney what you may do before then.'],
     say: { to: 'Title company or attorney', script: '“I bought [address] at a [kind of sale] on [date]. When does the redemption period end, which of my costs would a redemption repay, and when would you insure the title so I can start remodeling?”' },
-    stop: 'Don’t remodel or resell before the redemption period ends and you have lawful possession: a redemption undoes your purchase. After a Texas HOA sale, subdivision or condominium, you can’t sell to anyone but the owner until it ends.',
+    stop: 'Remodeling or reselling before the redemption period ends and you have lawful possession puts that money at risk: a redemption undoes your purchase. Ask your attorney before you start.* After a Texas HOA sale, subdivision or condominium, you can’t sell to anyone but the owner until it ends.',
     doneWhen: 'The redemption end date is on your calendar (or your sale has none), you have lawful possession, and your title company or attorney has said remodeling can start.',
     action: 'Read your sale guide', href: '#/playbooks',
   },
@@ -563,7 +585,7 @@ export const ROADMAP: RoadmapStep[] = [
     text: 'Fix safety items first, with qualified contractors and permits where required. Bought at an auction? Finish “Before you remodel” first.',
     outcome: 'Written bids, permits where needed, and the work done and checked.',
     steps: ['Get at least three written bids for the same scope.', 'Check each contractor’s license where your state requires one, and their insurance. Texas has no state license for general contractors: check trade licenses (electrician, plumber, air conditioning) and your city’s registration.', 'Pull permits where required, and pay as work is done, not all up front.', 'Keep receipts and lien releases.'],
-    say: { to: 'Contractor', script: '“Could you bid this scope in writing: [work]? Please include permits, timeline and a payment schedule tied to finished work. Which licenses do you and your trades hold, and can you send proof of insurance?”' },
+    say: { to: 'Contractor', script: '“Could you bid this scope in writing: [the work, room by room]? Please include permits, timeline and a payment schedule tied to finished work. Which licenses do you and your trades hold, and can you send proof of insurance?”' },
     docs: ['Written bids', 'Contract with a payment schedule', 'Permits and final inspections', 'Lien releases or receipts'],
     doneWhen: 'The work is done, permitted where required, and paid against receipts.',
     action: 'Your team: contractor', href: '#/pros/contractor',
@@ -603,11 +625,11 @@ export const ROADMAP: RoadmapStep[] = [
     outcome: 'A refinance closed, or a written reason to wait: the appraised value, the new payment, the cash you got back and what stays in the property.',
     steps: [
       'Ask two or three lenders their waiting period before a cash-out refinance, and whether the “delayed financing” exception fits a cash purchase.',
-      'Before you apply, run the numbers at a conservative value: the new payment must still leave positive cash flow and your reserves.',
+      'Before you apply, run the numbers at a conservative value: check whether the new payment still leaves positive cash flow and your reserves. If it doesn’t, see “When to pause” below.',
       'Gather the lease, rent history, repair receipts and your closing statement. Compare the lenders’ written quotes the same day: a refinance of a rental you don’t live in is usually a business loan, so expect a term sheet rather than a Loan Estimate.',
     ],
     say: { to: 'Lender', script: '“I own a rental at [address], bought on [date] for [price], rented at [rent]. What’s your waiting period for a cash-out refinance, what loan-to-value can you do, and what will you need from me?”' },
-    stop: 'If the appraisal comes in low or the new payment turns the cash flow negative, keep the cash in and wait. A refinance that leaves no cushion isn’t worth it.',
+    stop: 'If the appraisal comes in low or the new payment would turn the cash flow negative, compare waiting with refinancing anyway: what cushion you’d have left, and what a vacancy or repair would do. Your situation and risk tolerance decide it.',
     doneWhen: 'The refinance has closed, or you’ve written down why you’re waiting and when you’ll check again.',
     skip: 'A flip you’re selling, or a rental you’ll keep with its current loan.',
     action: 'Refinancing after a cash or hard-money buy', href: '#/learn/financing',
@@ -634,17 +656,17 @@ export const ROADMAP: RoadmapStep[] = [
     steps: [
       'Before you accept an offer, choose a qualified intermediary and sign the exchange agreement.',
       'Start looking for the replacement before you sell: 45 days goes fast.',
-      'Buy a replacement of equal or greater value and reinvest all the cash; debt you pay off must be replaced with new debt or added cash, or expect tax on the difference.',
+      'To put off all of the tax, the replacement generally has to cost at least as much as what you sold, all the cash has to be reinvested, and any debt paid off has to be replaced with new debt or added cash; anything less is taxed (called boot).* Whether that’s worth it depends on your situation; ask your tax advisor.',
     ],
     say: { to: 'Qualified intermediary', script: '“I’m selling a rental at [address], closing around [date]. I want a 1031 exchange. What do you need from me, how is my money held, and are you bonded and insured?”' },
-    stop: 'If you can’t find a replacement that works on its own numbers, don’t buy a bad property to save tax. Pay the tax and keep your options.',
+    stop: 'If no replacement works on its own numbers, compare paying the tax now with buying a weaker property to defer it. A tax advisor can show both; what fits depends on your situation.',
     doneWhen: 'The replacement has closed within 180 days, and Form 8824 is on your list for tax time.',
     skip: 'A flip (it can’t use a 1031), or a rental you’re keeping or selling outright.',
     action: 'Trading up: the 1031 exchange', href: '#/learn/taxes',
   },
   {
     id: 'c-own', phase: 6, path: LIEN, title: 'If you end up owning the property',
-    text: 'Owners usually pay off the lien. If you ever get the deed, you’re an owner: switch to the auction route’s “Own it” steps.',
+    text: 'Owners usually pay off the lien.* If you ever get the deed, you’re an owner: switch to the auction route’s “Own it” steps.',
     outcome: 'A plan for ownership, or a clean record of liens paid off.',
     steps: ['If a lien ends with you getting the deed, get title insurance before spending money on the property.', 'Then follow the “Own it” steps on the auction route.'],
     doneWhen: 'Every lien is paid off and recorded, or you’ve switched to the owner steps.',
@@ -653,7 +675,39 @@ export const ROADMAP: RoadmapStep[] = [
 ];
 
 /** The steps for one way of buying. */
-export const roadmapFor = (path: RoadmapPath) => ROADMAP.filter((s) => !s.path || s.path.includes(path));
+/** The roadmap for a route, without the steps that don't exist in your state (`notIn`). */
+/** A shared step worded for one route (same id, so progress carries): a lien's price is the amount owed, so its walk-away
+ * rules are limits, not a walk-away price. */
+const ROUTE_WORDING: Record<string, Partial<Record<RoadmapPath, Partial<RoadmapStep>>>> = {
+  walk: {
+    certificate: {
+      text: 'Decide in advance what makes you skip a parcel or stop buying. A certificate’s price is the amount owed, so your limits are what you’ll tie up, how long you’ll wait, and which parcels you won’t take.',
+      outcome: 'Your skip-and-stop rules, written next to your lien limits.',
+      steps: ['Read the walk-away lesson.', 'Write the most you’ll tie up in one certificate, the longest you’ll wait to be paid, and three kinds of parcel you won’t take at any price.'],
+      doneWhen: 'Your skip-and-stop rules are written down.',
+    },
+  },
+};
+
+export const roadmapFor = (path: RoadmapPath, state: StateCode | null = getMyState()) => ROADMAP.filter((s) => (!s.path || s.path.includes(path)) && !(state && s.notIn?.includes(state))).map((s) => (ROUTE_WORDING[s.id]?.[path] ? { ...s, ...ROUTE_WORDING[s.id]![path] } : s))
+  // After an auction there's no seller or escrow to hand over the lease: ask the tenant for it (never the former owner).
+  .map((s) => (s.id === 'first-week' && path === 'auction' ? { ...s, steps: s.steps.map((x) => x.replace('Get the lease and deposit records from the seller or escrow,', 'Ask the tenant for a copy of their lease and any deposit receipt, ask your attorney what carries over to you,')) } : s))
+  // Nevada: what a buyer tells a tenant who stays, by kind of purchase (NRS 118A.349 after a voluntary sale; NRS 40.255 and
+  // the federal Protecting Tenants at Foreclosure Act after a foreclosure).
+  .map((s) => (s.id === 'first-week' && state === 'NV' ? { ...s, steps: s.steps.map((x) => x.replace('tell the tenant in writing who you are and where to pay rent, and follow your state’s rules for entry.', `tell the tenant in writing who you are and where to pay rent, and follow Nevada’s rules for entry. ${path === 'auction' ? 'After a trustee’s sale or judicial foreclosure of a home with up to 4 units, your note can be Nevada’s notice of the change of ownership if it also says the lease continues through the notice period and that not paying rent or breaking the lease can lead to eviction. A month-to-month tenant keeps the lease’s rights for at least 60 days after getting it (NRS 40.255(2)-(4)). Federal law gives bona fide tenants at least 90 days’ notice and generally lets a lease run to its end unless you’ll live there, so plan on that.* After an HOA, sheriff’s, IRS or tax sale, ask an attorney what notice applies.*' : 'After a voluntary sale (a listed sale, and likely a bank-owned or short sale*), Nevada requires a notice to each tenant within 30 days. Your note can be that notice if it also says the lease continues unless you and the tenant agree to change or end it, the deposit you hold, and that not paying rent or breaking the lease can lead to eviction (NRS 118A.349).'}`)) } : s))
+  // Holding a Nevada SID certificate: later taxes are repaid only after written notice to the treasurer (NRS 271.595(1)).
+  .map((s) => (s.id === 'c-hold' && state === 'NV' ? { ...s, steps: s.steps.map((x) => x.replace('Decide each year whether to pay later years’ taxes on the parcels you still hold.', 'Decide each year whether to pay later taxes or assessments on the parcels you still hold. If you pay them, give the Treasurer (the city or county that sold the certificate) written notice of what you paid and keep its receipt: without that notice, the owner can redeem without repaying them (NRS 271.595(1)).')) } : s))
+  // Before you remodel: Texas's own sentences only in Texas; Nevada's redemption periods and windows by kind of sale.
+  .map((s) => (s.id !== 'a-before-remodel' || state === 'TX' ? s : state === 'NV' ? { ...s,
+    text: 'Insure the property right away, and secure and maintain it as far as you lawfully can (if someone still lives there, ask your attorney what you may do), fixing what it needs to stay safe. If it’s a vacant home you bought at a foreclosure sale, Nevada requires you to keep up the outside (yard, standing water, trespassers) or face fines after a city or county notice (NRS 40.464); ask your attorney whether this applies to your kind of sale.* Before you remodel, three things: your sale’s waiting time is over (an HOA, sheriff or IRS sale: its redemption period; a trustee or tax sale: your title company or attorney’s answer on its challenge or recovery-suit window), you have lawful possession, and a title company will insure the title.',
+    outcome: 'The end of any redemption period or window on your calendar, lawful possession, and a written answer from your title company or attorney before you remodel.',
+    steps: s.steps.map((x) => x.replace(/ In Texas, a tax sale’s period is counted from the day the deed is filed for record\./, '').replace('counted the way your sale guide says', 'as your Nevada sale guide says: 60 days after an HOA sale, 1 year after a sheriff’s sale, 180 days after an IRS sale; after a trustee’s sale, the challenge window; after a tax sale, the 2-year recovery-suit window; and if the sale wiped out a federal tax lien, the United States can redeem for 120 days, or the state period if longer (26 U.S.C. 7425(d))')),
+    say: { to: 'Title company or attorney', script: '“I bought [address] at a [kind of sale] on [date]. When does any redemption period or challenge window end, which of my costs would a redemption repay, and when would you insure the title so I can start remodeling?”' },
+    stop: 'Remodeling or reselling before any redemption period ends (a redemption undoes your purchase), before your title company or attorney answers on the challenge or recovery-suit window, or before you have lawful possession puts that money at risk. Your situation and risk tolerance decide when to start; ask your attorney.*',
+    doneWhen: 'The end of any redemption period or window is on your calendar, you have lawful possession, and your title company or attorney has said remodeling can start.',
+  } : { ...s, steps: s.steps.map((x) => x.replace(/ In Texas, a tax sale’s period is counted from the day the deed is filed for record\./, '')), stop: s.stop?.replace(/ After a Texas HOA sale[^.]*\./, '') }))
+  // Arizona's lien practice is its own tax lien drill (the practice runs follow Nevada).
+  .map((s) => (s.id === 'c-practice' && state === 'AZ' ? { ...s, action: 'Open the Arizona tax lien drill', href: '#/practice/drills/tax-lien-az', steps: s.steps.filter((x) => !/^In Nevada\b/.test(x)) } : s.id === 'c-practice' && state === 'NV' ? { ...s, steps: s.steps.filter((x) => !/^In Arizona\b/.test(x)) } : s));
 
 /** The roadmap for buying through an agent (the default). */
 export const FIRST_DEAL: RoadmapStep[] = roadmapFor('listing');

@@ -1,5 +1,9 @@
+import { workStorage as localStorage } from '../lib/workStorage';
 import { planPath } from '../lib/roadmapState';
-import { type ReactNode } from 'react';
+import { practiceLienDeal } from '../lib/planNext';
+import { findDealsAllowsAds } from '../lib/contextAds';
+import { guideKeyFor } from '../lib/dealPacket';
+import { useState, type ReactNode } from 'react';
 import NarrowDown from './NarrowDown';
 import { findDealsConfig } from '../lib/narrow';
 import PageHero from './PageHero';
@@ -7,7 +11,7 @@ import OwlNote from './OwlNote';
 import PathNext from './PathNext';
 import { IconBank, IconBuilding, IconGavel, IconHome, IconLayers, IconSteps, IconFile } from './Icons';
 import { STATES, countyName, stateByCode, type StateCode } from '../lib/regions';
-import { COUNTY_PAGES, nationalOfficialFor, officeLabelsFor, countyOfficeCards, OTHER_SITES, STATE_SALES, WHERE_TO_LOOK, countyKey, type DealSource } from '../lib/findDeals';
+import { COUNTY_PAGES, NV_STATEWIDE_PAGES, nationalOfficialFor, officeLabelsFor, countyOfficeCards, OTHER_SITES, STATE_SALES, WHERE_TO_LOOK, countyKey, type DealSource } from '../lib/findDeals';
 import { COUNTY_OFFICES } from '../lib/countyOffices';
 import { useMarkStep, stepEyebrow } from '../lib/path';
 import { useMyArea } from '../lib/myArea';
@@ -58,12 +62,21 @@ function Band({ tone, icon, title, sub, children, id, other }: { tone: 'county' 
 
 export default function FindDealsPage() {
   useMarkStep('deals');
-  const openSources = (id: string) => { const target = document.getElementById(id); const panel = target?.closest('details'); if (panel) panel.open = true; target?.scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  const openSources = (id: string) => { const target = document.getElementById(id); const panel = target?.closest('details'); if (panel) panel.open = true; target?.scrollIntoView({ block: 'start', behavior: 'smooth' }); const h = (target?.matches('h2, h3, summary') ? target : target?.querySelector('h2, h3, summary')) as HTMLElement | null; if (h) { if (h.tagName !== 'SUMMARY') h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } };
   useLastActivity('#/find-deals', 'Find deals');
   // The visitor's area (myArea.ts): their state and county, from the city they chose or picked here.
   const [mine, setMine] = useMyArea();
   // Auction and lien-certificate readers (their roadmap route) start at the county sources, not the agent's MLS search.
   const countyRoute = planPath() !== 'listing';
+  // Lien wording only where lien certificates are sold (Nevada SID, Arizona tax liens).
+  const lienRoute = planPath() === 'certificate' && (mine?.state === 'NV' || mine?.state === 'AZ');
+  // The route picked on this page (it opens those sources): County auction hides the ads, as the auction route does.
+  // Kept for the visit, so a reload doesn't bring back the ads you left behind by picking the county route.
+  const [chosen, setChosen0] = useState<'listing' | 'county' | null>(() => { try { const v = sessionStorage.getItem('deedowl.finddeals.route'); return v === 'listing' || v === 'county' ? v : null; } catch { return null; } });
+  const setChosen = (v: 'listing' | 'county') => { setChosen0(v); try { sessionStorage.setItem('deedowl.finddeals.route', v); } catch { /* storage unavailable */ } };
+  const onCounty = chosen ? chosen === 'county' : countyRoute;
+  // The county sources opened by hand (without picking the route): no ads beside them while they're open.
+  const [countyOpen, setCountyOpen] = useState(false);
   const { pros } = useDirectory();
   const adCats = useSpotCategories('finddeals');
   const adShows = useAdShows(adCats, pros);
@@ -72,7 +85,7 @@ export default function FindDealsPage() {
   const setArea = (a: { state: StateCode; county: string }) =>
     setMine({ state: a.state, county: a.county, city: mine && mine.state === a.state && mine.county === a.county ? mine.city : null });
   const st = stateByCode(area.state)!;
-  const local = COUNTY_PAGES[countyKey(area.state, area.county)];
+  const local = COUNTY_PAGES[countyKey(area.state, area.county)] ?? (area.state === 'NV' && area.county ? NV_STATEWIDE_PAGES : undefined);
   const offices = COUNTY_OFFICES[countyKey(area.state, area.county)];
   const missingOffices = officeLabelsFor(area.state).filter((o) => !offices?.[o.key]);
   const officeCards = countyOfficeCards(area.state, offices);
@@ -113,24 +126,46 @@ export default function FindDealsPage() {
       </PageHero>
 
       <NarrowDown config={findDealsConfig()} intro="Answer two quick questions and we’ll point you to the best places to look first. Other sources stay available in the expandable groups below." />
-      {countyRoute ? <p className="page-starter"><strong>Buying at a county sale?</strong> Start with the county auctions and sale calendars below: they come from the official seller. <strong>Found a property?</strong> Open it in <a href="#/analyze">Analyze</a> to get its checklist and your numbers, then save it.</p> : <p className="page-starter"><strong>Buying a home listed for sale?</strong> Ask a licensed agent to set up a search of homes on the local listing service (MLS) that match your buy box (your written limits: area, property type, price and condition). <strong>Found a property?</strong> Open it in <a href="#/analyze">Analyze</a> to get its checklist and your numbers, then save it.</p>}
+      {(() => {
+        // Your lien route comes from a Nevada or Arizona lien deal while these sources are for another state: say where
+        // that deal's lien sales are, so "Find your next lien sale" doesn't end here.
+        const ld = practiceLienDeal();
+        if (!ld || ld.state === area.state) return null;
+        const o = COUNTY_OFFICES[countyKey(ld.state, ld.county)];
+        // Nevada: only counties with a confirmed SID sale page (Clark, Washoe); every Arizona county sells tax liens.
+        const page = ld.state === 'NV' ? o?.specialAssessment : o?.taxSale;
+        const nm = stateByCode(ld.state)?.name ?? ld.state;
+        return (
+          <OwlNote>
+            Your saved lien deal is in {countyName(ld.county)}, {nm}{page ? ', where lien certificates are sold' : ''}. The sources below are for {place}{area.state !== 'NV' && area.state !== 'AZ' ? ', where county and foreclosure sales sell the property itself, not lien certificates' : ''}.{' '}
+            {page && <><a href={page.url} target="_blank" rel="noopener noreferrer">{countyName(ld.county)}’s lien sale page ↗</a> · </>}
+            <a href={`#/playbooks/${ld.state === 'NV' ? 'sid' : 'aztaxlien'}`}>The {nm} lien guide →</a>
+          </OwlNote>
+        );
+      })()}
+      {countyRoute ? <p className="page-starter"><strong>{lienRoute ? 'Buying lien certificates?' : 'Buying at a county sale?'}</strong> Start with the county {lienRoute ? 'lien sales' : 'auctions'} and sale calendars below: they come from the official seller. <strong>Found a property?</strong> Open it in <a href="#/analyze">Analyze</a> to get its checklist and your numbers, then save it.</p> : (() => { let commercial = false; try { commercial = (JSON.parse(localStorage.getItem('deedowl.buybox.v1') ?? 'null') as { strategy?: string } | null)?.strategy === 'Apartments and commercial property'; } catch { /* storage unavailable */ }
+        return commercial
+          ? <p className="page-starter"><strong>Buying a commercial building?</strong> Ask a commercial broker for listings that match your buy box (area, property type, price and the income you need), and check the bank and government sellers below. <strong>Found one?</strong> Open it in <a href="#/analyze">Analyze</a> (Commercial income) to get its checklist and your numbers, then save it.</p>
+          : <p className="page-starter"><strong>Buying a home listed for sale?</strong> Ask a licensed agent to set up a search of homes on the local listing service (MLS) that match your buy box (your written limits: area, property type, price and condition). <strong>Found a property?</strong> Open it in <a href="#/analyze">Analyze</a> to get its checklist and your numbers, then save it.</p>; })()}
+      {/* Trustee's (foreclosure) sales: where their notices are, after the general starting point. */}
+      {planPath() === 'auction' && <p className="page-starter"><strong>A trustee’s (foreclosure) sale{st.code === 'NV' ? ' or an HOA sale' : ''}?</strong> The trustee{st.code === 'NV' ? ' or the HOA’s foreclosure agent' : ''} runs it, not the county. Find its notice of sale (it names who runs it, the date and place) at the county records office or clerk below, or in a local paper’s legal notices, and confirm the date with whoever the notice names. <a href={`#/playbooks/${guideKeyFor({ kind: 'trustee', state: st.code })}`}>How trustee sales work in {st.name}&nbsp;→</a>{st.code === 'NV' && <> · <a href={`#/playbooks/${guideKeyFor({ kind: 'hoa', state: st.code })}`}>How HOA sales work in Nevada&nbsp;→</a></>}</p>}
       <section aria-labelledby="search-routine">
         <h2 id="search-routine">Turn a search into one property worth checking</h2>
         <p>Find one property that fits your limits, record its source and price, then save it in Analyze.</p>
         <details><summary>See the five-step search routine</summary><ol>
           <li>Pick one area, property type and way of buying (listed home or auction) from your buy box.</li>
-          <li>Search the sources below or ask your agent for matching MLS listings. Ask the seller or listing agent whether it’s still for sale and whether investors can buy it.</li>
+          <li>Search the sources below or ask your agent for matching MLS listings. Ask the listing agent (or, for an auction, the official seller named on the notice) whether it’s still for sale and whether investors can buy it. Don’t contact the owner.</li>
           <li>Record the address or parcel, source link, date checked, asking price or minimum bid, sale type and payment deadline.</li>
           <li>Screen it against your limits. In <a href="#/analyze">Analyze</a>, enter and save a property that fits; put the source and missing facts in its evidence log.</li>
           <li>Before you offer or bid, check the rent, value, repairs, title, who lives there, allowed use, insurance and loan. A quick calculation is only a first screen.</li>
         </ol></details>
       </section>
-      <section aria-label="Choose a purchase route"><h2>How do you want to buy?</h2><p>Choose a route to open the relevant official sources. You can switch or browse the other groups.</p><button type="button" className={countyRoute ? 'btn btn-secondary' : 'btn'} onClick={() => openSources('deals-national')}>Listed or bank-owned property</button>{' '}<button type="button" className={countyRoute ? 'btn' : 'btn btn-secondary'} onClick={() => openSources('deals-county')}>County auction</button></section>
+      <section aria-label="Choose a purchase route"><h2>Open the sources for your route</h2><p>Choose a route to open its official sources. You can switch or browse the other groups.</p><button type="button" aria-pressed={!onCounty} className={onCounty ? 'btn btn-secondary' : 'btn'} onClick={() => { setChosen('listing'); openSources('deals-national'); }}>Listed or bank-owned property</button>{' '}<button type="button" aria-pressed={onCounty} className={onCounty ? 'btn' : 'btn btn-secondary'} onClick={() => { setChosen('county'); openSources('deals-county'); }}>{lienRoute ? 'County auction or lien sale' : 'County auction'}</button></section>
       <h2 className="section-title">Official sources</h2>
       <p className="muted">Government agencies, Fannie Mae and Freddie Mac, and the banks that own the homes: the sellers themselves.</p>
 
-      <details className="plan-section" name="deal-sources" open={countyRoute || undefined}><summary>County auctions and property research</summary>
-      <Band id="deals-county" tone="county" icon={<IconFile />} title={`County offices: ${place}`} sub="The county’s own pages for tax sales, records and sheriff’s sales.">
+      <details className="plan-section" name="deal-sources" open={onCounty || undefined} onToggle={(e) => setCountyOpen((e.currentTarget as HTMLDetailsElement).open)}><summary>County auctions and property research</summary>
+      <Band id="deals-county" tone="county" icon={<IconFile />} title={`County offices: ${place}`} sub={offices?.specialAssessment ? "The county’s own pages for tax and lien sales, records and sheriff’s sales." : "The county’s own pages for tax sales, records and sheriff’s sales."}>
         {officeCards.length > 0 ? (
           <>
             <ul className="deal-sources">{officeCards.map((s) => <SourceCard key={s.url} s={s} />)}</ul>
@@ -151,7 +186,7 @@ export default function FindDealsPage() {
         </Band>
       )}
       {local && (
-        <Band tone="site" icon={<IconLayers />} title={`On DeedOwl for ${countyName(area.county)}`} sub="Live sale lists and step-by-step guides on this site.">
+        <Band tone="site" icon={<IconLayers />} title={`On DeedOwl for ${countyName(area.county)}`} sub={local === NV_STATEWIDE_PAGES ? 'Step-by-step Nevada guides on this site.' : 'Live sale lists and step-by-step guides on this site.'}>
           <ul className="deal-sources">{local.map((s) => <SourceCard key={s.name} s={s} />)}</ul>
         </Band>
       )}
@@ -164,7 +199,7 @@ export default function FindDealsPage() {
         <a className="band-link" href="#/learn/forced-sales">Read the lesson on forced sales&nbsp;→</a>
       </Band>
       </details>
-      <details className="plan-section" name="deal-sources"><summary>Government and bank-owned listings</summary>
+      <details className="plan-section" name="deal-sources" open={!onCounty || undefined} ><summary>Government and bank-owned listings</summary>
       <Band id="deals-national" tone="national" icon={<IconBank />} title={`Across ${st.name} and nationwide`} sub="Federal agencies, Fannie Mae and Freddie Mac, and banks selling homes they own.">
         {NATIONAL_GROUPS.map(([g, label]) => {
           const xs = nationalOfficialFor(st.name).filter((s) => s.group === g);
@@ -178,9 +213,8 @@ export default function FindDealsPage() {
       </Band>
 
       </details>
-      {adShows && <FixedAds spot="finddeals" pros={pros} categories={adCats} placeholder />}
-      <details className="plan-section"><summary>Other sites (not the official seller)</summary>
-      <h2 className="section-title">Other sites</h2>
+      <h2 className="section-title">Other sites (not the official seller)</h2>
+      <details className="plan-section"><summary>Show these sites</summary>
       <p className="other-sites-note">
         These listing sites and private auction companies can help you find properties, but listings may be
         out of date or already sold, and auction companies add their own fees. Confirm every property with the seller, and read each site’s terms.
@@ -192,6 +226,13 @@ export default function FindDealsPage() {
       ))}
 
       </details>
+      {/* Apart from the official sources and the other sites: its own heading, before the page's next step. */}
+      {adShows && findDealsAllowsAds(planPath()) && chosen !== 'county' && !countyOpen && (
+        <section aria-labelledby="fd-ads-head">
+          <h2 id="fd-ads-head" className="section-title">Local professionals (paid ads)</h2>
+          <FixedAds spot="finddeals" pros={pros} categories={adCats} placeholder />
+        </section>
+      )}
       <PathNext step="deals" />
     </main>
   );

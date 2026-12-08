@@ -101,12 +101,43 @@ export function investorProfile(): InvestorProfile {
   };
 }
 
+/** The down payment (% of price) you set in the cash worksheet's planning estimates, or null if you never changed them. */
+export function worksheetDownPct(): number | null {
+  try {
+    // The worksheet's own copy, else the one saved with the buy box (where the worksheet's price went).
+    const e = JSON.parse(localStorage.getItem('deedowl.cash.estimates.v1') ?? 'null') as { downPct?: unknown } | null;
+    const box = JSON.parse(localStorage.getItem('deedowl.buybox.v1') ?? 'null') as { priceAssumptions?: { downPct?: unknown } } | null;
+    const d = e?.downPct ?? box?.priceAssumptions?.downPct;
+    // 100% down is no loan at all, and our own 25% example isn't yours: both leave the loan field to the cash/loan answer.
+    return typeof d === 'number' && Number.isFinite(d) && d >= 0 && d < 100 && d !== PRICE_DEFAULTS.downPct ? d : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Starting numbers for a new rental analysis from your profile; nothing here is an approved loan term. */
+/** Commercial income's loan for a listed building, from your plan: a borrower starts at a common 75% (less when your
+ * cash worksheet puts more down), paying cash at 0. Used by Analyze, so its cash need matches My plan's price limit. */
+export function commercialLoanStart(p: InvestorProfile, offer: boolean): number | null {
+  if (!offer) return null;
+  if (p.loan === 'cash') return 0;
+  if (p.loan !== 'yes') return null;
+  const wd = worksheetDownPct();
+  return wd !== null ? Math.min(75, Math.round((100 - wd) * 100) / 100) : 75;
+}
+
+export function commercialProfileStart(p: InvestorProfile, offer: boolean): Record<string, number> {
+  const loan = commercialLoanStart(p, offer);
+  return loan === null ? {} : { loanPct: loan };
+}
+
 export function profileStart(p: InvestorProfile, offer: boolean): Record<string, number> {
   const out: Record<string, number> = {};
   if (p.loan === 'cash') out.loanPct = 0;
   // Living in it: owner-occupant loans can need less down, so the lender's figure goes in, not an investor's 75%;
   // and you're on site, so no manager is assumed.
+  // The down payment you set in the cash worksheet sets the loan, so My plan's price limit and Analyze agree.
+  else if (p.loan === 'yes' && offer && worksheetDownPct() !== null) out.loanPct = Math.round((100 - worksheetDownPct()!) * 100) / 100;
   else if (p.loan === 'yes' && offer && !p.ownerOccupant) out.loanPct = 75;
   if (p.ownerOccupant) out.managementPct = 0; // you live there: on site
   else if (p.manager === true) out.managementPct = 8;

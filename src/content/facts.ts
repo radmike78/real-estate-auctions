@@ -50,26 +50,26 @@ export const FACTS: Fact[] = [
     id: 'tax-payment-deadline',
     claim: 'Winning bids are paid in full the same day by 1:00 p.m.; parcels re-auctioned at 2:00 p.m. are paid by 4:30 p.m.',
     sources: ['treasurer-faq', 'treasurer-notice-2025-05'],
-    checked: '2026-09-27',
-    where: [{ file: PB, text: 'full price the same day by 1:00 p.m. (4:30 p.m. for parcels re-auctioned at 2:00 p.m.)' }],
+    checked: '2026-11-19',
+    where: [{ file: PB, text: '1:00 p.m. in the Treasurer\'s notices (4:30 p.m. for parcels re-auctioned at 2:00 p.m.)' }],
   },
   {
     id: 'tax-deed-name',
     claim: 'The deed goes to the bidder name on the registration form, which must be an individual, not a company, LLC or trust.',
     sources: ['treasurer-notice-2025-05'],
-    checked: '2026-09-27',
+    checked: '2026-11-11',
     where: [
-      { file: PB, text: 'Treasurer’s form requires an individual’s name, not a company, LLC or trust' },
+      { file: PB, text: 'registration form requires an individual’s name, not a company, LLC or trust' },
       { file: CL, text: 'which must be an individual’s name, not a company, LLC or trust' },
       { file: 'src/practice/scenarios.ts', text: 'which must be an individual’s name' },
     ],
   },
   {
     id: 'tax-payoff-deadline',
-    claim: 'Owners, and lenders or other lienholders of record, can pay the taxes until close of business 3 business days before the sale.',
+    claim: 'The owner and others NRS 361.585 lists (such as a lender, a judgment creditor or the person the property was assessed to) can pay the taxes, penalties, interest and costs until close of business on the third business day before the sale.',
     sources: ['nrs-361', 'treasurer-faq'],
-    checked: '2026-09-28',
-    where: [{ file: PB, text: 'can pay until close of business 3 business days before the sale' }],
+    checked: '2026-11-11',
+    where: [{ file: PB, text: 'can pay the taxes, penalties, interest and costs until close of business on the third business day before the sale' }],
   },
   {
     id: 'tax-sid-certificate',
@@ -115,7 +115,7 @@ export const FACTS: Fact[] = [
     checked: '2026-10-04',
     where: [
       { file: PB, text: '1% a month simple interest on the certificate pric' },
-      { file: PB, text: '(NRS 271.610; NRS 271.595 caps the redemption interest at 1%)' },
+      { file: PB, text: '(NRS 271.610; NRS 271.595 caps the redemption interest at 1% a month)' },
     ],
   },
   {
@@ -123,7 +123,7 @@ export const FACTS: Fact[] = [
     claim: 'The owner has 120 days to redeem, or 2 years if there is a home or significant improvements.',
     sources: ['nrs-271'],
     checked: '2026-09-27',
-    where: [{ file: PB, text: 'the redemption period is 2 years, not 120 days' }],
+    where: [{ file: PB, text: 'the wait can be 2 years instead of 120 days' }],
   },
   {
     id: 'sid-expiry',
@@ -179,10 +179,10 @@ export const FACTS: Fact[] = [
   // ---------------- HOA foreclosure (NRS 116) ----------------
   {
     id: 'hoa-super-priority',
-    claim: 'Up to 9 months of HOA dues (plus certain charges) rank ahead of the first mortgage.',
+    claim: 'Up to 9 months of regular HOA dues, plus exterior upkeep, nuisance-abatement or water- or sewage-leak charges the HOA incurred on the unit and capped collection costs, rank ahead of the first mortgage (NRS 116.3116(3), (5)).',
     sources: ['nrs-116'],
-    checked: '2026-09-27',
-    where: [{ file: PB, text: 'Up to 9 months of dues (plus certain charges)' }],
+    checked: '2026-11-12',
+    where: [{ file: PB, text: 'Up to 9 months of regular dues, plus any exterior upkeep, nuisance-abatement or water- or sewage-leak charges' }],
   },
   {
     id: 'hoa-redemption',
@@ -196,10 +196,10 @@ export const FACTS: Fact[] = [
   },
   {
     id: 'hoa-lender-payment',
-    claim: 'If the lender pays the super-priority amount (recorded at least 2 days before the sale), the buyer takes subject to the first mortgage.',
+    claim: 'If the lender pays the super-priority amount at least 5 days before the sale, the buyer takes subject to the first mortgage (NRS 116.31166(1)); the payment must be recorded at least 2 days before the sale for the sale to go ahead (NRS 116.31164(2)).',
     sources: ['nrs-116'],
-    checked: '2026-09-27',
-    where: [{ file: PB, text: 'It must be recorded at least 2 days before the sale' }],
+    checked: '2026-11-11',
+    where: [{ file: PB, text: 'must then be recorded at least 2 days before the sale (NRS 116.31164(2))' }],
   },
 
   // ---------------- Sheriff / execution sales (NRS 21) ----------------
@@ -207,10 +207,10 @@ export const FACTS: Fact[] = [
     id: 'sheriff-redemption',
     claim: 'After an execution sale the debtor can redeem for 1 year at the price plus 1% a month; rents collected are subtracted.',
     sources: ['nrs-021'],
-    checked: '2026-09-27',
+    checked: '2026-11-12',
     where: [
       { file: PB, text: 'subtracted from the payoff (NRS 21.250)' },
-      { file: PB, text: 'within 60 days of each redemption' },
+      { file: PB, text: 'other creditors can redeem from that creditor within 60 days' },
     ],
   },
   {

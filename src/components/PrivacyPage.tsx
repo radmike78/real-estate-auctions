@@ -6,7 +6,8 @@ import { PRIVACY_EFFECTIVE, SITE_INFO } from '../lib/siteInfo';
 import { fmtDate } from '../lib/status';
 
 // Written to match what the code actually does (server/db.ts, server/app.ts, server/metrics.ts,
-// src/lib/track.ts, the browser-storage keys and the map). Update it whenever those change.
+// server/accounts.ts, src/lib/track.ts, src/lib/books.ts, the page security policy in vite.config.ts, the
+// browser-storage keys and the map). Update it whenever those change.
 // Nevada NRS 603A.340 items: categories of information and of third parties (collect, share),
 // review/changes (choices), how changes are announced (changes), cross-site tracking (tracking),
 // effective date (hero). NRS 603A.345: designated request address (choices).
@@ -26,8 +27,9 @@ export const SECTIONS: DrillSection[] = [
         <li>You can use the whole site without an account or sign-up.</li>
         <li>Guest work stays in your browser. If you choose an account, supported property work, deal numbers and learning progress are sent to us when you save.</li>
         <li>We collect personal information only when you choose to contact a professional, sign up for email alerts, create an optional learner account, or apply to advertise.</li>
-        <li>We don't sell personal information, and we don't use advertising networks, third-party analytics services or tracking cookies.</li>
+        <li>We don't sell personal information, we don't show ad-network ads, and we set no tracking cookies. We set a cookie only when you sign in.</li>
         <li>Our own server counts visits, page views and clicks on advertiser profiles, as daily totals. It doesn't follow you across other websites or build a profile of you. “Information we collect” explains how.</li>
+        <li>Two outside services can see that your browser loaded a page: Cloudflare, our network provider, which may count page views for us without cookies; and Amazon, which serves the book covers wherever we recommend books. Book links are Amazon Associates links, and we earn from qualifying purchases. “Cookies, tracking and other websites” has the details.</li>
       </ul>
     ),
   },
@@ -71,6 +73,11 @@ export const SECTIONS: DrillSection[] = [
             are opened. These are anonymous daily totals. We use them to improve the site and to give listed professionals totals for their own listing.
           </li>
           <li>
+            <strong>Cloudflare Web Analytics.</strong> Our network provider, Cloudflare, may also count page views for us with a small script
+            on each page. It reports totals such as which pages were viewed, the site a visit came from, and the kind of browser and country.
+            Cloudflare says this service uses no cookies, saves nothing in your browser, and doesn't follow visitors across websites.
+          </li>
+          <li>
             <strong>Security.</strong> To block abuse, our server keeps network addresses in memory for a short time to limit how many requests
             each one can make. Our server software doesn't write visitor logs. If someone tries to sign in to an administrator account, we keep the network address used, to protect against break-ins. Local development can write test messages to a private log. The public server refuses to send messages when its email provider is not configured, and learner accounts require a real provider. Our hosting provider and our network provider (Cloudflare) may keep standard network logs for security.
           </li>
@@ -111,7 +118,7 @@ export const SECTIONS: DrillSection[] = [
           <li><strong>We never sell your alerts email address or share it with advertisers.</strong> Only our email delivery provider handles it, to send the email you asked for.</li>
           <li>
             <strong>Service providers</strong> that run the site for us: web hosting; our network and security provider (Cloudflare), which
-            carries traffic to the site and may hold an encrypted off-site copy of our database; email delivery (Resend or Postmark); and our
+            carries traffic to the site, may count page views for us (Cloudflare Web Analytics) and may hold an encrypted off-site copy of our database; email delivery (Resend or Postmark); and our
             payment processor (Stripe) for advertisers. Stripe receives the advertiser's name and email to set up billing. Providers may use the information only to provide
             their service to us.
           </li>
@@ -119,7 +126,11 @@ export const SECTIONS: DrillSection[] = [
           <li><strong>Legal and safety</strong>: when the law requires it, or to protect people or the site from fraud or harm.</li>
           <li><strong>A business transfer</strong>: if the site is sold or merged, the new owner would be bound by this policy.</li>
         </ul>
-        <p><strong>We don't sell personal information</strong>, and we don't share it with advertising networks or data brokers.</p>
+        <p>
+          <strong>We don't sell personal information</strong>, and we don't share the information you give us with advertising networks or data
+          brokers. Amazon receives nothing you typed on our site: where we recommend books, it sees only what any website sees when your
+          browser loads an image or follows a link (see “Cookies, tracking and other websites”).
+        </p>
       </>
     ),
   },
@@ -127,14 +138,19 @@ export const SECTIONS: DrillSection[] = [
     key: 'tracking',
     title: 'Cookies, tracking and other websites',
     icon: <IconLock />,
-    summary: 'Two sign-in cookies, no tracking across websites',
+    summary: 'Cookies only when you sign in. Amazon serves the book covers where we recommend books',
     content: () => (
       <>
         <h3>Cookies</h3>
-        <p>
-          We set a cookie only when an advertiser or administrator signs in (<code>fsf_pro</code>, <code>fsf_admin</code>). It keeps you signed in, can't be
-          read by page scripts, and expires within 8 hours. Buyers and visitors get no cookies from us.
-        </p>
+        <p>We set a cookie only when you sign in. Each one keeps you signed in and can't be read by page scripts. Visitors who don't sign in get no cookies from us.</p>
+        <ul>
+          <li><strong>Advertisers and administrators</strong> (<code>fsf_pro</code>, <code>fsf_admin</code>): expires within 8 hours.</li>
+          <li>
+            <strong>Optional learner accounts</strong> (<code>deedowl_account</code>): lasts up to 30 days, and ends after 7 days without
+            activity or when you sign out. While you wait for the sign-in email, a second cookie (<code>deedowl_verify</code>) lasts up to 15
+            minutes, so the link works only in the browser that asked for it.
+          </li>
+        </ul>
         <h3>Information saved in your browser</h3>
         <p>
           To make the tools work without an account, some things are saved only in your own browser: your saved deals and notes, your bid
@@ -144,8 +160,17 @@ export const SECTIONS: DrillSection[] = [
         </p>
         <h3>Tracking across websites</h3>
         <p>
-          We don't allow any third party to collect information about your activity over time and across different websites through our site.
-          We use no advertising or third-party analytics trackers. The visit counts described above are made by our own server, as daily totals.
+          We don't show ad-network ads, and the visit counts described above are made by our own server, as daily totals. Cloudflare Web
+          Analytics, where we use it, counts page views on this site only; Cloudflare says it uses no cookies and doesn't follow visitors
+          across websites.
+        </p>
+        <p>
+          One exception: where we recommend books (the <strong>Recommended reading</strong> page, and “Recommended books for this lesson”
+          inside a lesson), your browser loads the book covers straight from Amazon's servers, including Amazon's Associates image server.
+          There, Amazon receives your network address and our site's address (not which page you were on), and may read or set its own cookies,
+          as it does on other websites that show Amazon content. That could let Amazon connect the visit with your activity elsewhere. Nothing
+          else on the site loads from Amazon, and no other third party can collect information about your activity over time and across
+          websites through our site.
         </p>
         <h3>Other services you may reach from our pages</h3>
         <ul>
@@ -155,8 +180,12 @@ export const SECTIONS: DrillSection[] = [
             Nevada or the FDIC and shows you their answer. They see our server's request, not your network address. We keep the results in
             memory for up to 6 hours so repeat searches don't ask again, and don't save them.
           </li>
+          <li>
+            Book links go to Amazon and are Amazon Associates links: they carry our Associates ID, so Amazon
+            knows the visit came from us, and we earn from qualifying purchases. What you do on Amazon is under Amazon's privacy notice.
+          </li>
           <li>Advertisers who pay online do so on Stripe's checkout pages, under Stripe's privacy policy.</li>
-          <li>Links to county, state and federal websites take you to sites with their own privacy policies.</li>
+          <li>Links to other websites (county, state and federal sites, Google Maps and Street View, a professional's own site) take you to sites with their own privacy policies.</li>
         </ul>
       </>
     ),
@@ -165,14 +194,14 @@ export const SECTIONS: DrillSection[] = [
     key: 'retention',
     title: 'How long we keep it',
     icon: <IconClock />,
-    summary: 'Messages about 13 months; visitor codes 2 days; sign-ins 8 hours',
+    summary: 'Messages about 13 months; visitor codes 2 days; sign-ins 8 hours (learner accounts up to 30 days)',
     content: () => (
       <ul>
         <li><strong>Messages to professionals</strong>: deleted from our system after about 13 months. The professional keeps their own copy.</li>
         <li><strong>Email alerts</strong>: kept until you unsubscribe, which deletes your address and everything you signed up for. Sign-ups that are never confirmed are deleted after 2 days.</li>
         <li><strong>Daily visitor codes</strong>: 2 days. <strong>Daily counts</strong> (no personal information): kept for advertiser reports.</li>
         <li><strong>Learner accounts and saved work</strong>: kept until you delete your account. Unused email sign-in links expire after 15 minutes and are removed by housekeeping. Deleting the account revokes its sessions and deletes its active saved work; backup copies expire under the configured backup policy.</li>
-        <li><strong>Sign-in sessions</strong>: end after 1 hour without activity, and 8 hours at most.</li>
+        <li><strong>Sign-in sessions</strong>: for advertisers and administrators, end after 1 hour without activity, and 8 hours at most. For learner accounts, end after 7 days without activity, and 30 days at most.</li>
         <li>
           <strong>Advertiser applications and records</strong> (including applications that weren't approved): kept for legal, tax, accounting and
           fraud-prevention purposes, such as spotting repeat applications, until you ask us to delete them where the law allows.

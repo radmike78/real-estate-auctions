@@ -30,7 +30,7 @@ export const DEFICIENCY: ByStateLines = {
 /** What the seller must tell you, and what you get. */
 export const DISCLOSURES: ByStateLines = {
   NV: [
-    { text: 'In Nevada, the seller (the homeowner, in a short sale) must complete the Seller’s Real Property Disclosure form and give it to you at least 10 days before the home is conveyed, and you can’t be made to waive it. Only a trustee’s foreclosure sale (NRS 107) and a few other listed sales are exempt (NRS 113.130).', links: [['NRS chapter 113', 'https://www.leg.state.nv.us/NRS/NRS-113.html']] },
+    { text: 'In Nevada, the seller (the homeowner, in a short sale) must complete the Seller’s Real Property Disclosure form and give it to you at least 10 days before the home is conveyed, and the seller can’t require you to waive the form (NRS 113.130(3)). If it doesn’t arrive by then, you can cancel before closing without penalty (NRS 113.150(1)); if it discloses a defect whose repair your contract doesn’t already limit, you have 4 working days to cancel by a written, notarized notice served on escrow, or on the seller or the seller’s agent if there’s no escrow (NRS 113.150(2), (3)); and for a condo or HOA home you can cancel in writing until midnight of the fifth day after you get the resale package (NRS 116.4109). You can, however, give up your remedies (cancelling, or treble damages for a known defect left out) in a signed, notarized document (NRS 113.150(6)); if a contract or addendum asks for one, have your agent or attorney explain it first. Only a trustee’s foreclosure sale (NRS 107) and a few other listed sales are exempt (NRS 113.130).', links: [['NRS chapter 113', 'https://www.leg.state.nv.us/NRS/NRS-113.html']] },
   ],
   CA: [
     { text: 'In California, a short sale is a normal sale by the owner, so it isn’t exempt from the Transfer Disclosure Statement or the Natural Hazard Disclosure Statement. Those exemptions cover sales by a lender after foreclosure, not short sales (Civil Code 1102.2, 1103.1).', links: [['Civil Code 1102.2', 'https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1102.2']] },
@@ -61,7 +61,7 @@ export const NOTES: ByStateLines = {
 /** Don't contact homeowners: the state law that applies. Each ends by pointing buyers to agents and the tracker (on the page). */
 export const OWNERS: ByStateLines = {
   NV: [
-    { text: 'In Nevada, foreclosure consultants must be licensed, and a buyer who uses fraud or deceit on an owner in foreclosure faces criminal penalties and can have the purchase undone (NRS Chapter 645F).', links: [['NRS Chapter 645F', 'https://www.leg.state.nv.us/NRS/NRS-645F.html']] },
+    { text: 'In Nevada, foreclosure consultants must be licensed, and a buyer who uses fraud or deceit on an owner in foreclosure faces criminal penalties, and the owner may be able to have the purchase undone (NRS Chapter 645F).*', links: [['NRS Chapter 645F', 'https://www.leg.state.nv.us/NRS/NRS-645F.html']] },
   ],
   CA: [
     { text: 'In California, an investor (any buyer who won’t live in it) buying a 1 to 4 unit home from an owner who lives there after a notice of default is recorded is covered by the Home Equity Sales Contract Act. It requires a written contract and gives the owner a right to cancel, and breaking it carries fines and jail (Civil Code 1695 and following).', links: [['Civil Code 1695.1', 'https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1695.1']] },

@@ -1,3 +1,5 @@
+import { focusDealId, planPath } from '../lib/roadmapState';
+import { practiceState } from '../lib/planNext';
 import { workStorage as localStorage } from '../lib/workStorage';
 import { useState, type ReactElement } from 'react';
 import PageHero from './PageHero';
@@ -6,15 +8,17 @@ import TeamList from './TeamList';
 import ProDirectory, { useDirectory } from './ProDirectory';
 import { FeaturedAds, RotatingAd } from './AdBoxes';
 import { AreaLine } from './AreaPicker';
+import { useMyArea, type Area } from '../lib/myArea';
+import { prosInArea } from '../lib/adAreas';
 import Disclaimer from './Disclaimer';
 import { IconBadge, IconBank, IconCalc, IconClock, IconFile, IconHome, IconLayers, IconLock, IconPercent, IconPulse, IconSearch, IconShield, IconTools } from './Icons';
-import { guidesFor } from '../lib/playbooks';
-import { roadmapPath } from '../lib/roadmapState';
-import { CURRENT_KEY, type Deal } from '../lib/analyze';
-import { guideKeyFor } from '../lib/dealPacket';
-import { STATES, stateByCode, type StateCode } from '../lib/regions';
+import { guidesFor, stateOf } from '../lib/playbooks';
+import { CURRENT_KEY, loadDeals, type Deal } from '../lib/analyze';
+import { COMMERCIAL_OFFER_ROLES, guideKeyFor } from '../lib/dealPacket';
+import { STATES, stateByCode, countyName, type StateCode } from '../lib/regions';
+import { isListable } from '../lib/pros';
 import { LICENSE_LOOKUPS, type Lookup } from '../lib/licenseLookups';
-import { useMyState, forStateText, showFor, mentionsOtherState } from '../lib/myState';
+import { useMyState, forStateText, showFor, mentionsOtherState, nameYourState } from '../lib/myState';
 import { useMarkStep, stepEyebrow } from '../lib/path';
 import PathNext from './PathNext';
 import { PRO_GUIDES, proGuideByKey, type ProGuide, type ProKey } from '../lib/proGuide';
@@ -28,8 +32,8 @@ import { Cited } from './Cited';
 import { useLastActivity } from '../lib/journey';
 import { PRO_SCRIPTS } from '../lib/proScripts';
 
-/** Buying a listed home: the agent, the lender, the inspector, then title, insurance and someone to manage it. */
-const LISTING_TEAM: ProKey[] = ['agent', 'lender', 'inspector', 'title', 'insurance', 'property_manager'];
+/** Buying a listed home: the agent, the lender, the inspector, then title, an attorney, insurance and someone to manage it. */
+const LISTING_TEAM: ProKey[] = ['agent', 'lender', 'inspector', 'title', 'attorney', 'insurance', 'property_manager'];
 
 const ICONS: Record<ProKey, ReactElement> = {
   agent: <IconHome />, lender: <IconBank />, private_lender: <IconClock />, title: <IconFile />, attorney: <IconBadge />, inspector: <IconSearch />,
@@ -113,13 +117,17 @@ function StoryCard({ s }: { s: Story }) {
  * Real stories in one grid, each tagged (worked or went wrong; nationwide; outside our states). With a state picked, its
  * own and nationwide stories show, and the rest wait under "From other states" (shown directly when there are no others).
  */
-function ProStories({ stories, state }: { stories: Story[]; state: StateCode | null }) {
+/** The stories a reader in this state sees (good ones first). */
+const visibleStories = (stories: Story[], state: StateCode | null) => {
   const order = (xs: Story[]) => [...xs.filter((s) => s.tone === 'good'), ...xs.filter((s) => s.tone === 'caution')];
   const mine = (s: Story) => {
     const sc = storyScope(s);
     return sc === 'nationwide' || (Array.isArray(sc) && (!state || sc.includes(state)));
   };
-  const own = order(stories.filter((story) => mine(story) && !mentionsOtherState(state, JSON.stringify(story))));
+  return order(stories.filter((story) => mine(story) && !mentionsOtherState(state, JSON.stringify(story))));
+};
+function ProStories({ stories, state }: { stories: Story[]; state: StateCode | null }) {
+  const own = visibleStories(stories, state);
   const grid = (xs: Story[]) => <ul className="story-grid">{xs.map((s) => <StoryCard key={s.title} s={s} />)}</ul>;
   return own.length ? grid(own) : <p className="muted">We don’t have a local story for this topic yet. Use the guidance and official sources for your selected state.</p>;
 }
@@ -156,8 +164,24 @@ const oneBar = (st: string | null, x: string) => (st && BAR[st] ? x.replace(ALL_
 /** Keyword-led text ("Dual agency: …") split into its label and the rest. */
 const keyword = (t: string) => t.match(/^([A-Z][A-Za-z’' -]{1,30}): (.+)$/s);
 
+/** Nevada readers who chose only the state see the county of the Nevada property they're working on (My plan's, else
+ *  the one open in Analyze), else Las Vegas (Clark), on the tiles and in each role's list. */
+const nvFallback = (st: StateCode | null | undefined): Area | null => {
+  if (st !== 'NV') return null;
+  try {
+    const id = focusDealId();
+    const d = loadDeals().find((x) => `analyzed:${x.id}` === id || x.id === id);
+    const cur = JSON.parse(localStorage.getItem(CURRENT_KEY) ?? 'null') as { state?: string; county?: string; practice?: boolean } | null;
+    const county = d && !d.practice && d.state === 'NV' && d.county ? d.county : cur && !cur.practice && cur.state === 'NV' && cur.county ? cur.county : '';
+    if (county) return { state: 'NV', county, city: null };
+  } catch { /* storage unreadable: Las Vegas */ }
+  return { state: 'NV', county: 'Clark', city: 'Las Vegas' };
+};
+const fallbackName = (a: Area) => (a.city ? `${a.city} (${countyName(a.county ?? '')})` : countyName(a.county ?? ''));
+
 function GuideBody({ g }: { g: ProGuide }) {
   const [st] = useMyState();
+  const [myArea] = useMyArea();
   const keep = (x: string) => showFor(st, x) && forStateText(st, x) !== '';
   const fit = (xs: string[]) => xs.filter(keep).map((x) => oneBar(st, forStateText(st, x))).filter(Boolean);
   // A paragraph cut down to just its opening line (the rest was about other states) would dangle: leave it out.
@@ -204,7 +228,7 @@ function GuideBody({ g }: { g: ProGuide }) {
         <strong>What you’ll learn</strong>
         <ul>{learn.map((x) => <li key={x}>{x}</li>)}</ul>
       </div>
-      <h3 className="part-head">The short version</h3>
+      <h2 className="part-head">The short version</h2>
       <div className="pro-guide-cols pro-decide-cols">
         {decide.map((c) => (
           <section key={c.title}>
@@ -215,7 +239,7 @@ function GuideBody({ g }: { g: ProGuide }) {
       </div>
       {(find.length > 0 || checklist.length > 0 || script?.read || lookups) && (
         <>
-          <h3 className="part-head">Finding and checking one</h3>
+          <h2 className="part-head">Finding and checking one</h2>
           <div className="pro-guide-cols pro-find-cols">
             {find.length > 0 && <section><h3>How to find one</h3><ul>{find.map((x) => <li key={x}><Cited text={x} /></li>)}</ul></section>}
             {script?.read && <section><h3>{script.read.title}</h3><ul>{fit(script.read.items).map((x) => <li key={x}>{x}</li>)}</ul></section>}
@@ -226,7 +250,7 @@ function GuideBody({ g }: { g: ProGuide }) {
       )}
       {script && (
         <>
-          <h3 className="part-head">What to say</h3>
+          <h2 className="part-head">What to say</h2>
           <section className="pro-script-say pro-script-wide">
             {/\[/.test(script.say) && (
               <p className="fill-note">Fill in the blanks: the <span className="fill-blank">underlined words</span> are yours to change{Object.keys(fills).length ? ', and some are filled in from your buy box' : ''}.</p>
@@ -236,19 +260,20 @@ function GuideBody({ g }: { g: ProGuide }) {
         </>
       )}
       {/* The Featured ad spot gets its own full-width row, so no box is left half empty beside it. */}
-      {g.directory && script && <div className="pro-ad-row"><FeaturedAds pros={pros} categories={g.directory} placeholder /></div>}
+      {/* Not on the eviction guide: it's about removing former owners after forced sales. */}
+      {g.directory && script && g.key !== 'eviction' && <div className="pro-ad-row"><FeaturedAds pros={pros} categories={g.directory} placeholder /></div>}
       {money.length > 0 && (
         <>
-          <h3 className="part-head">How they’re paid</h3>
+          <h2 className="part-head">How they’re paid</h2>
           <ul className="pro-pay-list">{money.map((x) => <li key={x}><Cited text={x} /></li>)}</ul>
         </>
       )}
       <p className="pro-next"><a className="btn" href="#/toolkit/team">Add them to your team in My{NBSP}plan{NBSP}→</a></p>
-      {PRO_WHY[g.key] && <h3 className="part-head">Should you hire one?</h3>}
-      {PRO_WHY[g.key] && <WhyBlock yes={PRO_WHY[g.key].yes} no={PRO_WHY[g.key].no} yesLabel="Why you would hire one" noLabel="Why you might not, or when to be careful" />}
+      {PRO_WHY[g.key] && <h2 className="part-head">Should you hire one?</h2>}
+      {PRO_WHY[g.key] && <WhyBlock level={3} yes={PRO_WHY[g.key].yes} no={PRO_WHY[g.key].no} yesLabel="Why you would hire one" noLabel="Why you might not, or when to be careful" />}
       {overview.length > 0 && (
         <details className="pro-fold">
-          <summary><h3 className="part-head">The details: how working with one goes, and the evidence</h3></summary>
+          <summary><h2 className="part-head">The details: how working with one goes, and the evidence</h2></summary>
           {keyed ? (
             <ul className="pro-guide-overview pro-overview-list">
               {overview.map((p) => {
@@ -261,9 +286,9 @@ function GuideBody({ g }: { g: ProGuide }) {
           )}
         </details>
       )}
-      {stories.length > 0 && (
+      {visibleStories(stories, st).length > 0 && (
         <details className="pro-fold pro-guide-stories">
-          <summary><h3 className="part-head">Real stories: what happened to other buyers ({stories.length})</h3></summary>
+          <summary><h2 className="part-head">Real stories: what happened to other buyers ({visibleStories(stories, st).length})</h2></summary>
           <p className="muted">True accounts from news reports, court cases and government agencies. Private people aren’t named. Each one is dated: prices, rates and rules may have changed since.</p>
           <ProStories stories={stories} state={st} />
         </details>
@@ -275,9 +300,10 @@ function GuideBody({ g }: { g: ProGuide }) {
           showCategoryFilter={g.directory.length > 1}
           hideWhenEmpty
           featured={!script}
+          fallbackArea={myArea?.county ? undefined : nvFallback(myArea?.state ?? st) ?? undefined}
           header={
             <>
-              <h3 className="part-head">Listed on DeedOwl{st ? ` (${stateByCode(st)?.name})` : ''}</h3>
+              <h2 className="part-head">Listed on DeedOwl{st ? ` (${stateByCode(st)?.name})` : ''}</h2>
             </>
           }
           notice={<Disclaimer kind={g.key === 'lender' || g.key === 'private_lender' ? 'financing' : 'professionals'} compact />}
@@ -288,35 +314,79 @@ function GuideBody({ g }: { g: ProGuide }) {
 }
 
 /** "Your deal team" (the Your team tab): who helps with a forced-sale purchase, when you need each one, and how to find them. */
+/** The deal open in Analyze is a rental (keep and rent): an auction team adds the refinance and management roles. */
+/** The listed-home team for the deal open in Analyze: a flip trades the property manager for a contractor. */
+const listingTeam = (): ProKey[] => {
+  try {
+    const d = JSON.parse(localStorage.getItem(CURRENT_KEY) ?? 'null') as { plan?: string; kind?: string } | null;
+    return d?.plan === 'flip' && (!d.kind || d.kind === 'listing') ? [...LISTING_TEAM.filter((k) => k !== 'property_manager'), 'contractor'] : LISTING_TEAM;
+  } catch { return LISTING_TEAM; }
+};
+const rentalInAnalyze = (guideKey: string) => {
+  try {
+    const d = JSON.parse(localStorage.getItem(CURRENT_KEY) ?? 'null') as { plan?: string; kind?: string; state?: string } | null;
+    return d?.plan === 'rent' && !!d.kind && !!d.state && guideKeyFor({ kind: d.kind, state: d.state } as Pick<Deal, 'kind' | 'state'>) === guideKey;
+  } catch { return false; }
+};
+
 export default function FindAProPage({ section }: { section?: string }) {
   useMarkStep('team');
   const open = !!section && !!proGuideByKey(section);
   const build = section === 'build';
   useLastActivity(open ? `#/pros/${section}` : '#/pros', open ? `Your team: ${proGuideByKey(section!)!.title}` : 'Your team');
   const all = !open && !build; // the full page: #/pros (and the old #/pros/all)
-  const sections: DrillSection[] = PRO_GUIDES.map((g) => ({ key: g.key, title: g.title, summary: g.summary, icon: ICONS[g.key], content: () => <GuideBody g={g} /> }));
   const [mine, setMine] = useMyState();
+  // Each role's tile names how many of that kind of professional are listed near the reader: their chosen city or
+  // county, else Las Vegas for Nevada (real listings only; sample profiles never count).
+  const { pros: listedPros } = useDirectory();
+  const [myArea] = useMyArea();
+  const near = myArea?.county ? myArea : nvFallback(myArea?.state ?? mine);
+  const nearName = near ? near.city ?? (near.county ? countyName(near.county) : '') : '';
+  const listedFor = (g: ProGuide) => (near && g.directory ? prosInArea(listedPros.filter((x) => !x.isSample && isListable(x) && g.directory!.includes(x.category)), near).length : 0);
+  const sections: DrillSection[] = PRO_GUIDES.map((g) => ({ key: g.key, title: g.title, summary: listedFor(g) ? <>{nameYourState(g.summary, mine)} <strong className="drill-listed">{listedFor(g)} listed in {nearName}</strong></> : nameYourState(g.summary, mine), icon: ICONS[g.key], content: () => <GuideBody g={g} /> }));
+  // The lien deal you're working on can be in Nevada or Arizona while your own state is another: its lien team is
+  // offered too (the same state practiceState() gives the roadmap's lien practice).
+  const teamGuides = () => {
+    const ps = practiceState();
+    const extra = planPath() === 'certificate' && ps && ps !== mine ? guidesFor(ps).filter((p) => p.key === (ps === 'NV' ? 'sid' : 'aztaxlien')) : [];
+    return [...guidesFor(mine), ...extra];
+  };
   // Opens on the kind of sale your roadmap route is about (an auction, a lien certificate), when your state has it.
   const [sale, setSale] = useState<string>(() => {
-    // The property open in Analyze (a saved one) decides first: its own kind of sale.
+    // The property open in Analyze (a saved, real one) decides first: its own kind of sale.
     try {
-      const cur = JSON.parse(localStorage.getItem(CURRENT_KEY) ?? 'null') as { id?: string; kind?: Deal['kind']; state?: string } | null;
-      if (cur?.id && cur.kind && cur.state === mine) {
-        const k = cur.kind === 'listing' ? 'listing' : guideKeyFor({ kind: cur.kind, state: mine });
-        if (k === 'listing' || guidesFor(mine).some((p) => p.key === k)) return k;
+      const cur = JSON.parse(localStorage.getItem(CURRENT_KEY) ?? 'null') as { id?: string; kind?: Deal['kind']; state?: string; plan?: Deal['plan']; practice?: boolean } | null;
+      // A practice analysis never becomes the property you're working on: the team follows your route instead.
+      if (cur?.id && cur.kind && cur.state === mine && !cur.practice) {
+        // A commercial building bought through an agent or from a bank: the commercial team.
+        const offerKind = cur.kind === 'listing' || cur.kind === 'reo' || cur.kind === 'short';
+        const k = cur.plan === 'commercial' && offerKind ? 'commercial-offer' : cur.kind === 'listing' ? 'listing' : guideKeyFor({ kind: cur.kind, state: mine });
+        if (k === 'listing' || k === 'commercial-offer' || guidesFor(mine).some((p) => p.key === k)) return k;
       }
     } catch { /* storage unavailable */ }
-    const r = roadmapPath();
+    const r = planPath();
     const pre = mine === 'NV' ? '' : (mine ?? '').toLowerCase();
-    const want = r === 'auction' ? `${pre}foreclosure` : r === 'certificate' ? (mine === 'NV' ? 'sid' : 'aztaxlien') : '';
-    return want && guidesFor(mine).some((p) => p.key === want) ? want : 'start';
+    const want = r === 'auction' ? `${pre}foreclosure` : r === 'certificate' ? (practiceState() === 'NV' ? 'sid' : 'aztaxlien') : '';
+    if (want && teamGuides().some((p) => p.key === want)) return want;
+    // The agent route (the roadmap's default): the team for a listed home, or the commercial team for a commercial buy box.
+    try {
+      const box = JSON.parse(localStorage.getItem('deedowl.buybox.v1') ?? 'null') as { strategy?: unknown } | null;
+      if (mine && r === 'listing' && box?.strategy === 'Apartments and commercial property') return 'commercial-offer';
+    } catch { /* storage unavailable */ }
+    return mine && r === 'listing' ? 'listing' : 'start';
   });
   const { pros } = useDirectory();
-  const book = mine ? guidesFor(mine).find((p) => p.key === sale) : undefined;
+  const book = mine ? teamGuides().find((p) => p.key === sale) : undefined;
   const team = book
     ? book.team
-    : sale === 'listing'
-      ? LISTING_TEAM.map((k) => proGuideByKey(k)!).map((g) => ({ role: g.title, when: g.summary, href: `#/pros/${g.key}` }))
+    : sale === 'listing' || sale === 'commercial-offer'
+      ? (sale === 'listing' ? listingTeam() : COMMERCIAL_OFFER_ROLES).map((k) => proGuideByKey(k)!).filter(Boolean).map((g) => ({
+          // Worded for buying through an agent: the attorney for contract and title questions (not a forced sale's
+          // quiet-title case), and the commercial team's broker by that name, as Find deals calls them.
+          role: sale === 'commercial-offer' && g.key === 'agent' ? 'Commercial real estate broker' : g.title,
+          when: (sale === 'listing' || sale === 'commercial-offer') && g.key === 'attorney' ? 'Reviews the contract, title problems or disclosures when they raise questions, before you sign or close.' : sale === 'commercial-offer' && g.key === 'agent' ? 'Finds and prices commercial buildings, current rents and cap rates, writes offers and negotiates for you.' : g.summary,
+          href: `#/pros/${g.key}`,
+        }))
       : null;
 
   const teamCats = team && sale !== 'start'
@@ -332,7 +402,7 @@ export default function FindAProPage({ section }: { section?: string }) {
         title={open ? proGuideByKey(section)!.title : build ? <>Build <span className="grad">your team</span></> : <>Your <span className="grad">team</span></>}
         sub={open ? undefined : build ? undefined : 'Who helps with a purchase, when you need each one, and how to find them.'}
       />
-      {all && <AreaLine what="Showing professionals advertising there." />}
+      {all && <AreaLine what="Showing professionals advertising there." fallback={((fb) => (fb ? `Lists start with ${fallbackName(fb)}: choose your city or county to see who serves it.` : undefined))(nvFallback(myArea?.state ?? mine))} />}
       {build && <TeamBuilder />}
       {all && (
         // One way in: five questions (Help me choose), or pick the kind of sale for its team, in order. The rotating ad spot
@@ -347,8 +417,9 @@ export default function FindAProPage({ section }: { section?: string }) {
                 <span>Or see who you need for one kind of sale:</span>
                 <select value={sale} onChange={(e) => setSale(e.target.value)}>
                   <option value="start">Kind of sale: not sure yet</option>
-                  <option value="listing">A listed home (through an agent)</option>
-                  {guidesFor(mine).map((p) => <option key={p.key} value={p.key}>{p.short}</option>)}
+                  <option value="listing">A listed home (agent)</option>
+                  <option value="commercial-offer">A commercial building (offer)</option>
+                  {teamGuides().map((p) => <option key={p.key} value={p.key}>{/commercial$/.test(p.key) ? 'Commercial, forced sale' : p.short}{mine && !guidesFor(mine).includes(p) ? ` (${p.key === 'sid' ? 'Nevada' : 'Arizona'}, your lien deal)` : ''}</option>)}
                 </select>
               </label>
             ) : (
@@ -364,20 +435,34 @@ export default function FindAProPage({ section }: { section?: string }) {
           {team && (
             <>
               <p className="muted">
-                {book ? <>For {book.short.toLowerCase()}, in the order you’ll usually need them.</> : <>For a home listed for sale, the way most first rentals are bought, in the order you’ll usually need them.</>}{' '}
-                {book ? <a href={`#/playbooks/${book.key}`}>How {book.short.toLowerCase()} work{NBSP}→</a> : <a href="#/practice/case">Practice a listed purchase, start to finish{NBSP}→</a>}
+                {book ? <>{book.short}{/commercial$/.test(book.key) ? ' at a forced sale' : ''}: the team, in the order you’ll usually need them.</> : sale === 'commercial-offer' ? <>For a commercial building you buy through a broker or from a bank, in the order you’ll usually need them. Commercial deals vary; your broker and attorney can say who else this one needs.</> : <>For a home listed for sale, the way most first rentals are bought, in the order you’ll usually need them.</>}{' '}
+                {book ? <a href={`#/playbooks/${book.key}`}>Read the guide: {book.short}{NBSP}→</a> : sale === 'commercial-offer' ? <a href="#/learn/strategies/apartments-and-commercial">Read about apartments and commercial property{NBSP}→</a> : <a href="#/practice/case">Practice a listed purchase, start to finish{NBSP}→</a>}
               </p>
-              <TeamList team={team} />
+              {/* The lien team for a Nevada or Arizona lien deal while your own state is another: that state's law applies. */}
+              {book && mine && !guidesFor(mine).includes(book) && (() => {
+                const ds = stateOf(book) as StateCode;
+                const nm = stateByCode(ds)?.name ?? ds;
+                const bar = LICENSE_LOOKUPS.attorney?.[ds];
+                return (
+                  <p className="note" role="note">
+                    This deal is in {nm}, so {nm} law applies (where the list says “your state”). Look for professionals licensed in {nm}, an attorney especially
+                    {bar && 'url' in bar ? <>: <a href={bar.url} target="_blank" rel="noopener noreferrer">{bar.who} ↗</a></> : ''}. The “find one” guides below are written for {stateByCode(mine)?.name ?? mine}.
+                  </p>
+                );
+              })()}
+              <TeamList team={book && book.key !== 'sid' && !/lien|reo|short/.test(book.key) && !book.team.some((x) => /property_manager|lender/.test(x.href ?? '')) && rentalInAnalyze(book.key) ? [...team, { role: 'Loan officer', when: 'If you’ll refinance once it’s rented: ask about waiting periods and what the lender needs, before the sale.', href: '#/pros/lender' }, { role: 'Property manager', when: 'If you’ll hire one to run the rental: their fee is part of your numbers.', href: '#/pros/property_manager' }] : team} />
             </>
           )}
         </section>
       )}
       {/* With a sale's team shown, the ad comes from one of that team's roles (no lender ad under a cash-only team). */}
-      {all && <div className="pros-ad-row"><RotatingAd pros={teamCats ? pros.filter((x) => teamCats.has(x.category)) : pros} placeholder /></div>}
+      {/* Never beside a forced-sale or lien team (the same rule as Find deals, Analyze and My plan): only a listed, bank-owned
+          or short-sale team, a commercial building bought by offer, or no team chosen yet. */}
+      {all && (!book || /(reo|short)$/.test(book.key)) && <div className="pros-ad-row"><RotatingAd pros={teamCats ? pros.filter((x) => teamCats.has(x.category)) : pros} placeholder /></div>}
       {all ? (
         <section className="pros-all" aria-labelledby="pros-all-head">
           <h2 id="pros-all-head">The professionals</h2>
-          <p className="muted">For a home bought through an agent, most first-time buyers need six of these: an agent, a lender, a title company, an attorney, an inspector and an insurance agent. Paying cash, you can skip the lender. At an auction you usually can’t inspect and must pay in cash, so the core team is title, an attorney and insurance. The team and any required roles vary by location and sale type.</p>
+          <p className="muted">For a home bought through an agent, most first-time buyers work with five of these: an agent, a lender, a title company, an inspector and an insurance agent, plus an attorney when legal questions come up (where a title or escrow company handles the closing, many buyers don’t need one otherwise) and a property manager if they’ll rent it out and won’t manage it themselves. Paying cash, you can skip the lender. At an auction you usually can’t inspect and must pay in cash, so the core team is title, an attorney and insurance. The team and any required roles vary by location and sale type.</p>
           <DrillDown sections={sections} baseHref="#/pros" label="Professionals" titled />
         </section>
       ) : open && (

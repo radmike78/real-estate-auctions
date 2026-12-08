@@ -1,7 +1,9 @@
+import { settleHomes } from '../lib/dealStage';
 import { workStorage as localStorage } from '../lib/workStorage';
+import { getMyArea } from '../lib/myArea';
 import { useEffect, useRef, useState } from 'react';
-import { getMode, practicePart2Done, readLessons, useLastActivity } from '../lib/journey';
-import { planNow } from '../lib/planNext';
+import { getMode, readLessons, useLastActivity } from '../lib/journey';
+import { guidedPracticeDone, planNow } from '../lib/planNext';
 import PageHero from './PageHero';
 import OwlNote from './OwlNote';
 import { useMarkStep, stepEyebrow } from '../lib/path';
@@ -10,12 +12,12 @@ import { creditStep } from '../lib/roadmapState';
 import { DECIDE_KEY, joinReasons, notYetWhy, QUESTIONS, rank, stateNote, type Answers, asAnswered } from '../lib/decide';
 import { strategyHref } from '../lib/strategies';
 import { stateByCode, type StateCode } from '../lib/regions';
-import { getMyState, setMyState } from '../lib/myState';
+import { getMyState, nameYourState, setMyState } from '../lib/myState';
 import CheckFold from './CheckFold';
 import AdSpot from './AdSpot';
 
 /** Auctions aren't automatically cheaper: said wherever the strategy appears. */
-const AUCTION_REALITY = 'Are auctions cheaper? Sometimes, but not by default. Most auctions want full payment in certified funds the same day or within a day, with no loan, and you buy as-is, often without seeing inside. Bidding usually rises toward what buyers think the property is worth after its liens, repairs and risks, and many sales are postponed or cancelled. The opening bid isn’t the price.';
+const AUCTION_REALITY = 'Are auctions cheaper? Sometimes, but not by default. Most auctions want full payment in certified funds at the sale or soon after, so any loan has to be arranged before the sale or come after it, and you buy as-is, often without seeing inside. Bidding usually rises toward what buyers think the property is worth after its liens, repairs and risks, and many sales are postponed or cancelled. The opening bid isn’t the price.';
 
 interface Saved {
   answers: Answers;
@@ -45,17 +47,19 @@ function load(): Saved {
  *  finished ("Practice …" linking to Practice). */
 function seenDone(c: { id?: string; text: string; href?: string }): boolean {
   // Items the site tracks by name: the practice purchase (the lessons item also asks for your strategy's lessons).
-  if (c.id === 'pr-practice') return practicePart2Done();
+  if (c.id === 'pr-practice') return guidedPracticeDone();
   const lesson = c.href?.match(/^#\/learn\/([a-z-]+)$/);
   // Only an item about one lesson: "Read the lessons on X and Y" stays yours to tick.
   if (lesson && /^(Read|Learn)\b/.test(c.text) && !/\blessons\b/.test(c.text)) return readLessons().includes(lesson[1]);
-  if (c.href === '#/practice' && /^Practice\b/.test(c.text)) return practicePart2Done();
+  if (c.href === '#/practice' && /^Practice\b/.test(c.text)) return guidedPracticeDone();
   return false;
 }
 
 function save(s: Saved) {
   try {
     localStorage.setItem(DECIDE_KEY, JSON.stringify(s));
+    // (Bought homes with no answer keep this first answer, so a later change doesn't relabel them.)
+    if (typeof s.answers.borrow === 'string') settleHomes();
     // Finishing Decide is the roadmap's "Choose one strategy" step.
     if (QUESTIONS.every((q) => typeof s.answers[q.key] === 'string')) creditStep('strategy');
   } catch {
@@ -174,18 +178,18 @@ export default function DecidePage() {
                 ? 'High-interest debt can cost more each year than a rental earns,* and lenders count it against you. Many people pay it down before buying; your situation, finances and risk tolerance decide what fits you.'
                 : notYetWhy(saved.answers) === 'nofund'
                   ? 'Every strategy has surprises. Without an emergency fund, one vacancy or repair can force you to borrow at high rates or sell at a loss. Many investors build one first; what fits depends on your situation.'
-                  : 'Under $10,000 makes most purchases hard: an auction wants the full price in cash within days, and a loan needs a down payment, closing costs and reserves. Some low-down-payment programs exist; a loan officer can tell you what you’d qualify for.'}{' '}
+                  : 'Under $10,000 makes most purchases hard: an auction wants the full price at the sale or soon after, and a loan needs a down payment, closing costs and reserves. Some low-down-payment programs exist; a loan officer can tell you what you’d qualify for.'}{' '}
               Meanwhile, learn and practice for free. <a href="#/learn/financing">Compare financing options&nbsp;→</a>{' '}<a href="#/learn/red-flags">Seminar red flags&nbsp;→</a>
             </OwlNote>
           )}
           {sharedOwing && (
             <OwlNote>
-              <strong>What you keep owing with {joinReasons(matches.filter((m) => m.strategy.risk.ongoing === sharedOwing).map((m) => m.strategy.title))}:</strong> {sharedOwing}
+              <strong>What you keep owing with {joinReasons(matches.filter((m) => m.strategy.risk.ongoing === sharedOwing).map((m) => `“${m.strategy.title}”`))}:</strong> {sharedOwing}
             </OwlNote>
           )}
           <ol className="decide-matches">
             {matches.map((m, i) => {
-              const note = stateNote(m.strategy.key, saved.answers.state);
+              const note = stateNote(m.strategy.key, saved.answers.state, getMyArea()?.county);
               const doneCount = m.strategy.checklist.filter((c) => saved.done.includes(c.id) || seenDone(c)).length;
               return (
                 <li key={m.strategy.key} className="decide-match">
@@ -198,6 +202,9 @@ export default function DecidePage() {
                     </div>
                   </div>
                   {m.fits.length > 0 && <p className="decide-why"><strong>Fits you</strong> because you {joinReasons(m.fits)}.</p>}
+                  {m.cautions.length === 0 && (m.weak?.length ?? 0) > 0 && <p className="decide-why caution"><strong>Counts against it:</strong> you {joinReasons(m.weak ?? [])}, though {(m.weak?.length ?? 0) === 1 ? 'it doesn’t rule it out' : 'none of these rules it out'}.</p>}
+                  {i > 0 && m.fits.length === 0 && m.cautions.length === 0 && matches.slice(i + 1).some((x) => x.fits.length > 0 && x.cautions.length > 0) && <p className="decide-why"><strong>Why it’s above the next one:</strong> none of your answers rules it out, while the one below has an answer that does.</p>}
+                  {i === 0 && m.fits.length === 0 && m.cautions.length === 0 && m.strategy.key !== 'practice' && <p className="decide-why"><strong>Why it’s first:</strong> none of your answers rules it out{rank(saved.answers).some((x) => x.score > m.score) ? '. The strategies that score higher on your other answers each have an answer that rules them out (see Other strategies below)' : ', and it scores at least as well as the others on the rest'}. Compare it with the next ones too.</p>}
                   {m.cautions.length > 0 && <p className="decide-why caution"><strong>Holding it back:</strong> you {joinReasons(m.cautions)}.</p>}
                   {note && <p className="decide-note">{note}</p>}
                   {m.strategy.key === 'auction' && <p className="decide-note">{AUCTION_REALITY}</p>}
@@ -213,7 +220,7 @@ export default function DecidePage() {
                       <li key={c.id}>
                         <label>
                           <input type="checkbox" checked={saved.done.includes(c.id) || seenDone(c)} disabled={seenDone(c)} onChange={() => toggle(c.id)} />
-                          <span>{c.text}{seenDone(c) && <span className="muted"> (done: the site saw you finish it)</span>}</span>
+                          <span>{nameYourState(c.text, getMyState())}{seenDone(c) && <span className="muted"> (done: the site saw you finish it)</span>}</span>
                         </label>
                         {c.href && <a href={c.href}>{linkLabel(c.href)}&nbsp;→</a>}
                       </li>
@@ -226,10 +233,13 @@ export default function DecidePage() {
           </ol>
           <details className="decide-others">
             <summary>Other strategies, and why they rank lower for you</summary>
+            <p className="small muted">Which fits best depends on your situation, finances and risk tolerance; a goal that matters most to you can count for more than the score.</p>
             <ul>
               {rank(saved.answers).slice(3).map((m) => (
                 <li key={m.strategy.key}>
-                  <strong>{m.strategy.title}.</strong> {m.cautions.length ? `Ranks lower because you ${joinReasons(m.cautions)}.` : 'It fits your answers less well than the three above.'}
+                  <strong>{m.strategy.title}.</strong> {m.goalFit && !notYetWhy(saved.answers)
+                    ? `It matches your goal (you ${QUESTIONS.find((q) => q.key === 'goal')!.options.find((o) => o.value === saved.answers.goal)?.why ?? 'picked it'}), but ranks lower because ${m.cautions.length || m.weak?.length ? `you ${joinReasons([...m.cautions, ...(m.weak ?? [])])}` : 'your other answers fit the three above a little better'}.`
+                    : m.cautions.length ? `Ranks lower because you ${joinReasons(m.cautions)}.` : 'It fits your answers less well than the three above.'}
                   {m.strategy.key === 'auction' && <> {AUCTION_REALITY}</>}
                 </li>
               ))}
@@ -253,7 +263,8 @@ export default function DecidePage() {
           <p className="muted">Your answers are kept in this browser. To keep a copy, <a href="#/toolkit/backup">download your progress</a> in My plan.</p>
         </section>
       )}
-      <AdSpot spot="decide" />
+      {/* Not after results that recommend forced sales (auctions) or liens (hands-off includes lien certificates). */}
+      <AdSpot spot="decide" allow={!matches.some((m) => m.strategy.key === 'auction' || m.strategy.key === 'passive')} />
     </main>
   );
 }

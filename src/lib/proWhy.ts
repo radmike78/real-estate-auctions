@@ -35,7 +35,7 @@ export const PRO_WHY = {
       },
       {
         who: "Tax-sale and courthouse-auction buyer",
-        text: "Skip one for county tax sales and trustee auctions. The county or trustee runs the sale, so a buyer’s agent has no deal to manage. You may still want an agent’s price estimate before you bid.",
+        text: "You may not need one for county tax sales and trustee auctions: the county or trustee runs the sale, so there’s no offer for a buyer’s agent to manage. Some buyers still pay for an agent’s price estimate before they bid; your situation decides.",
         example: "In California, the Sonoma County treasurer-tax collector says the only way to get legal title to a tax-defaulted parcel is to win the county’s auction.",
         source: {
           label: "Sonoma County (CA) Treasurer-Tax Collector, Tax-defaulted property auctions FAQs",
@@ -188,7 +188,7 @@ export const PRO_WHY = {
       },
       {
         who: "Everyone",
-        text: "Never follow wiring instructions from an email, even one that looks like it’s from escrow. Scammers copy real names and logos."
+        text: "Email wire instructions are a common fraud, even ones that look like they’re from escrow: before you send money, call escrow at a number you looked up yourself. Scammers copy real names and logos."
       }
     ]
   },
@@ -333,7 +333,7 @@ export const PRO_WHY = {
       },
       {
         who: "Experienced investor",
-        text: "Small cosmetic jobs like paint may not need a general contractor. Managing trades yourself saves markup but costs your time. Jobs that need a permit still need one. Most electrical, plumbing and heating or air-conditioning work needs a permit, and so a licensed contractor. In Nevada, the small-job exemption never covers these trades. In Utah, the handyman exemption never covers these trades. In Texas, electricians, plumbers and air-conditioning contractors must hold a state license."
+        text: "Small repairs may not need a general contractor. Managing trades yourself saves markup but costs your time. Jobs that need a permit still need one. Most electrical, plumbing and heating or air-conditioning work needs a permit, and so a licensed contractor. In Nevada, the small-job exemption covers only repair or maintenance under $1,000 (labor and materials), not work that’s part of a larger project worth $500 or more, and never work that needs a permit or these trades; in Nevada, painting is its own licensed trade (C-4). Bigger jobs need a licensed contractor. In Utah, the handyman exemption never covers these trades. In Texas, electricians, plumbers and air-conditioning contractors must hold a state license."
       },
       {
         who: "Everyone",

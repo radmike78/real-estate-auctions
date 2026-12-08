@@ -20,6 +20,7 @@ import { checklistForProperty, CHECKLISTS, forCommercial, forLand } from '../lib
 import { classOfType } from '../lib/propertyClass';
 import IncomeValue from './IncomeValue';
 import StrategyTabs from './StrategyTabs';
+import AnnouncedResults from './AnnouncedResults';
 import { buyFromBid, CommercialCalculator, RentCalculator } from './HoldCalculators';
 import DrillDown, { type DrillSection } from './DrillDown';
 import PageHero from './PageHero';
@@ -38,7 +39,7 @@ import { defaultsFor } from '../lib/bidCalc';
 import { playbookByKey, playbookForSale } from '../lib/playbooks';
 import { ago } from '../lib/time';
 import OwlNote from './OwlNote';
-import { analyzeHref } from '../lib/analyze';
+import { analyzeHref, saleKindOf } from '../lib/analyze';
 import AdSpot from './AdSpot';
 
 /** The property's own state, so its status text drops other states' detail. */
@@ -120,7 +121,8 @@ export default function PropertyPage({ id, section }: { id: string; section?: st
   const notChecked = (v: number | null, text: string) => (v === null ? <span className="muted">{text}</span> : fmtMoney(v));
   const s = p.sale;
   const analyzeLink = analyzeHref({ address: p.address, city: p.city, state: p.state, county: p.county, saleType: s?.saleType });
-  const status = STATUS[p.status];
+  // (A bank-owned home whose lender takes offers online is still an offer, not an auction: named so here.)
+  const status = p.sale?.saleType === 'REO' && p.status === 'ONLINE_BIDDING' ? { ...STATUS[p.status], label: 'Bank-owned: online offers', explanation: 'Listed for sale. The lender owns the home and takes offers on its own site for a set period.' } : STATUS[p.status];
   // A home that isn't for sale (in pre-foreclosure, or the sale ended) gets no bid, spread, calculator or save tools:
   // it isn't a deal, and the owner may still keep it. Only its timeline and the official notice are shown.
   const forSale = status.purchasable && !!s;
@@ -166,7 +168,7 @@ export default function PropertyPage({ id, section }: { id: string; section?: st
       summary: `${status.purchasable ? 'For sale' : 'Not for sale now'} · ${status.label}${s && s.postponements ? ` · postponed ${plural(s.postponements, 'time')}` : ''}`,
       content: () => (
         <>
-          <p className="lead"><strong>{status.purchasable ? 'Heading to sale.' : 'Not for sale right now.'}</strong> {forStateText(isStateCode(p.state) ? p.state : null, status.explanation)}</p>
+          <p className="lead"><strong>{status.purchasable ? (p.sale?.saleType === 'REO' ? 'For sale.' : 'Heading to sale.') : 'Not for sale right now.'}</strong> {forStateText(isStateCode(p.state) ? p.state : null, status.explanation)}</p>
           <div className="provenance">
             <span className="prov-chip">Record last checked {ago(p.lastUpdated)}</span>
             {s && <span className="prov-chip">Sale run by {s.conductedBy}</span>}
@@ -202,22 +204,22 @@ export default function PropertyPage({ id, section }: { id: string; section?: st
       ? [
           {
             key: 'sale',
-            title: online ? 'Online auction details' : 'Sale details',
+            title: online ? (s?.saleType === 'REO' ? 'Online offer details' : 'Online auction details') : 'Sale details',
             icon: <IconCalendar />,
             summary: `${s.startsAt ? fmtDate(s.startsAt) : 'Date not set'} · ${s.conductedBy}`,
             content: () => (
               <>
                 <dl className="facts">
                   <div><dt>Conducted by</dt><dd>{s.conductedBy}</dd></div>
-                  <div><dt>{online ? 'Bidding opens' : 'Date & time'}</dt><dd>{s.startsAt ? fmtDateTime(s.startsAt) : 'Not set'}</dd></div>
-                  {s.endsAt && <div><dt>Bidding closes</dt><dd>{fmtDateTime(s.endsAt)}</dd></div>}
+                  <div><dt>{p.sale?.saleType === 'REO' ? 'Offers open' : online ? 'Bidding opens' : 'Date & time'}</dt><dd>{s.startsAt ? fmtDateTime(s.startsAt) : 'Not set'}</dd></div>
+                  {s.endsAt && <div><dt>{s.saleType === 'REO' ? 'Offers close' : 'Bidding closes'}</dt><dd>{fmtDateTime(s.endsAt)}</dd></div>}
                   <div><dt>Where</dt><dd>{s.location}</dd></div>
                   <div><dt>{s.saleType === 'REO' ? 'List price' : 'Minimum bid'}</dt><dd>{s.minimumBid ? fmtMoney(s.minimumBid) : 'Announced at sale'}</dd></div>
                   {s.registrationDeadline && <div><dt>Registration deadline</dt><dd>{fmtDateTime(s.registrationDeadline)}</dd></div>}
                   <div><dt>Deposit</dt><dd>{s.deposit ?? 'See official terms'}</dd></div>
                   <div><dt>Payment accepted</dt><dd>{s.paymentMethods.join(', ')}</dd></div>
                   {s.finalPaymentDeadline && <div><dt>Final payment due</dt><dd>{fmtDateTime(s.finalPaymentDeadline)}</dd></div>}
-                  <div><dt>Buyer premium</dt><dd>{s.buyerPremiumPct ? `${s.buyerPremiumPct}%` : 'None listed'}</dd></div>
+                  {!(s.saleType === 'REO') && <div><dt>Buyer premium</dt><dd>{s.buyerPremiumPct ? `${s.buyerPremiumPct}%` : 'None listed'}</dd></div>}
                   <div><dt>Deed type</dt><dd>{s.deedType}</dd></div>
                   <div><dt>Redemption</dt><dd>{s.redemptionPeriod ?? 'N/A'}</dd></div>
                   {s.eligibility && <div><dt>Eligibility</dt><dd>{s.eligibility}</dd></div>}
@@ -230,10 +232,10 @@ export default function PropertyPage({ id, section }: { id: string; section?: st
                     </a>
                   ) : (
                     <button className="btn" disabled title="Sample data has no real official link">
-                      {online ? 'Official bidding site' : 'Official sale notice'} (sample: no real link)
+                      {s.saleType === 'REO' ? 'Lender’s listing' : online ? 'Official bidding site' : 'Official sale notice'} (sample: no real link)
                     </button>
                   )}
-                  <span className="muted small">We link to the official sale. Property bids and purchase funds go through the seller’s process.</span>
+                  <span className="muted small">{s.saleType === 'REO' ? 'Offers and purchase funds go through the lender, its broker and escrow.' : 'We link to the official sale. Property bids and purchase funds go through the seller’s process.'}</span>
                 </div>
               </>
             ),
@@ -268,14 +270,14 @@ export default function PropertyPage({ id, section }: { id: string; section?: st
         ) : (
         <>
           <dl className="mini money-box">
-            <div><dt>Minimum / opening bid</dt><dd>{fmtMoney(money.minimumBid)}</dd></div>
+            <div><dt>{p.sale?.saleType === 'REO' ? 'Asking price' : 'Minimum / opening bid'}</dt><dd>{fmtMoney(money.minimumBid)}</dd></div>
             <div><dt>Likely surviving liens</dt><dd className={money.likelySurviving ? 'neg' : ''}>{fmtMoney(money.likelySurviving)}</dd></div>
             <div><dt>Uncertain liens</dt><dd>{fmtMoney(money.uncertain)}</dd></div>
             <div><dt>Est. market value</dt><dd>{notChecked(p.estimatedMarketValue, 'Not estimated')}</dd></div>
-            <div className="total"><dt>Rough spread at minimum bid</dt><dd className={money.estimatedEquity !== null && money.estimatedEquity < 0 ? 'neg' : ''}>{fmtMoney(money.estimatedEquity)}</dd></div>
+            <div className="total"><dt>{p.sale?.saleType === 'REO' ? 'Rough spread at the asking price' : 'Rough spread at minimum bid'}</dt><dd className={money.estimatedEquity !== null && money.estimatedEquity < 0 ? 'neg' : ''}>{fmtMoney(money.estimatedEquity)}</dd></div>
           </dl>
           <p className="muted small">
-            Spread = estimated value minus the minimum bid and likely surviving liens. It leaves out uncertain liens, repairs and costs, so it isn’t profit or equity.
+            Spread = estimated value minus the {p.sale?.saleType === 'REO' ? 'asking price' : 'minimum bid'} and likely surviving liens. It leaves out uncertain liens, repairs and costs, so it isn’t profit or equity.
             Survival is estimated from Nevada rules and recording order. Lien priority is a legal question, so confirm with a title company or
             real-estate attorney.
           </p>
@@ -304,27 +306,29 @@ export default function PropertyPage({ id, section }: { id: string; section?: st
     },
     {
       key: 'max-bid',
-      title: 'Your maximum bid',
+      title: p.sale?.saleType === 'REO' ? 'Your maximum offer' : 'Your maximum bid',
       icon: <IconCalc />,
       tone: 'go',
       summary: commercial ? 'Value by rent income, every cost counted, and your walk-away number' : 'Every cost counted, your walk-away number, and what-if scenarios',
       content: () => (
         <>
           {commercial && (
-            <IncomeValue
-              propertyId={p.id}
-              onUse={(v) => {
-                setSavedExitValue(p.id, bidDefaults, v);
-                setCalcVersion((n) => n + 1);
-              }}
-            />
+            <AnnouncedResults>
+              <IncomeValue
+                propertyId={p.id}
+                onUse={(v) => {
+                  setSavedExitValue(p.id, bidDefaults, v);
+                  setCalcVersion((n) => n + 1);
+                }}
+              />
+            </AnnouncedResults>
           )}
           <StrategyTabs
             strategies={[
-              { key: 'flip', label: 'Fix and flip (fix and sell)', about: 'The most you can bid and still make your profit when you fix it up and sell it.', render: () => <BidCalculator key={calcVersion} propertyId={p.id} defaults={bidDefaults} openingBid={s?.minimumBid ?? null} commercial={commercial} /> },
+              { key: 'flip', label: 'Fix and flip (fix and sell)', about: (p.sale?.saleType === 'REO' ? 'The most you can offer' : 'The most you can bid') + ' and still make your profit when you fix it up and sell it.', render: () => <BidCalculator key={calcVersion} propertyId={p.id} defaults={bidDefaults} openingBid={s?.minimumBid ?? null} commercial={commercial} offer={p.sale?.saleType === 'REO'} helpKind={p.sale?.saleType ? saleKindOf(p.sale.saleType) : undefined} /> },
               commercial
-                ? { key: 'commercial', label: 'Commercial income', about: 'The most you can bid for the building’s income, counting the months it takes to lease it up.', render: () => <CommercialCalculator storageKey={`fsf.calc.commercial.${p.id}.v1`} start={buyFromBid(bidDefaults)} /> }
-                : { key: 'rent', label: 'Buy and hold (keep and rent)', about: 'The most you can bid and still get your return on the cash you leave in, with or without a loan afterward.', render: () => <RentCalculator storageKey={`fsf.calc.rent.${p.id}.v1`} start={buyFromBid(bidDefaults)} /> },
+                ? { key: 'commercial', label: 'Commercial income', about: (p.sale?.saleType === 'REO' ? 'The most you can offer' : 'The most you can bid') + ' for the building’s income, counting the months it takes to lease it up.', render: () => <CommercialCalculator storageKey={`fsf.calc.commercial.${p.id}.v1`} start={buyFromBid(bidDefaults)} offer={p.sale?.saleType === 'REO'} /> }
+                : { key: 'rent', label: 'Buy and hold (keep and rent)', about: (p.sale?.saleType === 'REO' ? 'The most you can offer' : 'The most you can bid') + ' and still get your return on the cash you leave in, with or without a loan afterward.', render: () => <RentCalculator storageKey={`fsf.calc.rent.${p.id}.v1`} start={buyFromBid(bidDefaults)} offer={p.sale?.saleType === 'REO'} /> },
             ]}
           />
         </>
@@ -365,7 +369,7 @@ export default function PropertyPage({ id, section }: { id: string; section?: st
             summary: `${plural(playbook.team.length, 'professional')} you need for this ${commercial ? 'commercial property' : 'sale type'}`,
             content: () => (
               <>
-                <p className="muted">Who you need, and when, for a {playbook.short.toLowerCase().replace(/s$/, '')}. Line them up before you bid.</p>
+                <p className="muted">Who you need for this kind of sale, and when. {p.sale?.saleType === 'REO' ? 'Line them up before you make an offer.' : 'Line them up before you bid.'}</p>
                 <TeamList team={playbook.team} />
               </>
             ),
@@ -423,7 +427,7 @@ export default function PropertyPage({ id, section }: { id: string; section?: st
         }
         eyebrow={
           <>
-            <StatusBadge status={p.status} />
+            <StatusBadge status={p.status} label={status.label} />
             {s && <span className="eyebrow">{SALE_TYPE_LABEL[s.saleType]}</span>}
             {verified && <span className="eyebrow"><span className="live-dot" aria-hidden /> {irs ? 'Listed by the IRS on irsauctions.gov' : 'On the Treasurer’s official list'}</span>}
           </>
@@ -445,7 +449,7 @@ export default function PropertyPage({ id, section }: { id: string; section?: st
             <div className="countdown">
               <div className="countdown-label">
                 {days !== null && days >= 0 && <span className="live-dot" aria-hidden />}
-                {days !== null && days < 0 ? 'Scheduled sale was' : 'Sale starts'}
+                {s?.saleType === 'REO' ? (days !== null && days < 0 ? 'Offers opened' : 'Offers open') : days !== null && days < 0 ? 'Scheduled sale was' : 'Sale starts'}
               </div>
               <div className="big">{fmtDateTime(s.startsAt)}</div>
               {days !== null && days >= 0 && <div className="countdown-days">{whenLabel(days)}</div>}
@@ -458,22 +462,22 @@ export default function PropertyPage({ id, section }: { id: string; section?: st
             <div className="key"><dt>{priceLabel}</dt><dd>{fmtMoney(money.minimumBid)}</dd></div>
             <div><dt>Est. market value</dt><dd>{notChecked(p.estimatedMarketValue, 'Your comps')}</dd></div>
             <div><dt>Liens likely {s ? 'surviving' : 'remaining'}</dt><dd className={money.likelySurviving ? 'caution' : ''}>{p.liensChecked === false ? <span className="muted">Not searched</span> : fmtMoney(money.likelySurviving)}</dd></div>
-            <div><dt>Spread before costs</dt><dd className={money.estimatedEquity !== null && money.estimatedEquity < 0 ? 'neg' : ''}>{notChecked(money.estimatedEquity, 'Needs your numbers')}</dd></div>
+            <div><dt>Spread before costs</dt><dd className={money.estimatedEquity !== null && money.estimatedEquity < 0 ? 'neg' : ''}>{notChecked(money.estimatedEquity, 'Needs your numbers')}{money.uncertain > 0 && money.estimatedEquity !== null && <span className="muted small" style={{ display: 'block' }}>Leaves out {fmtMoney(money.uncertain)} of liens that may survive. If they do, the spread is {money.estimatedEquity - money.uncertain < 0 ? `−${fmtMoney(money.uncertain - money.estimatedEquity)}` : fmtMoney(money.estimatedEquity - money.uncertain)}; the bid calculator counts them.</span>}</dd></div>
           </dl>
         )}
       </PageHero>
 
       {!verified && SHOW_SAMPLE_DATA && (
         <div className="caution sample-banner" role="note">
-          <strong>Sample property: fictional, for practice.</strong> The address, dates and numbers are made up to show how a listing reads. At a real auction the opening bid isn’t the price: bidding usually rises toward what buyers think the property is worth after its liens, repairs and risks, and many sales are postponed or cancelled.
+          <strong>Sample property: fictional, for practice.</strong> The address, dates and numbers are made up to show how a listing reads. {s?.saleType === 'REO' ? 'A bank-owned home’s asking price is a starting point: the lender may counter, and it can sell to another buyer at any time.' : 'At a real auction the opening bid isn’t the price: bidding usually rises toward what buyers think the property is worth after its liens, repairs and risks, and many sales are postponed or cancelled.'}
         </div>
       )}
 
-      <div className="verify" role="alert">
+      <div className="verify" role="note">
         {verified && !irs && <>On the Clark County Treasurer’s official list, re-checked {ago(p.lastUpdated)}. The list shows the minimum bid and auction details only: value, liens and condition are for you to research. </>}
         {irs && <>Listed by the IRS on irsauctions.gov, re-checked {ago(p.lastUpdated)}; the parcel is confirmed in the County Assessor’s records. Read the full notice of sale for the terms: value, liens and condition are for you to research. </>}
-        <strong>Verify before bidding.</strong> Sales are often paid off, postponed, cancelled or challenged at the last minute. Confirm with{' '}
-        {s?.conductedBy ?? 'the conducting agency'} and read the official notice. This report is a screening tool, not a title search, and does
+        <strong>{s?.saleType === 'REO' ? 'Verify before you make an offer.' : 'Verify before bidding.'}</strong> {s?.saleType === 'REO' ? 'Bank-owned homes can be sold to another buyer or taken off the market at any time.' : 'Sales are often paid off, postponed, cancelled or challenged at the last minute.'} Confirm with{' '}
+        {s?.conductedBy ?? 'the conducting agency'} and {s?.saleType === 'REO' ? 'read the listing and the lender’s terms' : 'read the official notice'}. This report is a screening tool, not a title search, and does
         not mean title is clear.
       </div>
 

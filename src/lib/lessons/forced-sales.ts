@@ -3,9 +3,9 @@ import type { Lesson } from './types';
 export const forcedSales: Lesson = {
   key: 'forced-sales',
   minutes: 10,
-  intro: 'A forced sale is one the owner didn’t choose. A county may sell it for unpaid taxes, a lender’s trustee after missed loan payments, a sheriff to pay a court judgment, or the IRS after seizing it. The rules change a lot from state to state. Choose your state below to see only its rules.',
+  intro: 'A forced sale is one the owner didn’t choose. A county may sell it for unpaid taxes, a lender’s trustee after missed loan payments, a sheriff to pay a court judgment, a homeowners association (HOA) for unpaid dues, or the IRS after seizing it. The rules change a lot from state to state. Choose your state below to see only its rules.',
   takeaways: [
-    'Whether your county sells the property itself or a tax lien.',
+    'What your county’s tax sale sells, and what you get for your money.',
     'How trustee (foreclosure) auctions work: timelines, notices and payment.',
     'Which sales leave the owner a right to buy the property back after the sale.',
     'What stays with the property, and why you buy as-is.',
@@ -19,7 +19,7 @@ export const forcedSales: Lesson = {
           table: {
             head: ['', 'How it differs'],
             rows: [
-              ['Auctions', 'Usually as-is, with no inspection or financing contingency. Expect a deposit, often by cashier’s check, and full payment in cash on a short deadline. Bidding sets the price, so decide your maximum bid before the sale. Each guide lists the rules for that kind of sale.'],
+              ['Auctions', 'Usually as-is, with no inspection or financing contingency. Expect a deposit, often by cashier’s check, and full payment in cash or certified funds on a short deadline. Bidding sets the price, so decide your maximum bid before the sale. Each guide lists the rules for that kind of sale.'],
               ['Bank-owned (REO)', 'The bank’s own contract and addenda usually replace the standard forms. Fannie Mae’s contract, for example, sells the home as-is and sets a short inspection period; check the contract for the deadline. It doesn’t require the seller to make repairs. If you don’t like the inspection results, you can usually cancel and get your earnest money back only within that inspection period and by the notice the addendum requires.* Once the period ends, the seller refusing repairs doesn’t let you cancel.'],
               ['Short sales', 'The owner sells for less than the loan balance, and the lender has to agree. Expect a long wait for that approval, because the lender, not only the owner, must accept the price.'],
             ],
@@ -34,7 +34,7 @@ export const forcedSales: Lesson = {
           table: {
             head: ['State', 'What’s sold', 'Key rules'],
             rows: [
-              ['Nevada', 'The property, by quitclaim deed', 'The county treasurer holds the property for 2 years after the tax certificate (1 year if abandoned). Then the treasurer auctions it for at least the taxes, costs, penalties and interest. Owners and lenders can pay off until the third business day before the sale.'],
+              ['Nevada', 'The property, by quitclaim deed', 'About a year after taxes go unpaid, the county issues a certificate (a county record, not something you can buy). The owner then has 2 years (1 if the county finds it abandoned) to pay; if they don’t, the treasurer takes a deed in trust (the county holds the property in trust for the state and county; this isn’t a home loan’s deed of trust) and auctions it for at least the taxes, costs, penalties and interest. The owner and others the law lists (such as a lender or a judgment creditor) can pay off until close of business on the third business day before the sale (NRS 361.585).'],
               ['California', 'The property (tax-defaulted land)', 'The tax collector can sell after five years of default (three for nonresidential commercial property). The minimum bid is at least what it would cost to redeem (pay off) the property, plus costs.'],
               ['Arizona', 'A tax lien, not the property', 'Liens are sold in February. Bidders bid down the interest rate, which can’t be more than 16% a year. On popular parcels, competition can push it far lower, even to 0%. The owner can pay it off (redeem) at any time, which ends your interest, so plan on earning interest rather than getting a property. After three years (and within ten), the lien holder can go to court to end the right to redeem and get a deed. Or, if you or the owner ask and the property is likely to sell for more than $2,500 above what’s owed, the court must order an auction instead, and you’re paid in cash (A.R.S. 42-18204).'],
               ['Utah', 'The property', 'The county auditor sells property still unpaid four years after the taxes went delinquent (usually five years of taxes by sale day) at a tax sale in May or June. A bid must cover the taxes, penalties, interest and costs.'],
@@ -42,20 +42,22 @@ export const forcedSales: Lesson = {
             ],
           },
         },
+        'In Nevada, counties don’t auction property-tax liens, but Clark and Washoe counties and some cities sell special improvement district (SID) lien certificates for unpaid local improvement assessments (NRS 271). You buy the right to be repaid the price plus 1% a month, not the property. The owner can redeem for 2 years if there’s a home or other significant improvement on the land, as the city or county decides (otherwise 120 days); after that, and formal notice to the owner, you can ask for a deed. The SID lien certificate guide has the steps.',
         'A tax sale doesn’t clear everything. Read the county’s rules before every sale.',
-        'In Nevada, Washoe County warns that some government liens and other encumbrances may remain, and that the former owner can challenge the sale for two years, when title insurance may be hard to get.',
+        'In Nevada, if someone holds an unpaid SID lien certificate on the parcel, the city or county can file a sworn statement (an affidavit) with the Treasurer until the close of business 3 business days before the sale. Ask the Treasurer after that cutoff, before you bid, whether one was filed. If one was and you win, you must pay what’s owed within 20 days after the sale, or the sale is void, and the Treasurer issues the deed only once it’s paid (NRS 361.595(6)).',
+        'In Nevada, anyone claiming the land can sue to recover it for 2 years after the Treasurer’s deed is delivered (NRS 361.600), so a title company may not insure until then.* Some government liens and other encumbrances may also remain (Washoe County’s tax sale FAQ).',
         'In California, San Diego County sells “as is” and takes no responsibility for other liens, encumbrances or easements.',
       ],
     },
     {
-      heading: 'Trustee (foreclosure) sales',
+      heading: 'Trustee sales (foreclosure auctions)',
       blocks: [
         'Most home loans in all five states are deeds of trust. When a borrower defaults, a trustee can sell the home at a public auction without going to court.',
         {
           table: {
             head: ['State', 'Timeline and notice', 'Paying'],
             rows: [
-              ['Nevada', 'At least 3 months after the notice of default is recorded. The notice of sale is posted 20 days and published once a week for 3 weeks.', 'Set by the trustee; see our guide.'],
+              ['Nevada', 'The notice of sale can come no sooner than 3 months after the notice of default is recorded. The notice of sale is posted 20 days and published once a week for 3 weeks. For 30 days after the trustee’s deed is recorded (90 days after the sale for anyone who wasn’t properly notified), a lawsuit can still void the sale (NRS 107.080(5), (6)), so ask your title company or attorney before you spend on repairs.', 'Set by the trustee; see our guide.'],
               ['California', 'At least 3 months after the notice of default. The notice of sale is posted at least 20 days before.', 'The trustee can require bidders to show they can pay the full bid in cash or cashier’s checks. The trustee can also require the full amount from the winner.'],
               ['Arizona', 'The sale can’t happen before the 91st day after the notice of sale is recorded. Notice is posted 20 days before and published four weeks in a row.', 'The winner pays by 5 p.m. the next business day.'],
               ['Utah', 'At least 3 months after the notice of default. The notice of sale is published three times and posted at least 20 days before.', 'As the trustee directs. A bid can’t be withdrawn, and the trustee’s deed comes with no right of redemption.'],
@@ -67,11 +69,12 @@ export const forcedSales: Lesson = {
       ],
     },
     {
-      heading: 'Court sales and the right to redeem',
+      heading: 'Sales that can be undone: the right to redeem',
       blocks: [
-        'Sometimes a foreclosure goes through court, or a sheriff sells property to pay a judgment. When that happens, the owner may be able to buy it back for a while after the sale. You own it, but the owner keeps that right until it runs out.',
+        'After some sales (an IRS seizure sale, a court foreclosure, a sheriff’s sale to pay a judgment, and an HOA sale where the state’s law allows redemption), the former owner, and after some of them a lender or creditor with a lien on the property, may be able to buy it back for a while after the sale. You may hold only a certificate of sale until that right runs out, and get the deed after.',
         { list: [
-          'Nevada: up to 1 year after a sheriff’s execution sale.',
+          'Nevada: after a sheriff’s execution sale, the former owner, or a creditor with a later lien, can buy it back within 1 year by paying your price plus 1% a month, and certain taxes and liens you paid (NRS 21.210).',
+          'Nevada HOA foreclosures: the former owner, or a lender whose loan ranked below the HOA’s lien, can buy it back within 60 days by paying your price plus 1% a month and certain costs (NRS 116.31166(3)). You get a certificate of sale first, and the first mortgage may survive*.',
           'California: only when the judgment allows a deficiency (the notice of sale says whether the sale is subject to redemption): 3 months after a judicial foreclosure sale if the sale paid the debt in full, or 1 year if it didn’t (CCP 729.010, 729.030).',
           'Arizona: 6 months after a judicial foreclosure sale, or 30 days if the judgment found the property both abandoned and not used mainly for farming or grazing. After that, junior lienholders can redeem in turn, 5 days each (A.R.S. 12-1282).',
           'Utah: 180 days after a sheriff’s sale.',
@@ -84,9 +87,9 @@ export const forcedSales: Lesson = {
       heading: 'Federal sales',
       blocks: [
         { list: [
-          'IRS sales: the IRS sells seized property by public or sealed-bid auction. For 180 days afterward, the owner or anyone with an interest can buy it back (redeem it) by paying what you paid plus 20% a year interest, so you can’t count on keeping it until then.',
+          'IRS sales: the IRS sells seized property by public or sealed-bid auction. For 180 days afterward, the owner, or anyone with a lien on it or another stake in it, can buy it back (redeem it) by paying what you paid plus interest at 20% a year, compounded daily (about $10,400 on $100,000 over 180 days), so you can’t count on keeping it until then.',
           'HUD homes: foreclosed FHA homes sold through HUD Home Store. Bids go through a HUD-registered broker.',
-          'Tenants: after a foreclosure, a new owner must give genuine tenants at least 90 days’ notice before eviction, and generally has to honor their lease. The exception is a buyer who will live there, who can end the lease with 90 days’ notice.',
+          'Tenants: under the federal Protecting Tenants at Foreclosure Act, after a foreclosure of a home a new owner must give bona fide (genuine) tenants at least 90 days’ notice before eviction, and generally has to honor their lease. The exception is a buyer who will live there, who can end the lease with 90 days’ notice.*',
         ] },
       ],
     },
@@ -94,18 +97,18 @@ export const forcedSales: Lesson = {
       heading: 'Before any forced sale',
       blocks: [
         { list: [
-          'Read the official notice and the seller’s rules: deposit, payment deadline, and what you get (a deed or, where your county sells liens, a lien certificate).',
+          'Read the official notice and the seller’s rules: deposit, payment deadline, and what you get (a deed, or a certificate while someone can still redeem).',
           'Get a title search. Which liens survive depends on the kind of sale.',
           'Expect to buy as-is, usually without seeing inside.',
           'Check whether the owner has filed bankruptcy, which can stop a sale.',
           'Know your walk-away price before bidding, and include the cost of any redemption period.',
-          'Evaluate how you will pay before you bid. Home equity, savings or other financing may be options depending on your situation; DeedOwl does not recommend for or against any method. Compare your current finances, repayment ability, risk tolerance and possible losses, including risks to your home or 401(k). Check alternative funding if your first plan fails, and seek independent financial, investment, tax and legal advice. Most forced sales are final and as-is.',
+          'Evaluate how you will pay before you bid. Home equity, savings or other financing may be options depending on your situation; DeedOwl does not recommend for or against any method. Compare your current finances, repayment ability, risk tolerance and possible losses, including risks to your home or 401(k). Check alternative funding if your first plan fails, and seek independent financial, investment, tax and legal advice. Most forced sales are as-is, with no refund if you change your mind.',
           'Plan for people living there. Owners and tenants have legal rights, and removing them takes a court process.',
         ] },
-        'Find deals lists each county’s tax sale page and records offices. Never contact homeowners facing foreclosure. Buy from the official seller.',
-        'Our step-by-step guides walk you through each kind of sale in your state, every step from the notice to getting possession.',
+        'Find deals lists each county’s tax sale page and records offices. Don’t contact owners or occupants; buy from the official seller.',
+        'Our step-by-step guides walk you through each kind of sale in your state, from the notice to the deed (or, for lien certificates, to being repaid).',
         { links: [
-          { label: 'Nevada guides (Clark County)', url: '#/playbooks?state=NV', what: 'Tax sales, lien certificates, foreclosure auctions, HOA foreclosures, sheriff sales, IRS sales, bank-owned homes, commercial property and short sales.' },
+          { label: 'Nevada sale guides (with Clark County details)', url: '#/playbooks?state=NV', what: 'Tax sales, lien certificates, trustee sales (foreclosure auctions), HOA foreclosures, sheriff sales, IRS sales, bank-owned homes, commercial property and short sales.' },
           { label: 'California guides', url: '#/playbooks?state=CA', what: 'Tax sales, trustee sales, sheriff sales, HOA foreclosures, IRS sales, bank-owned homes, short sales and commercial property.' },
           { label: 'Arizona guides', url: '#/playbooks?state=AZ', what: 'Tax lien sales, trustee sales, sheriff sales, HOA foreclosures, IRS sales, bank-owned homes, short sales and commercial property.' },
           { label: 'Utah guides', url: '#/playbooks?state=UT', what: 'Tax sales, trustee sales, sheriff sales, HOA foreclosures, IRS sales, bank-owned homes, short sales and commercial property.' },
@@ -115,12 +118,12 @@ export const forcedSales: Lesson = {
     },
   ],
   terms: [
-    { term: 'Tax lien', meaning: 'A claim for unpaid taxes. Where liens are sold, investors buy the lien and earn interest until it’s paid or foreclosed.' },
-    { term: 'Tax deed', meaning: 'A deed to the property itself, sold by the county for unpaid taxes.' },
+    { term: 'Tax lien', meaning: 'A claim for unpaid taxes. Some states sell these liens to investors, who earn interest until it’s paid; others sell the property itself (the table above shows which your state does).' },
+    { term: 'Tax deed', meaning: 'A deed to the property itself, sold by the county for unpaid taxes. In Nevada it’s the Treasurer’s deed, a quitclaim deed from the county treasurer.' },
     { term: 'Trustee sale', meaning: 'An out-of-court foreclosure auction held by the trustee under a deed of trust.' },
-    { term: 'Right of redemption', meaning: 'The owner’s right to buy the property back for a time after certain sales.' },
+    { term: 'Right of redemption', meaning: 'The right of the former owner, and after some sales a lender or creditor with a lien on the property, to buy it back for a time after the sale.' },
     { term: 'Quitclaim deed', meaning: 'A deed that passes whatever interest the seller has, with no promise that title is clear.' },
-    { term: 'Quiet title action', meaning: 'A court case that confirms you own the property free of old owners’ claims, so a title company will insure it.' },
+    { term: 'Quiet title action', meaning: 'A court case that confirms you own the property free of old owners’ claims, which a title company usually wants before it will insure the title.*' },
   ],
   tryIt: { label: 'Find your county’s sale offices', href: '#/find-deals' },
   practiceLink: { label: 'Practice auction decisions', href: '#/practice?sale=tax' },
@@ -128,7 +131,7 @@ export const forcedSales: Lesson = {
     { label: 'Fannie Mae HomePath: residential purchase and sale contract', url: 'https://homepath.fanniemae.com/images/documents/Residential_Real_Estate_Contract.pdf' },
     { label: 'HUD: prospective buyer FAQs (foreclosure sales)', url: 'https://www.hud.gov/sites/dfiles/Housing/images/BuyerFAQs.pdf' },
     { label: 'CFPB: what is a short sale?', url: 'https://www.consumerfinance.gov/ask-cfpb/what-is-a-short-sale-en-290/' },
-    { label: 'NRS 361: property tax and tax sales (361.570, 361.585, 361.595)', url: 'https://www.leg.state.nv.us/NRS/NRS-361.html' },
+    { label: 'NRS 361: property tax and tax sales (361.570, 361.585, 361.595, 361.600)', url: 'https://www.leg.state.nv.us/NRS/NRS-361.html' },
     { label: 'California Revenue and Taxation Code 3691: when tax-defaulted property can be sold', url: 'https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=RTC&sectionNum=3691' },
     { label: 'California Revenue and Taxation Code 3698.5: minimum bid', url: 'https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=RTC&sectionNum=3698.5' },
     { label: 'Arizona Revised Statutes 42-18112: tax lien sale in February', url: 'https://www.azleg.gov/ars/42/18112.htm' },
@@ -166,6 +169,6 @@ export const forcedSales: Lesson = {
     { label: 'HUD Home Store', url: 'https://www.hudhomestore.gov/' },
     { label: 'Federal Reserve: Protecting Tenants at Foreclosure Act restored', url: 'https://www.federalreserve.gov/supervisionreg/caletters/caltr1804.htm' },
   ],
-  practice: 'Find your county’s official sale page and write down the deposit, the payment deadline and what you get (a deed or, where your county sells liens, a lien certificate).',
+  practice: 'Find your county’s official sale page and write down the deposit, the payment deadline and what you get (a deed, or a certificate while someone can still redeem).',
   reviewed: '2026-10-05',
 };

@@ -187,7 +187,7 @@ export const DRILLS: Drill[] = [
     id: 'tax-deed-nv',
     title: 'A Nevada county tax sale: is a $14,000 house a bargain?',
     teaser: 'A Clark County tax sale lists a small house with a $14,000 minimum bid. Find out what a tax deed really gives you.',
-    where: 'A fictional house at a county tax sale in Nevada. Tax sales work differently in each state.',
+    where: 'A fictional house at a county tax sale in Nevada. Other states’ tax sales work differently.',
     facts: [
       { label: 'Sale', value: 'County treasurer’s tax sale, Nevada' },
       { label: 'Minimum bid', value: '$14,000 (back taxes, penalties and costs)' },
@@ -261,12 +261,12 @@ export const DRILLS: Drill[] = [
       {
         kind: 'pick',
         id: 'mortgage',
-        title: 'Mission 1: The lender paid the HOA’s priority share. Does the mortgage survive?',
-        question: 'County records show the lender paid the HOA’s priority share (the part of the HOA lien that comes first) 10 days before the sale. What happens to the $195,000 first mortgage?',
+        title: 'Mission 1: The lender paid the HOA’s super-priority amount. Does the mortgage survive?',
+        question: 'County records show the lender paid the HOA’s super-priority amount (the part of the HOA lien that comes first) 10 days before the sale. What happens to the $195,000 first mortgage?',
         multi: false,
         options: [
-          { label: 'It survives: I’d own the condo subject to the $195,000 loan', good: true, why: 'Right. When the lender pays the priority amount at least 5 days before the sale, the first deed of trust stays. The same is true if Fannie Mae or Freddie Mac owns the loan.' },
-          { label: 'It’s wiped out: HOA sales always wipe out the mortgage', good: false, why: 'Not when the lender paid, or validly offered, the priority amount at least 5 days before the sale.' },
+          { label: 'It survives: I’d own the condo subject to the $195,000 loan', good: true, why: 'Right. When the lender pays the super-priority amount at least 5 days before the sale, the first deed of trust stays. The same is generally true if Fannie Mae or Freddie Mac owns the loan while they are under federal conservatorship, unless the FHFA consented (12 U.S.C. 4617(j)(3))*.' },
+          { label: 'It’s wiped out: HOA sales always wipe out the mortgage', good: false, why: 'Not when the lender paid, or validly offered*, the super-priority amount at least 5 days before the sale.' },
         ],
         lesson: 'A $9,000 condo with a $195,000 loan attached costs $204,000 or more. That’s why most HOA sales with a paid-up lender are a pass.',
       },
@@ -280,7 +280,7 @@ export const DRILLS: Drill[] = [
           { label: 'The former owner, or a lender ranked below the HOA lien, can redeem by repaying my price plus 1% a month and certain costs', good: true, why: 'Right (NRS 116.31166). You get a certificate of sale first and a deed after 60 days. Upgrades you make aren’t repaid.' },
           { label: 'Nothing: I get the deed the same day and can start renovating', good: false, why: 'You get a certificate of sale first. Spending on upgrades during the 60 days is at risk.' },
         ],
-        lesson: 'Plan for a 60-day wait, and spend only on what the law repays if someone redeems.',
+        lesson: 'Plan for a 60-day wait. Spending beyond what the law repays is at risk if someone redeems.',
       },
     ],
     verdict: {
@@ -290,7 +290,7 @@ export const DRILLS: Drill[] = [
         { label: 'Investigate', feedback: 'Only worth it if your math, including the surviving loan, still leaves a margin. Here it doesn’t.' },
         { label: 'Pass', feedback: 'That’s what most experienced bidders would do here.' },
       ],
-      expert: 'Pass. The first mortgage survives because the lender paid the priority amount in time, so the true price is about $204,000 before dues, repairs and the 60-day wait, on a $240,000 condo.',
+      expert: 'Pass. The first mortgage survives because the lender paid the super-priority amount in time, so the true price is about $204,000 before dues, repairs and the 60-day wait, on a $240,000 condo.',
     },
   },
   {
@@ -309,13 +309,13 @@ export const DRILLS: Drill[] = [
         kind: 'pick',
         id: 'mortgage',
         title: 'Mission 1: Does the first mortgage survive?',
-        question: 'The lender didn’t pay the HOA’s priority amount. What happens to the $228,000 loan?',
+        question: 'The lender didn’t pay the HOA’s super-priority amount. What happens to the $228,000 loan?',
         multi: false,
         options: [
           { label: 'It most likely survives: while Fannie Mae and Freddie Mac are under federal conservatorship, an HOA sale can’t wipe out a loan they own unless the FHFA consented', good: true, why: 'Right. This federal rule is often called the Foreclosure Bar. Have an attorney confirm who owned the loan on the sale date.' },
-          { label: 'It’s wiped out, because the lender didn’t pay the HOA', good: false, why: 'Not when Fannie Mae or Freddie Mac owns the loan. The federal rule protects it.' },
+          { label: 'It’s wiped out, because the lender didn’t pay the HOA', good: false, why: 'Generally not when Fannie Mae or Freddie Mac owns the loan: while they are under federal conservatorship, the federal Foreclosure Bar protects it unless the FHFA consented (12 U.S.C. 4617(j)(3)).*' },
         ],
-        lesson: 'In Nevada, check two things before any HOA sale: whether the lender paid the priority amount, and whether Fannie Mae or Freddie Mac owns the loan.',
+        lesson: 'In Nevada, check two things before any HOA sale: whether the lender paid the super-priority amount, and whether Fannie Mae or Freddie Mac owns the loan.',
       },
       {
         kind: 'facts',
@@ -327,7 +327,7 @@ export const DRILLS: Drill[] = [
           { label: 'Past-due dues and costs after the sale (example)', value: '$3,000' },
           { label: 'Repairs (example)', value: '$20,000' },
           { label: 'Total', value: '$263,000 for a $310,000 townhouse, before holding and selling costs' },
-          { label: 'Wait before you get a deed', value: '60 days: the former owner can redeem (NRS 116.31166)' },
+          { label: 'Wait before you get a deed', value: '60 days: the former owner, or a lender ranked below the HOA lien, can redeem (NRS 116.31166(3))' },
         ],
         lesson: 'With the loan surviving, the margin is about $47,000 before holding and selling costs, the 60-day wait, and the risk the lender forecloses if the loan isn’t paid off.',
       },
@@ -339,7 +339,7 @@ export const DRILLS: Drill[] = [
         { label: 'Investigate', feedback: 'Good: have an attorney confirm who owned the loan and what it would cost to pay it off, then decide.' },
         { label: 'Pass', feedback: 'Reasonable. Many investors skip HOA sales where Fannie Mae or Freddie Mac owns the loan.' },
       ],
-      expert: 'Pass, or investigate with an attorney first. A loan Fannie Mae owns usually survives an HOA sale, so the $12,000 bid is really a $240,000-plus purchase with a thin margin.',
+      expert: 'Pass, or investigate with an attorney first. A loan Fannie Mae owns generally survives an HOA sale while it is under federal conservatorship, unless the FHFA consented,* so the $12,000 bid is really a $240,000-plus purchase with a thin margin.',
     },
   },
   {
@@ -448,7 +448,7 @@ export const DRILLS: Drill[] = [
           { label: 'First deed of trust that stays', value: '$245,000' },
           { label: 'Repairs and holding for 6 months (example)', value: '$30,000' },
           { label: 'Total', value: '$295,000 for a $360,000 home, before selling costs' },
-          { label: 'If the owner redeems', value: 'You get your $20,000 back plus 8%, but not your holding costs or repairs' },
+          { label: 'If the owner redeems', value: 'You get your $20,000 back plus 8%, and any taxes or assessments you paid, with interest, but not your repairs or other holding costs' },
         ],
         lesson: 'About $65,000 of room before selling costs, a 6-month wait and a loan you must pay off to sell. Thin for the risk.',
       },
@@ -539,12 +539,12 @@ export const DRILLS: Drill[] = [
       {
         kind: 'pick',
         id: 'renovate',
-        title: 'Mission 2: Start the $50,000 renovation now?',
-        question: 'Do you renovate during the redemption year?',
+        title: 'Mission 2: The $50,000 renovation and the redemption year',
+        question: 'You renovate during the redemption year, and the debtor redeems in month eleven. What happens to the $50,000?',
         multi: false,
         options: [
-          { label: 'No. Wait until the redemption period ends', good: true, why: 'Right. If someone redeems, you get your price plus 1% a month and the taxes and earlier-lien payments you made, but not what you spent on repairs.' },
-          { label: 'Yes. The sooner it’s fixed, the sooner I can sell', good: false, why: 'If the debtor redeems in month eleven, your repair spending is lost.' },
+          { label: 'It isn’t repaid', good: true, why: 'Right. A redemption repays your price plus 1% a month and the taxes and earlier-lien payments you made, not repairs (NRS 21.210). Whether to start before the year ends depends on your situation, finances and how much risk you can take.' },
+          { label: 'The redeemer pays it back with the rest', good: false, why: 'No. A redemption repays your price plus 1% a month and the taxes and earlier-lien payments you made, not what you spent on repairs, so renovating before the year ends puts that money at risk.' },
         ],
         lesson: 'Build a year or more of holding costs into your bid: taxes, insurance and the cost of your money while you wait.',
       },
@@ -556,7 +556,7 @@ export const DRILLS: Drill[] = [
         { label: 'Investigate', feedback: 'Good. Check senior liens, the occupants and your holding costs for a year, then set your walk-away price.' },
         { label: 'Pass', feedback: 'Reasonable if you can’t leave $150,000 idle for a year.' },
       ],
-      expert: 'Investigate. The spread looks large, but your cash sits for a year, you can’t safely renovate meanwhile, and a redemption ends the deal with 1% a month instead of a profit.',
+      expert: 'Investigate. The spread looks large, but your cash sits for a year, renovating meanwhile puts that money at risk, and a redemption ends the deal with 1% a month instead of a profit.',
     },
   },
   {
@@ -732,12 +732,12 @@ export const DRILLS: Drill[] = [
       {
         kind: 'pick',
         id: 'lesson',
-        title: 'Mission 2: What should you have done?',
-        question: 'Pick the better plan.',
+        title: 'Mission 2: What was at risk?',
+        question: 'You spent $18,000 on repairs before day 150. What did the redemption repay?',
         multi: false,
         options: [
-          { label: 'Spend only what protects the property during the 180 days, and start repairs after the deed', good: true, why: 'Right. Then a redemption earns you the 20% return instead of a loss.' },
-          { label: 'Start repairs right away so the house sells faster', good: false, why: 'Repairs made during the redemption period are at risk if the owner redeems.' },
+          { label: 'Not the repairs: only my price plus 20% a year', good: true, why: 'Right (26 U.S.C. 6337(b)). Whether to spend before the deed depends on your situation, finances and how much risk you can take.' },
+          { label: 'The repairs, with the rest', good: false, why: 'No. A redemption repays your price plus 20% a year, not what you spend on the property, so repairs before the 180 days end put that money at risk.' },
         ],
         lesson: 'Ask an attorney what your state allows you to do with the property during the 180 days.',
       },
@@ -745,11 +745,11 @@ export const DRILLS: Drill[] = [
     verdict: {
       question: 'Next time, would you buy at an IRS sale?',
       choices: [
-        { label: 'Buy', feedback: 'Fine, with a plan to hold off on repairs until the deed, and cash you won’t need for six months.' },
+        { label: 'Buy', feedback: 'Fine, with a plan for when to spend on repairs (before the deed, that money is at risk if someone redeems), and cash you won’t need for six months.' },
         { label: 'Investigate', feedback: 'Good: check what you can do during the 180 days in your state before you bid.' },
         { label: 'Pass', feedback: 'Reasonable if you can’t leave the money untouched for six months.' },
       ],
-      expert: 'IRS sales can pay well either way: a redemption returns your price plus 20% a year, and if no one redeems you get the deed. The mistake is spending on upgrades before the 180 days are up.',
+      expert: 'IRS sales can pay well either way: a redemption returns your price plus 20% a year, and if no one redeems you get the deed. Upgrades before the 180 days end put that money at risk; plan how much of it you can afford to lose.',
     },
   },
   {
@@ -783,7 +783,7 @@ export const DRILLS: Drill[] = [
         question: 'A camera inspection shows roots and a cracked sewer line. Replacement is estimated at $8,000 to $15,000. The sale is as-is. What can you do within the inspection period?',
         multi: true,
         options: [
-          { label: 'Ask for a price reduction or credit, with the inspection report', good: true, why: 'As-is sellers often won’t repair, but they may lower the price. It never hurts to ask with evidence.' },
+          { label: 'Ask for a price reduction or credit, with the inspection report', good: true, why: 'As-is sellers often won’t repair, but they may lower the price. Asking with evidence can help.' },
           { label: 'Cancel within the inspection period if the numbers no longer work', good: true, why: 'That’s what the inspection period is for. Check your contract for the exact deadline.' },
           { label: 'Close anyway and hope the line lasts', good: false, why: 'A failed sewer line can flood the house and stop you from renting it.' },
           { label: 'Wait until after closing to decide', good: false, why: 'After the inspection period, you lose the easy way out.' },
@@ -870,7 +870,7 @@ export const DRILLS: Drill[] = [
           { label: 'A certificate of purchase: a lien that earns interest at my bid rate until the owner pays', good: true, why: 'Right. You can ask a court for a treasurer’s deed only after 3 years, if the lien is still unpaid. Or, if you or the owner ask and the property is likely to sell for more than $2,500 above what’s owed, the court must order an auction instead, and you’re paid in cash (A.R.S. 42-18204).' },
           { label: 'The land', good: false, why: 'At the February sale, the county sells liens, not the property.' },
         ],
-        lesson: 'Most liens are redeemed: plan on interest, not on getting the land.',
+        lesson: 'Most liens are redeemed:* plan on interest, not on getting the land.',
       },
       {
         kind: 'facts',
@@ -881,8 +881,9 @@ export const DRILLS: Drill[] = [
           { label: 'Won at 6%', value: '$144 a year' },
           { label: 'Won at 2%', value: '$48 a year' },
           { label: 'Processing fee, not paid back', value: 'Up to $10 per lien' },
+          { label: 'Certificate fee, paid back with interest if the owner redeems', value: '$10 per certificate' },
         ],
-        lesson: 'Competition often pushes popular liens far below 16%. Your money is tied up until the owner pays, and the payoff date is unknown.',
+        lesson: 'Competition often pushes popular liens far below 16%.* Your money is tied up until the owner pays, and the payoff date is unknown.',
       },
       {
         kind: 'pick',
@@ -1945,7 +1946,7 @@ export const DRILLS: Drill[] = [
       choices: [
         { label: 'Buy', feedback: 'Only if you could absorb a $21,000 loss, which most first flips can’t.' },
         { label: 'Investigate', feedback: 'Good: check permit timelines and get firm bids before offering.' },
-        { label: 'Pass', feedback: 'Right at this price. A price that survives delays is the only safe one.' },
+        { label: 'Pass', feedback: 'Reasonable at this price. A price that still works when repairs, time and the sale price go against you leaves room for surprises; how much room you need depends on your finances and risk tolerance.' },
       ],
       expert: 'Pass at $210,000. Set your maximum price so the deal still breaks even when repairs run 15% over, it takes 4 months longer, and it sells for 5% less.',
     },
@@ -2043,7 +2044,7 @@ export const DRILLS: Drill[] = [
         question: 'Pick the sensible options.',
         multi: true,
         options: [
-          { label: 'Take a smaller loan and leave more cash in, so the rent covers the payment', good: true, why: 'Right. A rental that pays for itself beats one that needs your money every month.' },
+          { label: 'Take a smaller loan and leave more cash in, so the rent covers the payment', good: true, why: 'Right. A smaller loan the rent covers means the property doesn’t need your money each month; whether that’s worth leaving more cash in depends on your finances and risk tolerance.' },
           { label: 'Keep the house without refinancing until you find better terms, if your cash allows', good: true, why: 'Reasonable if you don’t need the cash right away.' },
           { label: 'Take the full loan and cover the shortfall from your paycheck indefinitely', good: false, why: 'That turns your rental into a monthly expense, and a vacancy makes it worse.' },
         ],
@@ -2057,7 +2058,7 @@ export const DRILLS: Drill[] = [
         { label: 'Investigate', feedback: 'Good: compare lenders and loan sizes, and pick the largest loan the rent comfortably covers.' },
         { label: 'Pass', feedback: 'Holding off on refinancing is a reasonable choice if your cash allows it.' },
       ],
-      expert: 'Size the loan to the rent, not to your purchase cost. Leaving some cash in a rental that pays for itself is better than pulling it all out and feeding the property every month.',
+      expert: 'Size the loan to the rent, not to your purchase cost. Leaving some cash in can keep the rental paying for itself; whether that beats pulling more out depends on your situation, finances and risk tolerance.',
     },
   },
   {

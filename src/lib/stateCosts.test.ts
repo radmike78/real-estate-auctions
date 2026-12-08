@@ -1,14 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { redemptionOutcome, ruleOf, START_INPUTS } from './bidCalc';
-import { offeredRedemptionRules, redemptionChoicesFor, redemptionPresetsFor, transferTaxFor } from './stateCosts';
+import { offeredRedemptionRules, ownerOccupiedTaxNote, redemptionChoicesFor, redemptionPresetsFor, transferTaxFor } from './stateCosts';
 
 describe('state deal costs', () => {
+  it('words the live-in tax note by each state’s own program, asterisked', () => {
+    for (const st of ['NV', 'AZ', 'TX'] as const) expect(ownerOccupiedTaxNote(st).endsWith('*')).toBe(true);
+    expect(ownerOccupiedTaxNote('CA')).toMatch(/\$7,000 reduction/); // confirmed by the Board of Equalization
+    expect(ownerOccupiedTaxNote('UT')).toMatch(/59-2-103\.5/); // confirmed in Utah Code, so no asterisk
+    expect(ownerOccupiedTaxNote('NV')).toMatch(/3%/);
+    expect(ownerOccupiedTaxNote('NV')).not.toMatch(/homestead/i);
+    expect(ownerOccupiedTaxNote('TX')).toMatch(/homestead exemption/);
+  });
+
   it('uses each state’s transfer tax per $500', () => {
     expect(transferTaxFor('NV', 'Clark').per500).toBe(2.55);
     expect(transferTaxFor('NV', 'Washoe').per500).toBe(2.05);
     expect(transferTaxFor('NV', 'Churchill').per500).toBe(2.05);
     expect(transferTaxFor('NV', 'Elko').per500).toBe(1.95);
     expect(transferTaxFor('CA', 'Los Angeles').per500).toBe(0.55);
+    // Inside the City of Riverside: $1.10 per $500 (Riverside County Recorder). The starting figure stays the county's
+    // (a saved deal's numbers don't follow your area); the hint says to enter $1.10 inside the city.
+    expect(transferTaxFor('CA', 'Riverside', 'Riverside').per500).toBe(0.55);
+    expect(transferTaxFor('CA', 'Riverside', 'Riverside').hint).toMatch(/\$1\.10 per \$500/);
+    expect(transferTaxFor('CA', 'Riverside', 'Corona').per500).toBe(0.55);
+    expect(transferTaxFor('CA', 'Riverside').per500).toBe(0.55);
     expect(transferTaxFor('AZ', 'Maricopa').per500).toBe(0);
     expect(transferTaxFor('UT', 'Salt Lake').per500).toBe(0);
   });

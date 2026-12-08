@@ -27,6 +27,8 @@ function withoutState(text: string, st: StateCode): string {
   return text
     .replace(new RegExp(`^${name} (\\S)`), (_m, c: string) => c.toUpperCase())
     .replace(new RegExp(`\\b(A|a) ${name} ([aeiou])`, 'g'), '$1n $2')
+    // "An Arizona homeowners association" → "A homeowners association".
+    .replace(new RegExp(`\\b(A|a)n ${name} (?=[^aeiouAEIOU])`, 'g'), '$1 ')
     .replace(new RegExp(`\\b(a|A|an|An|the|The|Most|most|each|Each) ${name} (?=[a-z])`, 'g'), '$1 ');
 }
 
@@ -37,7 +39,7 @@ function SaleGuides() {
   return (
     <section className="learn-path" aria-labelledby="path-guides">
       <h2 id="path-guides">{st ? `Sale guides for ${st.name}` : 'Sale guides for your state'}</h2>
-      <p className="muted">How each kind of forced sale works, step by step: who sells, what you pay and when, and what can go wrong.</p>
+      <p className="muted">How each kind of sale works, from forced sales to bank-owned homes, step by step: who sells, what you pay and when, and what can go wrong.</p>
       <ul className="lesson-list sale-guide-list">
         {st
           ? guidesFor(st.code).map((g) => (
@@ -106,7 +108,7 @@ export default function LearnPage() {
       {paths.map((path) => (
         <section key={path.title} className="learn-path" aria-labelledby={`path-${path.keys[0]}`}>
           <h2 id={`path-${path.keys[0]}`}>{path.title}</h2>
-          <p className="muted">{path.what}</p>
+          <p className="muted">{mine ? path.what.replace(/in your state/g, `in ${stateByCode(mine)?.name ?? 'your state'}`) : path.what}</p>
           <ol className="lesson-list" start={LEARN_MODULES.findIndex((m) => m.key === path.keys[0]) + 1}>
             {path.keys.map((k) => {
               const m = LEARN_MODULES.find((x) => x.key === k)!;
@@ -133,7 +135,7 @@ export default function LearnPage() {
                   ) : (
                     <div className="lesson-card">
                       <span className="lesson-n" aria-hidden>{i + 1}</span>
-                      <span className="lesson-body"><strong>{m.title}</strong><span>{m.summary}</span></span>
+                      <span className="lesson-body"><strong>{m.title}</strong><span>{mine ? m.summary.replace(/in your state/g, `in ${stateByCode(mine)?.name ?? 'your state'}`) : m.summary}</span></span>
                       <span className="badge tone-info">Coming soon</span>
                     </div>
                   )}
@@ -144,8 +146,9 @@ export default function LearnPage() {
         </section>
       ))}
       </details>
-      <details className="plan-section"><summary>Sale guides for your selected state</summary><StatePicker label="Show rules for" /><SaleGuides /></details>
+      {/* Above the sale guides, so an ad never sits under the tax-sale, trustee and sheriff guides. */}
       <AdSpot spot="learn" />
+      <details className="plan-section"><summary>{mine === 'NV' ? 'Nevada sale guides: trustee, tax, HOA, SID lien, sheriff and IRS sales, plus bank-owned homes, short sales and commercial property' : mine ? `${stateByCode(mine)?.name ?? 'Your state’s'} sale guides` : 'Sale guides for your selected state'}</summary><StatePicker label="Show rules for" /><SaleGuides /></details>
       <PathNext step="learn" />
     </main>
   );

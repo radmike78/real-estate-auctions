@@ -25,8 +25,9 @@ export function saleKindOf(guideKey: string): SaleKindKey {
 }
 
 const NOTICE: SaleDoc = { name: 'The official notice of sale', check: 'Save a copy with the date you saved it. Check the sale date, place or website, opening bid, deposit, form of payment and deadline. Check again the day before: sales are often postponed or cancelled.' };
+const NOTICE_SID: SaleDoc = { name: 'The official notice of sale', check: 'Save a copy with the date you saved it. Check the sale date and place, the parcel list, the certificate price, the forms of payment and the 10:00 a.m. payment deadline. Check again the day before: sales are often postponed or cancelled.' };
 const TITLE_SEARCH: SaleDoc = { name: 'A title search or report', check: 'Lists the recorded owner, loans and liens. Ask the title company which liens would survive this kind of sale, and whether it would insure the title after you buy.' };
-const FUNDS: SaleDoc = { name: 'Certified funds (in the form the notice requires)', check: 'Often a cashier’s check or a wire, in the exact amounts the notice requires. Ask your bank how long they take. Never send money from instructions in an email without calling to confirm.' };
+const FUNDS: SaleDoc = { name: 'Certified funds (in the form the notice requires)', check: 'Usually certified funds (such as a cashier’s check) in the exact amounts the notice requires; some sellers take a wire, so confirm in the notice. Ask your bank how long they take. Before you send money on instructions in an email, call the seller at a number you already trust to confirm them: email wire fraud is common.' };
 const RECEIPT: SaleDoc = { name: 'Your payment receipt', check: 'Keep it with the sale notice. It proves what you paid and when.' };
 const PREAPPROVAL: SaleDoc = { name: 'Pre-approval letter or proof of funds', check: 'A lender’s pre-approval for the price you’re offering, or a recent bank statement for a cash offer. Sellers usually want one with every offer.' };
 const BUYER_AGREEMENT: SaleDoc = { name: 'Buyer agreement with your agent', check: 'Read what your agent will do, how and by whom they’re paid, how long it lasts and how to end it, before you sign.' };
@@ -51,11 +52,11 @@ export const SALE_DOCS: Record<SaleKindKey, SaleDoc[]> = {
     { name: 'Bidder registration (often online)', check: 'Register by the county’s deadline. The county may ask for a W-9 so it can report the interest you earn.' },
     { name: 'Your parcel research notes', check: 'For each parcel: map, access, zoning and use. Bid only on parcels you’d be willing to own.' },
     FUNDS,
-    { name: 'Certificate of purchase (or the county’s record of it)', check: 'Parcel number, amount paid and your interest rate. Keep it with your receipt.' },
+    { name: 'Your lien certificate (as the sale names it), or the official record of it', check: 'Parcel number, amount paid and your interest rate. Keep it with your receipt.' },
     { name: 'Your payoff record', check: 'For each certificate: what you paid, the rate, and every payment the county sends you. Match each payoff to your record.' },
   ],
   sid: [
-    NOTICE,
+    NOTICE_SID,
     { name: 'Buyer registration form', check: 'Fill it in exactly as the notice says, with the ID it asks for.' },
     { name: 'Your parcel research notes', check: 'Map, access, zoning and other liens. Ask for certificates only on parcels you’d be willing to own.' },
     FUNDS,
@@ -73,7 +74,7 @@ export const SALE_DOCS: Record<SaleKindKey, SaleDoc[]> = {
     TITLE_SEARCH,
     { name: 'Any recorded payment of the super-priority amount', check: 'In Nevada, search the Recorder for it before the sale: it changes whether the first mortgage survives.' },
     FUNDS,
-    { name: 'Certificate of sale, then the deed', check: 'In Nevada, you get a certificate of sale first. The owner or a junior lender can redeem for 60 days. If no one does, you get a deed without warranty. Don’t renovate before then.' },
+    { name: 'Certificate of sale, then the deed', check: 'In Nevada, you get a certificate of sale first. The owner or a junior lender can redeem for 60 days. If no one does, you get a deed without warranty. Renovating before then puts that money at risk if someone redeems.' },
   ],
   sheriff: [
     NOTICE,
@@ -90,7 +91,7 @@ export const SALE_DOCS: Record<SaleKindKey, SaleDoc[]> = {
     { name: 'Certificate of sale', check: 'You get it when you pay in full. Ask a title company or attorney about recording it.' },
     { name: 'The deed, after 180 days', check: 'If no one redeems, turn in the certificate of sale for the deed, then record the deed.' },
   ],
-  reo: [PREAPPROVAL, BUYER_AGREEMENT, CONTRACT, { name: 'The bank’s addendum', check: '“As-is” terms, who pays which costs, deposit and closing deadlines, and any per-day fee for closing late. It usually overrides the standard contract.' }, INSPECTION, COMMITMENT, CLOSING, DEED],
+  reo: [PREAPPROVAL, BUYER_AGREEMENT, CONTRACT, { name: 'The bank’s addendum', check: '“As-is” terms, who pays which costs, deposit and closing deadlines, any per-day fee for closing late, and any waiver of your disclosure remedies, such as cancelling or suing over a known defect (in Nevada, one must be signed and notarized to count, NRS 113.150(6)); ask your agent or attorney before you sign a waiver. It usually overrides the standard contract.' }, INSPECTION, COMMITMENT, CLOSING, DEED],
   short: [PREAPPROVAL, BUYER_AGREEMENT, CONTRACT, { name: 'Short-sale addendum', check: 'Says the sale depends on the lender’s approval. Check how long you’ll wait and whether you can cancel while you wait.' }, { name: 'The lender’s approval letter', check: 'The price it accepts, the closing deadline, and which costs it will and won’t pay. Close by its deadline.' }, INSPECTION, COMMITMENT, CLOSING, DEED],
   commercial: [
     PREAPPROVAL,
@@ -113,7 +114,7 @@ export const SALE_SCRIPTS: Record<SaleKindKey, SaleScript[]> = {
     { to: 'Title company', script: '“I’m considering bidding on parcel [number] at the county tax sale on [date]. Which liens would likely survive, and would you insure the title afterward, or would you need a quiet title case first?”' },
   ],
   taxlien: [{ to: 'County treasurer', script: '“I’d like to bid at your tax lien sale. Where are the bidder rules and the list? How do I register, what fees apply, and when and how is payment due?”' }],
-  sid: [{ to: 'The sale’s office or agent named on the notice', script: '“I’m planning to take part in your [date] SID certificate sale. Where are the list and the rules, what ID do I bring to register, and what forms of payment do you take the next morning?”' }],
+  sid: [{ to: 'The sale’s office or agent named on the notice', script: '“I’m planning to take part in your [date] SID certificate sale. Where are the list and the rules, what ID do I bring to register, and what forms of payment do you take, and when is payment due?”' }],
   trustee: [
     { to: 'The trustee (from the notice of sale)', script: '“I’m interested in the trustee’s sale for [notice number or parcel] on [date]. Is it still scheduled? What’s the opening bid, where is it held, what form of funds do you need, and when does the property become the buyer’s risk?”' },
     { to: 'Title company', script: '“Which loan is being foreclosed on parcel [number], and which liens would survive this sale? Would you insure the title afterward?”' },
@@ -196,26 +197,39 @@ const TX_DOCS: Partial<Record<SaleKindKey, SaleDoc[]>> = {
 // The HOA deed and buy-back period differ by state, so the Nevada certificate entry is swapped for the state's own
 // (Civ. Code 5715 and CCP 729.035; A.R.S. 12-1282, 12-1286; Utah Code 57-1-28, URCP 69C).
 const HOA_DEED: Partial<Record<string, SaleDoc>> = {
-  CA: { name: 'The trustee’s deed, and the 90-day redemption deadline', check: 'After a nonjudicial HOA sale, the home can be bought back for 90 days (Civil Code 5715, CCP 729.035). Ask the trustee when it will deliver your deed and put the 90th day on your calendar. Don’t renovate before then; spend only to protect the property.' },
-  AZ: { name: 'Certificate of sale, then the sheriff’s deed', check: 'An Arizona HOA forecloses in court. You get a certificate of sale at the sheriff’s sale, and the owner can redeem for 6 months. It’s 30 days only if the judgment found the home both abandoned and not used mainly for farming or grazing (A.R.S. 12-1282). If the owner doesn’t redeem, creditors with liens behind the one foreclosed can redeem one after another, in order of priority, each within 5 days after the one before, so every such creditor adds up to 5 more days to the wait (12-1282(C)). The sheriff’s deed comes only after every redemption period ends (12-1286). The judgment tells you which owner period applies, and your title report shows which creditors could redeem. Don’t renovate before then.' },
+  CA: { name: 'The trustee’s deed, and the 90-day redemption deadline', check: 'After a nonjudicial HOA sale, the home can be bought back for 90 days (Civil Code 5715, CCP 729.035). Ask the trustee when it will deliver your deed and put the 90th day on your calendar. Renovating before then puts that money at risk if someone redeems.' },
+  AZ: { name: 'Certificate of sale, then the sheriff’s deed', check: 'An Arizona HOA forecloses in court. You get a certificate of sale at the sheriff’s sale, and the owner can redeem for 6 months. It’s 30 days only if the judgment found the home both abandoned and not used mainly for farming or grazing (A.R.S. 12-1282). If the owner doesn’t redeem, creditors with liens behind the one foreclosed can redeem one after another, in order of priority, each within 5 days after the one before, so every such creditor adds up to 5 more days to the wait (12-1282(C)). The sheriff’s deed comes only after every redemption period ends (12-1286). The judgment tells you which owner period applies, and your title report shows which creditors could redeem. Renovating before then puts that money at risk if someone redeems.' },
   UT: { name: 'The deed, or the certificate of sale', check: 'Trustee sale: the trustee sends the trustee’s deed for recording within 5 business days after you pay, and the former owner has no right to buy it back (Utah Code 57-1-28). Court foreclosure: you get a certificate of sale, and the owner or a junior creditor can redeem for 180 days (URCP 69C). Either way, if the sale wiped out a junior federal tax lien, the United States can still redeem: within 120 days or the state redemption period, whichever is longer, so 120 days after a trustee sale and 180 days after a court sale (26 U.S.C. 7425(d); 28 U.S.C. 2410(c)). If the sale didn’t wipe the lien out (the IRS didn’t get the required notice, or the United States wasn’t named in the court case), the lien simply stays on the home. Ask your title company before you renovate.' },
 };
 
-// Clark County Treasurer payment forms. Tax deed sale: the May 2025 auction notice lists cash, cashier's check or money
-// order for the final payment, while the Treasurer's FAQ also lists wire. SID lien sale: the FAQ lists only cash,
+// Clark County Treasurer payment forms. Tax deed sale: the May 2026 auction list and the FAQ list cash, cashier's
+// check, wire or money order. SID lien sale: the FAQ lists only cash,
 // cashier's check or money order.
-const NV_FUNDS_DEED: SaleDoc = { name: 'Cash, cashier’s check or money order', check: 'Plan on cash, a cashier’s check or a money order. The May 2025 notice didn’t list wire for the final payment, though the Treasurer’s FAQ mentions it, so confirm in the current notice, and have the exact amount ready by the payment deadline.' };
+const NV_FUNDS_DEED: SaleDoc = { name: 'Certified funds (cash, cashier’s check, wire or money order)', check: 'The forms the Treasurer’s May 2026 auction notice lists. If you plan to wire, confirm the instructions with the Treasurer’s office by phone first, and have the exact amount ready by the payment deadline.' };
 // Clark County's form takes only an individual's name (Trustee Auction Registration Form), so its guide says so here.
 const NV_REGISTRATION: SaleDoc = { name: 'Bidder registration form', check: 'Clark County requires an individual’s name, not a company, LLC or trust, and the deed goes to exactly that name. To hold it in an entity, record your own deed afterward (ask an attorney first).' };
 const NV_FUNDS_SID: SaleDoc = { name: 'Cash, cashier’s check or money order', check: 'The forms the Clark County Treasurer lists for this sale; wire isn’t listed. Confirm them in the current notice, and have the exact amount ready by the payment deadline.' };
 
-export function saleDocsFor(guideKey: string, state: string): SaleDoc[] {
+// Washoe County Treasurer's FAQ: "We only accept cash, cashier's check, certified check and/or money orders."
+const WASHOE_FUNDS_DEED: SaleDoc = { name: 'Cash, cashier’s check, certified check or money order', check: 'The forms the Washoe County Treasurer’s FAQ lists (no wire). Confirm them in the current sale notice, and have the exact amount ready by the payment deadline.' };
+
+/** The documents for a guide. Nevada's tax and SID guides follow Clark County; another chosen county gets the general
+ *  lines (Washoe its own payment forms) instead of Clark's. */
+export function saleDocsFor(guideKey: string, state: string, county?: string | null): SaleDoc[] {
   const kind = saleKindOf(guideKey);
   if (state === 'TX' && TX_DOCS[kind]) return TX_DOCS[kind];
-  const nvFunds = state !== 'NV' ? undefined : kind === 'deed' ? NV_FUNDS_DEED : kind === 'sid' ? NV_FUNDS_SID : undefined;
-  const docs = SALE_DOCS[kind].filter((d) => state === 'NV' || !/super-priority/.test(d.name)).map((d) => (nvFunds && d === FUNDS ? nvFunds : state === 'NV' && kind === 'deed' && d.name === 'Bidder registration form' ? NV_REGISTRATION : d));
+  const clark = !county || county === 'Clark';
+  const nvFunds = state !== 'NV' ? undefined : kind === 'deed' ? (clark ? NV_FUNDS_DEED : county === 'Washoe' ? WASHOE_FUNDS_DEED : undefined) : kind === 'sid' && clark ? NV_FUNDS_SID : undefined;
+  const docs = SALE_DOCS[kind].filter((d) => state === 'NV' || !/super-priority/.test(d.name)).map((d) => (nvFunds && d === FUNDS ? nvFunds : state === 'NV' && clark && kind === 'deed' && d.name === 'Bidder registration form' ? NV_REGISTRATION : d));
   const deed = kind === 'hoa' ? HOA_DEED[state] : undefined;
-  return deed ? docs.map((d) => (/^Certificate of sale, then the deed/.test(d.name) ? deed : d)) : docs;
+  // (Nevada offers on a home: the seller's disclosure and an HOA resale package each carry a cancel window.)
+  const nvOffer = state === 'NV' && (kind === 'reo' || kind === 'short') ? [{ name: 'Seller’s disclosure form, and any HOA resale package', check: kind === 'reo' ? 'Ask for the disclosure form in your offer: a bank’s resale generally isn’t exempt, though some banks say it is.* If a required form doesn’t arrive at least 10 days before closing, you can cancel before closing (NRS 113.150(1)). If it discloses a defect whose repair your contract doesn’t already limit, you have 4 working days to cancel by a written, notarized notice served on escrow, or on the seller or the seller’s agent if there’s no escrow (NRS 113.150(2), (3)). For a condo or HOA home, you can cancel in writing until midnight of the fifth day after you get the resale package (NRS 116.4109), unless the sale is exempt, such as one by a government agency like HUD or VA (NRS 116.4101(2)).' : 'For most home sales, including a short sale, the homeowner must give you the disclosure form at least 10 days before closing; if it doesn’t arrive, you can cancel before closing (NRS 113.130, 113.150(1)). If it discloses a defect whose repair your contract doesn’t already limit, you have 4 working days to cancel by a written, notarized notice served on escrow, or on the seller or the seller’s agent if there’s no escrow (NRS 113.150(2), (3)). For a condo or HOA home, you can cancel in writing until midnight of the fifth day after you get the resale package (NRS 116.4109).' }] : [];
+  const nvCertE = (dd: SaleDoc) => (dd.name === 'The tax deed' ? { name: 'The Treasurer’s deed (tax deed)', check: 'In Nevada, a quitclaim deed from the Treasurer with no promises about the title. Confirm it’s recorded in your name. A title company may want a quiet title case before it will insure the property: ask an attorney what that costs.' } : dd);
+  const nvCert = state === 'NV' ? (dd: SaleDoc): SaleDoc => (kind === 'sheriff' && dd.name === 'Certificate of sale or sheriff’s deed' ? { name: dd.name, check: 'A Nevada sheriff’s sale has a 1-year redemption period: you get a certificate of sale first (NRS 21.190) and the sheriff’s deed after it ends, if no one redeems (NRS 21.210, 21.220). Keep the certificate safe and calendar the date.' } : kind === 'deed' && dd.name === 'The tax deed' ? { name: 'The Treasurer’s deed (tax deed)', check: 'In Nevada, a quitclaim deed from the Treasurer with no promises about the title. Confirm it’s recorded in your name. A title company may want a quiet title case (a court case that confirms you own it free of old claims) before it will insure the property: ask an attorney what that costs.' } : dd) : (dd: SaleDoc) => dd;
+  // (Eureka County: a sealed-bid sale, with the bid and full payment due the day before; Eureka County Treasurer.)
+  if (state === 'NV' && kind === 'deed' && county === 'Eureka') return docs.map((dd) => (dd === NOTICE ? { name: dd.name, check: 'Save a copy with the date you saved it. Check the sale date, the parcel list, the minimum bids and the sealed-bid deadline (usually 4 p.m. the day before the sale; the office is open Monday to Thursday except holidays, so if it’s closed that day the deadline may be earlier*). Check it again before you send your bid.' } : dd)).filter((dd) => dd.name !== 'Photo ID and the registration deposit').map((dd) => dd.name === 'Bidder registration form' ? { name: 'The county’s sealed bid form', check: 'One bid per envelope, marked with the parcel number, on the county’s form. It must reach the Treasurer’s office by the deadline in the notice (usually 4 p.m. the day before the sale; the office is open Monday to Thursday except holidays, so if it’s closed that day the deadline may be earlier*), by USPS, FedEx, UPS or by hand; emails and faxes aren’t accepted. If one envelope holds more than one bid, the county rejects all of them. Use the exact name you want on the deed.' } : dd === FUNDS ? { name: 'Full payment, enclosed with your bid', check: 'A money order, a cashier’s check or a card (with a 2.5% card fee), for the whole bid, in the envelope with it. A card is charged only when your bid wins: keep the amount available until then, because a declined card gives the parcel to the next-highest bidder.' } : dd).map(nvCertE);
+  const withNv = (nvOffer.length ? [...docs.slice(0, 3), ...nvOffer, ...docs.slice(3)] : docs).map(nvCert);
+  return deed ? withNv.map((d) => (/^Certificate of sale, then the deed/.test(d.name) ? deed : d)) : withNv;
 }
 
 const TX_SCRIPTS: Partial<Record<SaleKindKey, SaleScript[]>> = {

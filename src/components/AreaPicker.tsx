@@ -2,7 +2,7 @@
 // which county. Saves to the visitor's area (myArea.ts), which the rest of the site follows.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { areaLabel, areaLong, useMyArea, type Area } from '../lib/myArea';
+import { areaLabel, areaLong, storedArea, useMyArea, type Area } from '../lib/myArea';
 import { loadPlaces, matchPlaces, type Place } from '../lib/places';
 import { STATES, countyName, type StateCode } from '../lib/regions';
 import { useModal } from '../lib/useModal';
@@ -13,7 +13,9 @@ export function AreaPicker({ onDone, doneLabel = 'Done', extra, optional = false
   const [typed, setTyped] = useState(area?.city ?? '');
   const [places, setPlaces] = useState<Place[] | null>(null);
   const [picked, setPicked] = useState<Place | null>(null);
-  const [county, setCounty] = useState<string | null>(area?.county ?? null);
+  // The county of a city picked from the list, and, apart from it, a county chosen on its own (no city).
+  const [county, setCounty] = useState<string | null>(area?.city ? area.county : null);
+  const [countyOnly, setCountyOnly] = useState<string | null>(area && !area.city ? area.county : null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const listId = useId();
@@ -21,13 +23,24 @@ export function AreaPicker({ onDone, doneLabel = 'Done', extra, optional = false
 
   useEffect(() => {
     if (!state) return;
+    // The area saved for this state: the current one, or the one kept from before the site's state was changed
+    // elsewhere (Analyze's State field changes the state but leaves the saved area).
+    const kept = storedArea();
+    const saved = area?.state === state ? area : kept?.state === state ? kept : null;
+    // Back on the saved state: its county-only choice comes back at once (the city, if any, once the list loads).
+    if (saved && !saved.city) setCountyOnly(saved.county);
     let alive = true;
     setPlaces(null);
     loadPlaces(state).then((p) => {
       if (!alive) return;
       setPlaces(p);
-      // The saved city, if it's still on the list.
-      if (area?.state === state && area.city) setPicked(p.find((x) => x.name === area.city && (!area.county || x.counties.includes(area.county))) ?? null);
+      // The saved city, if it's still on the list: the box, the pick and its county together (also on coming back to
+      // this state after looking at another).
+      if (saved?.city) {
+        const pk = p.find((x) => x.name === saved.city && (!saved.county || x.counties.includes(saved.county))) ?? null;
+        setPicked(pk);
+        if (pk) { setTyped(pk.name); setCounty(saved.county); }
+      }
     });
     return () => {
       alive = false;
@@ -43,14 +56,21 @@ export function AreaPicker({ onDone, doneLabel = 'Done', extra, optional = false
     setCounty(p.counties.length === 1 ? p.counties[0] : null);
     setOpen(false);
   };
+  const st = STATES.find((x) => x.code === state);
+  // A city typed but not picked from the list is unfinished: pick it, or clear the box (never save an older county).
+  const unfinished = !!places && !picked && typed.trim().length > 0;
   const needsCounty = !!picked && picked.counties.length > 1 && !(county && picked.counties.includes(county));
   const save = () => {
     if (!state) {
       if (optional) onDone?.();
       return;
     }
+    if (unfinished) { input.current?.focus(); return; }
     if (needsCounty) return;
-    const a: Area = picked && county ? { state, city: picked.name, county } : { state, city: null, county: null };
+    // Cities still loading, same state: nothing was changed here, so keep the saved area as it is.
+    if (!places && area?.state === state && countyOnly === (area.city ? null : area.county)) { onDone?.(); return; }
+    // A city (and its county), or just a county, or just the state.
+    const a: Area = picked && county ? { state, city: picked.name, county } : !picked && countyOnly && st?.counties.includes(countyOnly) ? { state, city: null, county: countyOnly } : { state, city: null, county: null };
     setArea(a);
     onDone?.();
   };
@@ -61,7 +81,7 @@ export function AreaPicker({ onDone, doneLabel = 'Done', extra, optional = false
         <legend>Your state</legend>
         {STATES.map((s) => (
           <button key={s.code} type="button" aria-pressed={state === s.code} className={state === s.code ? 'on' : ''}
-            onClick={() => { if (state !== s.code) { setState(s.code as StateCode); setPicked(null); setTyped(''); setCounty(null); } }}>
+            onClick={() => { if (state !== s.code) { setState(s.code as StateCode); setPicked(null); setTyped(''); setCounty(null); setCountyOnly(null); } }}>
             {s.name}
           </button>
         ))}
@@ -77,11 +97,12 @@ export function AreaPicker({ onDone, doneLabel = 'Done', extra, optional = false
               aria-controls={listId}
               aria-autocomplete="list"
               aria-activedescendant={matches.length ? `${listId}-${active}` : undefined}
+              aria-describedby={unfinished ? `${listId}-unfinished` : undefined}
               autoComplete="off"
-              placeholder={places ? 'Start typing, e.g. Henderson' : 'Loading cities…'}
+              placeholder={places ? `Start typing, e.g. ${({ NV: 'Henderson', CA: 'Sacramento', AZ: 'Mesa', UT: 'Provo', TX: 'Austin' } as Record<string, string>)[state ?? 'NV'] ?? 'Henderson'}` : 'Loading cities…'}
               disabled={!places}
               value={typed}
-              onChange={(e) => { setTyped(e.target.value); setPicked(null); setOpen(true); setActive(0); }}
+              onChange={(e) => { setTyped(e.target.value); if (picked) setCounty(null); /* that city's county goes with it */ setPicked(null); setOpen(true); setActive(0); }}
               onFocus={() => setOpen(true)}
               onKeyDown={(e) => {
                 if (!matches.length) return;
@@ -103,7 +124,16 @@ export function AreaPicker({ onDone, doneLabel = 'Done', extra, optional = false
             </ul>
           )}
           {places && open && !picked && typed.trim().length > 1 && !matches.length && (
-            <p className="small muted">No city by that name in {STATES.find((s) => s.code === state)?.name}. Check the spelling, or skip it for now.</p>
+            <p className="small muted">No city by that name in {STATES.find((s) => s.code === state)?.name}. Check the spelling, or clear the box to skip it.</p>
+          )}
+          {!picked && st && !typed.trim() && (
+            <label className="field">
+              <span>Or just your county <span className="muted">(optional)</span></span>
+              <select value={countyOnly && st.counties.includes(countyOnly) ? countyOnly : ''} onChange={(e) => setCountyOnly(e.target.value || null)}>
+                <option value="">Not chosen</option>
+                {st.counties.map((c) => <option key={c} value={c}>{countyName(c)}</option>)}
+              </select>
+            </label>
           )}
           {picked && picked.counties.length > 1 && (
             <fieldset className="area-county">
@@ -119,6 +149,7 @@ export function AreaPicker({ onDone, doneLabel = 'Done', extra, optional = false
       <div className="row">
         <button type="button" className="btn" disabled={(!state && !optional) || needsCounty} onClick={save}>{doneLabel}</button>
         {needsCounty && <span className="small muted">Choose the county first.</span>}
+        {unfinished && !needsCounty && <span className="small muted" role="status" id={`${listId}-unfinished`}>Choose a city from the list, or clear the city box.</span>}
         {extra ?? (area && <button type="button" className="btn btn-secondary" onClick={() => { setArea(null); onDone?.(); }}>Clear my area</button>)}
       </div>
     </div>
@@ -145,7 +176,8 @@ export function AreaDialog({ onClose }: { onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   useModal(box, onClose);
   useEffect(() => {
-    box.current?.querySelector<HTMLElement>('button')?.focus();
+    // On your state (its pressed button), else the first.
+    (box.current?.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? box.current?.querySelector<HTMLElement>('button'))?.focus();
   }, []);
   // Rendered on the page body: the header's blur effect would otherwise trap the dialog inside the header bar.
   return createPortal(
@@ -161,12 +193,19 @@ export function AreaDialog({ onClose }: { onClose: () => void }) {
 }
 
 /** "Your area: Henderson (Clark County) · Change": the saved area, on pages that use it, with a way to switch. */
-export function AreaLine({ what }: { what: string }) {
+export function AreaLine({ what, county = false, fallback }: { what: string; /** Asks for a county until one is chosen (the "Pick a county" step). */ county?: boolean; /** Said instead of `what` while no county is chosen (e.g. the lists start with Las Vegas). */ fallback?: string }) {
   const [area] = useMyArea();
   const [open, setOpen] = useState(false);
+  if (county) return (
+    <p className="area-line">
+      {area?.county ? <>Your area: <strong>{areaLong(area)}</strong>. {what}</> : area ? <>Your area: <strong>{areaLong(area)}</strong>, no county yet. Your county decides the sources, rules and checklists you see.</> : <>Your county decides the sources, rules and checklists you see.</>}{' '}
+      <button type="button" className="linkish" onClick={() => setOpen(true)}>{area?.county ? 'Change' : 'Choose your county'}</button>
+      {open && <AreaDialog onClose={() => setOpen(false)} />}
+    </p>
+  );
   return (
     <p className="area-line">
-      {area ? <>Your area: <strong>{areaLong(area)}</strong>. {what}</> : <>Choose your city or county to see {what.replace(/^Showing /, '').replace(/\.$/, '')}.</>}{' '}
+      {fallback && !area?.county ? <>{area ? <>Your area: <strong>{areaLong(area)}</strong>. </> : null}{fallback}</> : area ? <>Your area: <strong>{areaLong(area)}</strong>. {what}</> : <>Choose your city or county to see {what.replace(/^Showing /, '').replace(/\.$/, '')}.</>}{' '}
       <button type="button" className="linkish" onClick={() => setOpen(true)}>{area ? 'Change' : 'Choose your area'}</button>
       {open && <AreaDialog onClose={() => setOpen(false)} />}
     </p>

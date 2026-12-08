@@ -23,7 +23,7 @@ export const SECTIONS: DrillSection[] = [
     summary: 'Properties from official sources, free research tools and a guide to the professionals you may need. All free',
     content: () => (
       <ul>
-        <li><strong>Properties heading to a forced sale</strong>: live Clark County tax-sale parcels and IRS sales, checked against official sources, plus links to the official special assessment (SID) certificate sale notices and direct links to the official sellers of bank-owned and government homes and business assets.</li>
+        <li><strong>Properties heading to a forced sale</strong>: county tax-sale lists and IRS sales checked against official sources (where available), plus links to the official special improvement district (SID) certificate sale notices and direct links to the official sellers of bank-owned and government homes and business assets.</li>
         <li><strong>Research tools</strong>: Street View and aerial views, county maps and records, and guides to which liens survive each kind of sale.</li>
         <li><strong>Free calculators</strong>: a walk-away price calculator that counts every cost, and an income-value calculator for rental property.</li>
         <li><strong>My deals</strong>: save properties, track sale dates and deadlines, and keep your notes in one place.</li>
@@ -57,12 +57,12 @@ export const SECTIONS: DrillSection[] = [
     summary: 'From choosing a kind of sale to bidding, one step at a time',
     content: () => (
       <ol>
-        <li>Choose the kind of sale that fits your money and timeline, and read its <a href="#/playbooks">sale guide</a>.</li>
-        <li>Find properties on <a href="#/find-deals">Find deals</a> or the official lists we link to.</li>
-        <li>Research each one: records, liens, occupancy and condition from the outside.</li>
+        <li>Decide your goal, cash and strategy in <a href="#/decide">Decide</a>.</li>
+        <li>Learn how it works, and read the <a href="#/playbooks">sale guide</a> for your kind of purchase.</li>
+        <li>Practice on a fictional property in <a href="#/practice">Practice</a>.</li>
+        <li>Line up your team and your money: a pre-approval or proof of funds to buy through an agent; certified funds by the sale’s deadline for an auction (a loan, if any, comes after the sale).</li>
+        <li>Find a property on <a href="#/find-deals">Find deals</a> or the official lists we link to, and research it: records, liens, occupancy and condition from the outside.</li>
         <li>Set your limit in <a href="#/analyze?plan=flip">Analyze a deal</a>.</li>
-        <li>Line up your money: certified funds for auctions, or a lender for after.</li>
-        <li>Build your team: attorney, title company, tax advisor, agent and financial advisor.</li>
         <li>Confirm every detail with the official source, then bid or make your offer.</li>
       </ol>
     ),
@@ -98,7 +98,7 @@ export const SECTIONS: DrillSection[] = [
         <li>Compare several lenders and read every disclosure before you apply or pay any fee.</li>
         <li>Get all agreements in writing, and have your own attorney review them.</li>
         <li>Talk to a tax advisor and a financial advisor about how the purchase fits your finances.</li>
-        <li>Never wire money based on an email, text or phone call alone. Confirm wiring instructions by calling a number you already know is real.</li>
+        <li>Wire instructions sent by email, text or phone are a common fraud: confirm them by calling a number you looked up yourself before you send money.</li>
       </ol>
     ),
   },

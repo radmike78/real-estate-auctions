@@ -1,6 +1,7 @@
 // State and county costs the deal calculators need: transfer tax and what a redemption repays. From each state's
 // statutes (see src/content/sources.ts); Nevada is the default, matching Clark County.
 import type { StateCode } from './regions';
+import { COUNTY_TAX_RATES, type CountyTaxRate, type StateTaxRates } from './countyTaxRates';
 
 export interface TransferTax {
   per500: number;
@@ -9,11 +10,22 @@ export interface TransferTax {
 }
 
 /** Real property transfer tax for a county, per $500 of value (rounded up to the next $500). */
-export function transferTaxFor(state: StateCode, county: string): TransferTax {
+export function transferTaxFor(state: StateCode, county: string, city?: string | null): TransferTax {
+  // Inside the City of Riverside the rate is $1.10 per $500 (the county's $0.55 doubled), per the Riverside County
+  // Recorder's Documentary Transfer Tax information sheet. The starting figure stays the county's (a saved deal's
+  // numbers mustn't change with your area); with your area in the city, the hint says which to enter.
+  if (state === 'CA' && county === 'Riverside' && city === 'Riverside')
+    return {
+      per500: 0.55,
+      hint: 'Your area is the City of Riverside: if this property is inside the city, enter $1.10 per $500 (the county’s $0.55 doubled; Riverside County Recorder). Outside the city, keep $0.55.',
+      more: 'California counties charge $0.55 for each $500 of value (Revenue and Taxation Code 11911), not counting liens that stay with the property. Inside the City of Riverside the rate is $1.10 per $500, per the Riverside County Recorder’s Documentary Transfer Tax information sheet. Ask your title company to confirm it for the property’s address.',
+    };
   if (state === 'CA')
     return {
       per500: 0.55,
-      hint: 'County tax: $0.55 per $500. Some cities add their own.',
+      // Riverside County's Recorder: "Within the City of Riverside the tax rate is $1.10 per $500" (its Documentary
+      // Transfer Tax information sheet, rivcoacr.org).
+      hint: county === 'Riverside' ? 'County tax: $0.55 per $500; inside the City of Riverside it’s $1.10 per $500 (Riverside County Recorder). Other cities can add their own; ask your title company.' : 'County tax: $0.55 per $500. Some cities add their own.',
       more: 'California counties charge $0.55 for each $500 of value (Revenue and Taxation Code 11911), not counting liens that stay with the property. Cities can add their own tax, and some charter cities such as Los Angeles, San Francisco and Oakland charge much more; ask your title company for the total.',
     };
   if (state === 'AZ') return { per500: 0, hint: 'Arizona has no transfer tax; recording fees apply.', more: 'Arizona’s constitution bars new taxes on transferring real property. You’ll still pay the county recorder’s recording fee (about $30 a document), which includes Arizona’s $2 state transfer fee, which existed before the ban (A.R.S. 11-475 and 11-1132).' };
@@ -37,11 +49,71 @@ export function transferTaxFor(state: StateCode, county: string): TransferTax {
  */
 const RENTAL_TAX_RATE: Record<StateCode, number> = { NV: 0.006, CA: 0.0115, AZ: 0.0065, UT: 0.0055, TX: 0.02 };
 const RENTAL_INSURANCE: Record<StateCode, number> = { NV: 1_300, CA: 1_600, AZ: 1_500, UT: 1_100, TX: 2_700 };
-export function rentalStartFor(state: StateCode, value: number): { propertyTaxYear: number; insuranceYear: number } {
-  return { propertyTaxYear: Math.round((value * RENTAL_TAX_RATE[state]) / 50) * 50, insuranceYear: RENTAL_INSURANCE[state] };
+/** The county's published rate for a rental (% a year), or null when the county isn't one we have. */
+/** The middle county's property tax rate (% of value a year) in a state, before a county is chosen; null without county rates. */
+export function stateMedianTaxRate(state: StateCode): number | null {
+  const all = Object.values(COUNTY_TAX_RATES[state]?.counties ?? {}).map((c) => c.pct).filter((n) => Number.isFinite(n)).sort((x, y) => x - y);
+  if (!all.length) return null;
+  const m = Math.floor(all.length / 2);
+  return all.length % 2 ? all[m] : (all[m - 1] + all[m]) / 2;
 }
 
-export function propertyTaxHint(state: StateCode): { hint: string; more: string } {
+export function countyTaxRate(state: StateCode, county?: string): CountyTaxRate | null {
+  return (county && COUNTY_TAX_RATES[state]?.counties[county]) || null;
+}
+
+/** A yearly tax from a value and a rate in % (rounded to $50), one rule for the starting figure and the hint alike. */
+export const taxAt = (value: number, pct: number) => Math.round(Math.round(value * pct) / 100 / 50) * 50; // inner round: float noise (2.15 × 350,000)
+
+export function rentalStartFor(state: StateCode, value: number, county?: string): { propertyTaxYear: number; insuranceYear: number } {
+  // The county's own published rate when we have it, else the state's rough rate.
+  const c = countyTaxRate(state, county);
+  return { propertyTaxYear: taxAt(value, c ? c.pct : RENTAL_TAX_RATE[state] * 100), insuranceYear: RENTAL_INSURANCE[state] };
+}
+
+const OF_SHORT: Record<StateTaxRates['of'], string> = { price: 'price', market: 'value', fcv: 'full cash value', taxable: 'taxable value' };
+const pctWord = (n: number) => `${n.toLocaleString('en-US', { maximumFractionDigits: 2 })}%`;
+
+
+/**
+ * Where the starting property tax comes from: a short line (the county's published rate and year) and the detail
+ * (what the rate is, its source and its range inside the county).
+ */
+export function countyTaxLine(state: StateCode, county?: string): { short: string; detail: string } | null {
+  const c = countyTaxRate(state, county);
+  if (!c || !county) return null;
+  const s = COUNTY_TAX_RATES[state];
+  // Carson City is a consolidated city, not a county by that name.
+  const place = /\bCity$/.test(county) ? county : `${county} County`;
+  const range = c.low !== null && c.high !== null ? ` Inside the county it runs about ${pctWord(c.low)} to ${pctWord(c.high)}, depending on the city, school district and special districts at the address.` : ' The rate at a given address can differ from the county’s average.';
+  return {
+    short: `${place}: about ${pctWord(c.pct)} of ${OF_SHORT[s.of]} a year (${s.year} ${state === 'NV' ? 'rate' : 'rental rate'}).${s.of === 'taxable' ? ' On a purchase price this usually comes out high, because taxable value is often lower and yearly caps limit increases.* The Treasurer’s bill for the parcel is the real figure.' : s.of === 'fcv' ? ' On a purchase price it comes out a little high.' : ''}`,
+    detail: `The starting figure here is this rate on the calculator’s example value; once you enter your price, the hint works out the rate on it for you to enter (at an auction, on the value instead wherever the county taxes its own value, not the price you pay). Use the county’s figure for your property when you have it. For a first estimate, multiply your ${s.of === 'price' ? 'price' : 'price or value'} by ${pctWord(c.pct)}. That rate is ${s.how}, from the ${s.source}.${range}`,
+  };
+}
+
+/**
+ * What changes when you live in the home instead of renting it out, by state (each state's own program, not a
+ * general "homestead exemption"). Ends with an asterisk: whether a home qualifies is the county's decision.
+ */
+export function ownerOccupiedTaxNote(state: StateCode): string {
+  switch (state) {
+    case 'TX': return 'That’s a rental’s figure: a home you live in can get the homestead exemption, which lowers the value it’s taxed on; apply with the appraisal district.*';
+    case 'NV': return 'In Nevada a home you live in pays the same rate as a rental, but its yearly tax increase is capped at 3% (a rental’s cap can be up to 8%); ask the county assessor.*';
+    case 'CA': return 'That’s a rental’s figure: a home that’s your main home on January 1 can get the homeowners’ exemption, a $7,000 reduction in its taxable value (about $70 a year at the 1% base rate); claim it with the county assessor.';
+    case 'AZ': return 'That’s a rental’s figure: a home you live in can get the homeowner rebate on part of the school tax (up to $600 a year); ask the county assessor.*';
+    case 'UT': return 'A home you live in as your main home gets Utah’s 45% residential exemption (it’s taxed on 55% of its value), like the rental rate here. After you buy, the county may ask you to file a residential exemption application; a unit you rent to a tenant as their main home needs the assessor’s tenant declaration (Utah Code 59-2-103, 59-2-103.5). Ask the county assessor.';
+  }
+}
+
+export function propertyTaxHint(state: StateCode, county?: string): { hint: string; more: string } {
+  const h = propertyTaxRules(state);
+  const line = countyTaxLine(state, county);
+  // With a county rate, the hint is one short line; the state's rules move into the details.
+  return line ? { hint: line.short, more: `${line.detail} ${h.hint} ${h.more}` } : h;
+}
+
+function propertyTaxRules(state: StateCode): { hint: string; more: string } {
   if (state === 'CA')
     return {
       hint: 'Use about 1% of your price plus local charges, not the seller’s bill.',
@@ -54,13 +126,13 @@ export function propertyTaxHint(state: StateCode): { hint: string; more: string 
     };
   if (state === 'TX')
     return {
-      hint: 'A rental gets no homestead exemption, so expect a higher bill. The example uses about 2% of value: replace it with the appraisal district’s numbers.',
+      hint: 'A rental gets no homestead exemption, so expect a higher bill than the seller’s. Check the appraisal district’s numbers for the property.',
       more: 'In Texas, the appraisal district values the property and each local taxing unit (county, city, school district and special districts like MUDs) sets its own rate. A home you live in can get the homestead exemption, including $140,000 off the school district value (Tax Code 11.13). A rental or second home can’t, so its bill can be much higher than the seller’s. You can protest the value by May 15, or 30 days after the notice was delivered if that’s later (Tax Code 41.44).',
     };
   if (state === 'UT')
     return {
       hint: 'A second home or short-term rental pays about 80% more. A long-term rental gets the lower main-home rate only if you file the county assessor’s declaration that it’s a tenant’s main home.',
-      more: 'In Utah, a home that is someone’s main home is taxed on 55% of its value. A long-term rental counts when it’s the tenant’s main home, if you file the county assessor’s declaration that it’s a tenant’s main home (Utah Code 59-2-103.5). A second home or short-term rental is taxed on its full value, so its bill is about 80% higher.',
+      more: 'In Utah, a main home is taxed on 55% of its value: the 45% residential exemption (Utah Code 59-2-103 and 59-2-103.5).',
     };
   return {
     hint: 'Rentals generally have a cap of up to 8%; qualifying rentals can receive the 3% cap.',
@@ -81,7 +153,7 @@ export interface RedemptionPreset {
 }
 
 const NONE: RedemptionPreset = { label: 'No redemption', months: 0, ratePct: 0, daily: 0, flat: 0, flat2Pct: 0 };
-const IRS: RedemptionPreset = { label: 'IRS seizure sale: 180 days, +20% a year', months: 6, ratePct: 20, daily: 1, flat: 0, flat2Pct: 0 };
+const IRS: RedemptionPreset = { label: 'IRS seizure sale: 180 days, +20% a year compounded daily', months: 6, ratePct: 20, daily: 1, flat: 0, flat2Pct: 0 };
 // 26 USC 7425(d): a nonjudicial sale (trustee or HOA) that wipes out a junior federal tax lien leaves the United States
 // 120 days to redeem, paying the price plus 6% a year and certain expenses.
 const US_FEDERAL: RedemptionPreset = { label: 'The sale wiped out a junior federal tax lien: the United States can redeem for 120 days (or the state’s period, if longer), +6% a year', months: 4, ratePct: 6, daily: 0, flat: 0, flat2Pct: 0 };
@@ -163,19 +235,19 @@ export function redemptionChoicesFor(state: StateCode, kind: string): { keys: st
     return {
       keys: ['irs', 'none'],
       start: 'irs',
-      confirm: 'An IRS administrative (seizure) sale has a 180-day redemption at 20% a year (26 U.S.C. 6337). A court-ordered sale follows its court order instead, which may allow no redemption*. Check the notice of sale.',
+      confirm: 'An IRS administrative (seizure) sale has a 180-day redemption at 20% a year, compounded daily (26 U.S.C. 6337(b), 6622). A court-ordered sale follows its court order instead, which may allow no redemption*. Check the notice of sale.',
     };
   if (kind === 'taxSale' && state === 'TX')
     return {
       keys: ['txTaxHomestead', 'txTaxOther'],
       start: 'txTaxHomestead',
-      confirm: 'We assumed the longer 2-year wait. Check the court judgment and the appraisal district record. If the property was the owner’s home, land designated for agricultural use, or a mineral interest when the suit was filed, the owner has 2 years; otherwise 180 days. Both count from the day your deed is recorded (Tax Code 34.21).',
+      confirm: 'This calculator starts with the longer 2-year wait. Check the court judgment and the appraisal district record. If the property was the owner’s home, land designated for agricultural use, or a mineral interest when the suit was filed, the owner has 2 years; otherwise 180 days. Both count from the day your deed is recorded (Tax Code 34.21).',
     };
   if (kind === 'hoa' && state === 'TX')
     return {
       keys: ['txHoaSubdivision', 'txHoaCondo', 'usFederal'],
       start: 'txHoaSubdivision',
-      confirm: 'Whether this is a subdivision HOA (Property Code 209: 180 days after the HOA mails notice of the sale) or a condominium association (82: 90 days after the sale) isn’t confirmed yet. The longer subdivision wait is assumed until you read the recorded declaration: a townhome can be either.',
+      confirm: 'Whether this is a subdivision HOA (Property Code 209: 180 days after the HOA mails notice of the sale) or a condominium association (82: 90 days after the sale) isn’t confirmed yet. This calculator starts with the longer subdivision wait. Read the recorded declaration: a townhome can be either.',
     };
   if (kind === 'hoa') return { keys: has('hoa') ? ['hoa', 'usFederal'] : ['none', 'usFederal'], start: has('hoa') ? 'hoa' : 'none' };
   // A trustee sale has no owner redemption in these states, but if it wipes out a junior federal tax lien, the United States
@@ -184,7 +256,7 @@ export function redemptionChoicesFor(state: StateCode, kind: string): { keys: st
     return {
       keys: ['none', 'txTaxLoanLong', 'txTaxLoanOther', 'usFederal'],
       start: 'none',
-      confirm: 'A mortgage foreclosure has no redemption, so none is assumed. The property tax loan choices apply only if the lien foreclosed is a transferred property tax lien (Tax Code 32.06).',
+      confirm: 'A mortgage foreclosure has no redemption.* This calculator starts with none. The property tax loan choices apply only if the lien foreclosed is a transferred property tax lien (Tax Code 32.06).',
     };
   if (kind === 'trustee') return { keys: ['none', 'usFederal'], start: 'none' };
   // A tax sale has no owner redemption in Nevada, Utah, California or Arizona (Texas has its own, always longer than 120
@@ -196,9 +268,9 @@ export function redemptionChoicesFor(state: StateCode, kind: string): { keys: st
     if (state === 'NV') return { keys: ['sheriff', 'usCourt'], start: 'sheriff' };
     if (state === 'UT') return { keys: ['utSheriff', 'usCourt'], start: 'utSheriff' };
     if (state === 'CA')
-      return { keys: ['none', 'caJudicialPaid', 'caJudicialShort', 'usCourt'], start: 'caJudicialShort', confirm: 'Whether this California court sale has a redemption period isn’t confirmed yet. The longest one is assumed until the notice of sale or your attorney tells you which applies.' };
+      return { keys: ['none', 'caJudicialPaid', 'caJudicialShort', 'usCourt'], start: 'caJudicialShort', confirm: 'Whether this California court sale has a redemption period isn’t confirmed yet. This calculator starts with the longest one. The notice of sale or your attorney tells you which applies.' };
     if (state === 'AZ')
-      return { keys: ['none', 'azJudicial', 'azJudicialAbandoned', 'usCourt'], start: 'azJudicial', confirm: 'Whether this Arizona court sale has a redemption period isn’t confirmed yet. The 6-month one is assumed until the notice of sale or your attorney tells you which applies.' };
+      return { keys: ['none', 'azJudicial', 'azJudicialAbandoned', 'usCourt'], start: 'azJudicial', confirm: 'Whether this Arizona court sale has a redemption period isn’t confirmed yet. This calculator starts with the 6-month one. The notice of sale or your attorney tells you which applies.' };
     return { keys: ['none', 'usCourt'], start: 'none' };
   }
   return { keys: ['none'], start: 'none' };
@@ -218,8 +290,9 @@ export function offeredRedemptionRules(state: StateCode, kind?: string): Record<
 
 /** After a tax sale, why resale can wait (for the "months to fix and sell" help). */
 export function taxSaleWait(state: StateCode): string {
-  if (state === 'NV') return 'After a tax sale, resale may wait for a quiet title action or the 2-year window after the Treasurer’s deed (NRS 361.600).';
+  if (state === 'NV') return 'After a Nevada tax sale, a suit to recover the property must be brought within 2 years after the Treasurer’s deed is delivered (NRS 361.600). Douglas County’s tax sale FAQ says title companies don’t issue title insurance during those 2 years, unless the former owner collects the excess proceeds (which voids their claim); a quiet title action can also settle the title sooner, at a cost. The excess-proceeds claim is between the former owner (or a lienholder) and the county Treasurer, not the buyer (NRS 361.610): don’t contact the former owner about it.';
   if (state === 'CA') return 'After a tax sale, anyone challenging it has a year to petition the board of supervisors, and another year to sue if it refuses (R&T 3725), so title insurance and resale may wait.';
   if (state === 'TX') return 'After a Texas tax sale, the owner can redeem for 180 days, or 2 years for a homestead, land designated for agricultural use or a mineral interest, counted from the day the deed is filed (Tax Code 34.21). Resale may wait until that ends and a title company will insure the title.';
+  if (state === 'UT') return 'After a Utah tax sale, the tax deed is recorded only after the county ratifies the bids (Utah County says usually 60 to 180 days after the sale), so count that wait before work or a resale, then the time a title company needs before it insures the title.';
   return 'After a forced sale, resale may wait until a title company will insure the title; ask one before you plan your timeline.';
 }

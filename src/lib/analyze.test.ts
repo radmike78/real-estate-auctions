@@ -23,7 +23,7 @@ describe('Analyze a deal checklist', () => {
     const groups = checklistFor({ state: 'UT', county: 'Salt Lake', kind: 'taxSale', plan: 'flip' });
     const items = groups.flatMap((g) => g.items);
     expect(items.find((i) => i.id === 'taxes')?.href).toMatch(/^https:\/\/.*saltlakecounty\.gov/);
-    expect(items.some((i) => /official seller/.test(i.text) && /Never contact homeowners/.test(i.text))).toBe(true);
+    expect(items.some((i) => /official seller/.test(i.text) && /Don’t contact the owner or anyone living there/.test(i.text))).toBe(true);
   });
 
   it('gives Texas short sales, HOA and court sales their own checklist lines', () => {
@@ -44,4 +44,27 @@ it('keeps a location confirmation only for a valid property county', () => {
   expect(cleanDeal({ ...d, locationConfirmed: 'true' })?.locationConfirmed).toBeUndefined();
   expect(cleanDeal({ ...d, county: 'Wrong county' })?.locationConfirmed).toBeUndefined();
   expect(cleanDeal({ ...d, locationConfirmed: undefined })?.locationConfirmed).toBeUndefined();
+});
+
+describe('a buyer who lives there', () => {
+  it('gets homeowner items, with the same ids, instead of landlord ones', () => {
+    const d = { state: 'NV', county: 'Clark', kind: 'short', plan: 'rent' } as const;
+    const items = checklistFor(d, { liveIn: true }).flatMap((g) => g.items);
+    const t = items.map((i) => i.text).join('\n');
+    expect(t).not.toMatch(/landlord insurance|Fair Market Rents/);
+    expect(t).toMatch(/what you pay to live where you are now/);
+    expect(items.map((i) => i.id).sort()).toEqual(checklistFor(d).flatMap((g) => g.items).map((i) => i.id).sort());
+  });
+});
+
+describe('round 94: Nevada auction payment timing in the checklist', () => {
+  it('names when each Nevada sale wants the money, never "the next business day"', async () => {
+    const { checklistFor } = await import('./analyze');
+    const funds = (kind: 'trustee' | 'hoa' | 'court' | 'taxSale', county = 'Clark') => checklistFor({ state: 'NV', county, kind, plan: 'flip' }).flatMap((g) => g.items).find((i) => i.id === 'funds')!.text;
+    expect(funds('trustee')).toMatch(/at the sale/);
+    expect(funds('hoa')).toMatch(/NRS 116\.31164\(6\)\(b\)/);
+    expect(funds('taxSale')).toMatch(/1:00 p\.m\. on the sale day/);
+    expect(funds('taxSale', 'Washoe')).toMatch(/5:00 p\.m\. Nevada time the day after the sale/);
+    for (const k of ['trustee', 'hoa', 'court', 'taxSale'] as const) expect(funds(k)).not.toMatch(/next business day/);
+  });
 });

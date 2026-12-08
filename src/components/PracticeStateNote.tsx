@@ -2,6 +2,9 @@ import { guideKey } from '../lib/narrow';
 import { STATES, type StateCode } from '../lib/regions';
 import type { SaleKey } from '../practice/types';
 import { useMyState } from '../lib/myState';
+import { useMyArea } from '../lib/myArea';
+import { COUNTY_OFFICES } from '../lib/countyOffices';
+import { practiceLienDeal, practiceState } from '../lib/planNext';
 
 /** The other-state drill for this kind of sale, where one exists (every id here is checked in practice.test.ts). */
 export const drillFor = (st: StateCode, sale: SaleKey): string | null => {
@@ -30,6 +33,18 @@ const DIFFERS: Partial<Record<SaleKey, Partial<Record<StateCode, string>>>> = {
   },
 };
 
+/** Who to check with in another Nevada county, by kind of sale (the practice runs follow Clark County). */
+const WHO_RUNS: Partial<Record<SaleKey, (place: string) => string>> = {
+  tax: (p) => `${p}’s tax sale deadlines and deposits may differ: check its treasurer before a real deal.`,
+  sheriff: (p) => `${p}’s sheriff’s sale terms may differ: check its sheriff before a real deal.`,
+  sid: (p) => `${p}’s SID lien sales, where it holds them, have their own rules: ask its treasurer before a real deal.`,
+  foreclosure: () => 'Trustee sales follow state law everywhere in Nevada; read the notice of sale for this one’s place and terms.',
+  hoa: () => 'HOA sales follow state law everywhere in Nevada; read the notice of sale for this one’s place and terms.',
+  reo: () => 'A bank-owned purchase follows your contract; your agent and title company handle the local steps.',
+  short: () => 'A short sale follows your contract and the lender’s approval; your agent and title company handle the local steps.',
+  irs: () => 'IRS sales follow the same federal rules everywhere; only the county recording steps after the sale differ.',
+};
+
 /** The line for a state without its own entry in DIFFERS. */
 function generalDiff(sale: SaleKey, name: string) {
   if (sale === 'irs') return <>IRS sales follow the same federal rules in every state; what differs in {name} is the county recording and transfer steps after the sale. The <a href="#/practice/drills">IRS drills</a> work for any state.</>;
@@ -43,15 +58,42 @@ function generalDiff(sale: SaleKey, name: string) {
  */
 export default function PracticeStateNote({ sale }: { sale: SaleKey }) {
   const [st] = useMyState();
-  if (!st || st === 'NV') return null;
+  const [area] = useMyArea();
+  if (st === 'NV') {
+    // These runs follow Clark County: a reader in another Nevada county hears that their county's sale differs.
+    const county = area?.county;
+    if (!county || county === 'Clark') return null;
+    const washoeSid = county === 'Washoe' && sale === 'sid';
+    const page = washoeSid ? COUNTY_OFFICES['NV/Washoe']?.specialAssessment?.url : undefined;
+    return (
+      <div className="notice practice-state-note" role="note">
+        <strong>This practice uses Clark County’s rules.</strong>{' '}
+        {washoeSid
+          ? <>Washoe County runs its own SID sale: its pages describe buyers chosen by a show of hands (numbers drawn if several want a parcel) or a random number program, with payment due by 10:00 a.m. the next day; confirm it in the sale notice.* {page && <a href={page} target="_blank" rel="noopener noreferrer">Washoe County’s SID sale page ↗</a>}</>
+          : <>{(WHO_RUNS[sale] ?? ((p: string) => `${p}’s deadlines, deposits and terms may differ: confirm them before a real deal.`))(county === 'Carson City' ? 'Carson City' : `${county} County`)}</>}
+      </div>
+    );
+  }
+  if (!st) return null;
   const name = STATES.find((x) => x.code === st)?.name ?? st;
+  // A Nevada lien deal in focus makes this run the reader's lien practice, whatever their own state.
+  if (sale === 'sid' && practiceState() === 'NV') {
+    const washoe = practiceLienDeal()?.county === 'Washoe';
+    const page = washoe ? COUNTY_OFFICES['NV/Washoe']?.specialAssessment?.url : undefined;
+    return (
+      <div className="notice practice-state-note" role="note">
+        <strong>This practice is for the Nevada lien deal you saved.</strong> It uses Nevada (Clark County) rules for special improvement district (SID) lien certificates. {name}’s own sales work differently: see the <a href="#/playbooks">sale guides for {name}</a> before a deal there.
+        {washoe && <> Your deal is in Washoe County, which runs its own SID sale: its pages describe buyers chosen by a show of hands (numbers drawn if several want a parcel) or a random number program, with payment due by 10:00 a.m. the next day; confirm it in the sale notice.* {page && <a href={page} target="_blank" rel="noopener noreferrer">Washoe County’s SID sale page ↗</a>}</>}
+      </div>
+    );
+  }
   if (sale === 'sid') {
     return (
       <div className="notice practice-state-note" role="note">
-        <strong>This sale exists only in Nevada.</strong> Special improvement district (SID) lien certificates are a Clark County, Nevada sale.{' '}
+        <strong>This practice uses Nevada’s SID lien sale.</strong> Special improvement district (SID) lien certificates are sold in Nevada (Clark and Washoe counties and some cities).{' '}
         {st === 'AZ'
-          ? <>Arizona has no SID lien sale, but its county tax lien certificates work in a similar way: you buy a lien that earns interest, not the property. See the <a href="#/playbooks/aztaxlien">Arizona tax lien guide</a>.</>
-          : <>{name} doesn’t sell anything like them; see the <a href="#/playbooks">sale guides for {name}</a> instead.</>}
+          ? <>Arizona law also provides for sales of improvement district assessment liens, with a certificate of sale (A.R.S. 48-529), but we haven’t found a current one to point you to.* Arizona’s county tax lien certificates work in a similar way: you buy a lien that earns interest, not the property. See the <a href="#/playbooks/aztaxlien">Arizona tax lien guide</a>.</>
+          : <>{name}’s own sales work differently; see the <a href="#/playbooks">sale guides for {name}</a> instead.</>}
       </div>
     );
   }

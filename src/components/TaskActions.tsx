@@ -1,0 +1,86 @@
+import { clearsOnPostpone, loadPacket, RECORDED_ROWS, sameDate, sidPayee, sidSamePayee, sidTail, SID_NOTE, sidUntidy, type PacketData } from '../lib/dealPacket';
+import { dayOf, DEED_AFTER_WAIT, DEED_ROWS, prettyDay, setDealStage, type PlanTask, withRow } from '../lib/dealStage';
+import { loadDeals } from '../lib/analyze';
+import { markDealStepDone } from '../lib/roadmapState';
+
+/**
+ * A task's answer buttons (the packet and My plan): mark a date row handled, or move the deal on ("I won", "It was
+ * redeemed"). `edit` changes the deal's packet; `after` puts the cursor on what comes next.
+ */
+// (Today in the deal's state, so a date recorded from Tokyo is still Nevada's day.)
+const todayFor = (dealId: string) => dayOf(loadDeals().find((x) => x.id === dealId), new Date());
+
+export default function TaskActions({ task, dealId, edit, after, big = false }: { task: PlanTask; dealId: string; edit: (f: (p: PacketData) => PacketData) => void; after: (el: HTMLElement, finished?: boolean) => void; big?: boolean }) {
+  // The answer that moves the deal on is the main button when the task is a question.
+  const main = `btn${big ? ' big' : ''}`;
+  const tick = task.tick;
+  const add = task.advance2?.addRow;
+  return (
+    <>
+      {task.redate && (
+        <button type="button" className="btn btn-secondary" onClick={(e) => { const el = e.currentTarget; const r = task.redate!; edit((p) => {
+          /* (the reader's own SID payoff row is this payment: it becomes the sale's row, in the placeholder if there is one, keeping its date, payee and tick) */
+          const k = r.moveOwn ? p.dates.findIndex((x) => !!x.own && x.what === r.moveOwn!.what && x.when === r.moveOwn!.when && (x.who ?? '') === r.moveOwn!.who) : -1;
+          if (k >= 0) { const mine = p.dates[k]; const { own: _o, as: _a, asAuto: _b, notAs: _c, ...rest } = mine; /* (only a placeholder that names no payee, or this one: never another payee's row) */ const payee = (r.moveOwn!.payee || mine.who || '').trim(); const tgt = p.dates.findIndex((x) => sameDate(x, r.row) && !x.resolved && !x.when && (!sidPayee(x) || sidSamePayee({ when: '', what: '', who: x.who ?? '' }, { when: '', what: '', who: payee }) || /* (a reminder whose name is the placeholder's payee, like “SID payoff Henderson”: the whole rest of the name, so “North Las Vegas” isn't “Las Vegas”) */ (!payee && !!sidTail(mine.what) && sidSamePayee({ when: '', what: '', who: x.who ?? '' }, { when: '', what: '', who: sidTail(mine.what) })))); return tgt >= 0 ? { ...p, dates: p.dates.flatMap((x, j) => (j === k ? [] : j === tgt ? [{ ...x, what: r.as ?? x.what, when: mine.when || r.when, who: r.moveOwn!.payee || mine.who || x.who || sidTail(mine.what) || r.who || '', resolved: !!mine.resolved && !!mine.when && mine.when <= todayFor(dealId) }] : [x])) } : { ...p, dates: p.dates.map((x, j) => (j === k ? { ...rest, what: r.as ?? r.row, when: mine.when || r.when, who: r.moveOwn!.payee || rest.who, resolved: !!rest.resolved && !!mine.when && mine.when <= todayFor(dealId) } : x)) }; }
+          /* (re-date only open rows when there are any, and only the payee the answer names: a payoff already marked paid keeps its date) */
+          const pick = (x: PacketData['dates'][number]) => sameDate(x, r.row) && !x.resolved && !x.when && (r.onlyWho === undefined || (x.who ?? '').trim() === r.onlyWho.trim());
+          const open = p.dates.some(pick);
+          /* (one “Yes” answers one SID payoff: the open undated row that names no payee, else the first; other payees' rows keep their own question) */ const one = sameDate(r.row, 'SID certificate payoff') ? ((k) => (k >= 0 ? k : p.dates.findIndex(pick)))(p.dates.findIndex((x) => pick(x) && !sidPayee(x))) : -1;
+          return ({ ...p, dates: p.dates.some((x) => sameDate(x, r.row)) ? p.dates.map((x, j) => (sameDate(x, r.row) && (open ? pick(x) && (one < 0 || j === one) : r.onlyWho === undefined) ? { ...x, /* (a row the reader typed keeps their words) */ what: SID_NOTE.test(x.what) ? x.what : r.as ?? x.what, /* (an SID payoff day the reader already typed, on or before the deadline, is kept; any other row moves to the new date) */ when: sameDate(r.row, 'SID certificate payoff') && x.when && x.when <= r.when ? x.when : r.when, who: x.who || r.who || '', resolved: false } : x)) : [...p.dates, { what: r.as ?? r.row, when: r.when, who: r.who ?? '' }] }); }); after(el); }}>{task.redate.label}</button>
+      )}
+      {tick && (
+        <button type="button" className={task.answer ? main : 'btn btn-secondary'} onClick={(e) => {
+          const el = e.currentTarget;
+          edit((p) => {
+            // (The row the reminder named, exactly; else the first open row of that kind.)
+            // (The site's own row first; a reader's own row of the same name only when there's no site row.)
+            const named = (x: PacketData['dates'][number]) => x.what.trim().toLowerCase() === tick.row.trim().toLowerCase() && !x.resolved;
+            const own = (x: PacketData['dates'][number]) => !!x.own && !x.as;
+            const mine = (x: PacketData['dates'][number]) => !!x.own && !x.as && !!x.notAs;
+            // ("Done" on a reader's reminder ticks that reminder, not a site row of the same name.)
+            const self = tick.asIs && tick.at !== undefined ? p.dates.findIndex((x) => named(x) && x.when === tick.at && !!x.own === !!tick.ownRow) : -1;
+            // (Every open row that counts as this date — the site's, and a reader's that counts as it — a dated one first.)
+            const counts = (x: PacketData['dates'][number]) => !x.resolved && !x.own && named(x);
+            /* (the row the step names: the earliest dated one) */ const dated = p.dates.reduce((b, x, k) => (counts(x) && !!x.when && (b < 0 || x.when < p.dates[b].when) ? k : b), -1);
+            const exact = self >= 0 ? self : tick.asIs ? p.dates.findIndex(named) : dated >= 0 ? dated : p.dates.findIndex(counts);
+            const kind = exact >= 0 ? -1 : p.dates.findIndex((x) => sameDate(x, tick.row) && !x.resolved);
+            const i = exact >= 0 ? exact : kind >= 0 ? kind : p.dates.findIndex((x) => named(x) && (tick.asIs || !x.own)); /* (with no site row, the step adds one rather than ticking the reader's reminder) */
+            const adopt = false; // (a reader's own row is never counted as the sale's date)
+            // (A twin on another past date is a different answer: left open, not ticked on its own date. A second SID
+            //  payoff to a different payee is a different payment.)
+            const otherPast = (x: PacketData['dates'][number]) => exact >= 0 && [...RECORDED_ROWS, DEED_AFTER_WAIT].some((r) => sameDate(tick.row, r)) && !!x.when && x.when <= todayFor(dealId) && !!p.dates[exact].when && x.when !== p.dates[exact].when;
+            const otherPayee = (x: PacketData['dates'][number]) => exact >= 0 && sameDate(tick.row, 'SID certificate payoff') && p.dates.indexOf(x) !== exact; /* (each SID payoff is its own payment: only the one the step names is ticked) */
+            // (A recording or deed date after today becomes today: it's recorded now. A payment deadline keeps its date: it was met. Blank twins take the same day.)
+            const whenOf = (x: PacketData['dates'][number]) => tick.setWhen || (x.when && x.when > todayFor(dealId) && [...RECORDED_ROWS, DEED_AFTER_WAIT].some((r) => sameDate(x, r)) ? todayFor(dealId) : '') || x.when;
+            // (An event with no date yet, such as the payoff, is dated today.)
+            const rows = i < 0 ? (p.dates.some((x) => sameDate(x, tick.row)) ? p.dates : [...p.dates, { what: tick.row, when: tick.when ?? (tick.noDate ? '' : todayFor(dealId)), who: tick.who ?? '', resolved: true }]) : p.dates.map((x, j) => (j === i || (!tick.asIs && exact >= 0 && counts(x) && !otherPast(x) && !otherPayee(x)) || (adopt && j !== i && own(x) && !mine(x) && named(x) && !sameDate(tick.row, 'SID certificate payoff')) ? { ...x, ...(own(x) && !mine(x) && adopt ? { as: tick.row } : {}), resolved: true, when: (j !== i && (!x.when || x.when > todayFor(dealId)) ? whenOf(p.dates[i]) : whenOf(x)) || tick.when || (tick.noDate ? '' : todayFor(dealId)), who: x.who || tick.who || '' } : x));
+            /* (an undated SID row the reader typed goes back to being their own reminder, words kept, instead of being removed) */ const kept = tick.drops ? rows.flatMap((x) => (sameDate(x, tick.drops!) && !x.when ? (SID_NOTE.test(x.what) ? [sidUntidy(x)] : []) : [x])) : rows;
+            const kept2 = kept;
+            return { ...p, dates: tick.closes ? kept2.map((x) => (sameDate(x, tick.closes!) ? { ...x, resolved: true } : x)) : kept2 };
+          });
+          if (tick.step) markDealStepDone(`analyzed:${dealId}`, tick.step);
+          if (tick.then) setDealStage(dealId, tick.then);
+          after(el, tick.then === 'passed');
+        }}>{tick.label}</button>
+      )}
+      {task.advance && <button type="button" className={task.answer ? main : 'btn btn-secondary'} onClick={(e) => { const el = e.currentTarget; const ticks = task.advance!.ticks; const who = task.advance!.tickWho ?? ''; const on = task.advance!.tickWhen ?? todayFor(dealId); /* (A recording row already dated as expected: the windows count from the real recording day, so ask which it is.) */ const dk = loadDeals().find((x) => x.id === dealId); const deedNames = dk?.state === 'NV' && dk.kind === 'trustee' ? DEED_ROWS.trustee : dk?.state === 'NV' && dk.kind === 'taxSale' ? DEED_ROWS.tax : ['Certificate of sale recorded', 'Certificate of sale received']; const pk0 = loadPacket(`analyzed:${dealId}`); /* (A row of this kind already marked handled with its date: that's the recording; other dates are left alone.) */ const doneOn = ticks?.length ? pk0.dates.find((x) => ticks.some((n) => sameDate(x, n)) && x.resolved && !!x.when)?.when : undefined; const expOk = (x: PacketData['dates'][number]) => ticks!.some((n) => sameDate(x, n)) && deedNames.some((r) => sameDate(x, r)) && !!x.when && !x.resolved && x.when !== on; /* (a date already past first, the reader's own before the site's; then a future one) */ const past = (x: PacketData['dates'][number]) => x.when < on; /* (A row of this kind dated today, the reader's first: recorded today, no question.) */ const todayRow = ticks?.length && !doneOn ? pk0.dates.find((x) => ticks.some((n) => sameDate(x, n)) && !x.resolved && x.when === on && !!x.own) : undefined; const exp = ticks?.length && !doneOn && !todayRow ? pk0.dates.find((x) => expOk(x) && past(x) && !!x.own) ?? pk0.dates.find((x) => expOk(x) && past(x)) ?? pk0.dates.find((x) => expOk(x) && !!x.own) ?? pk0.dates.find(expOk) : undefined; const later = !!exp && exp.when > on; const got = !!exp && /received/i.test(exp.what); const rec = got ? 'received' : 'recorded'; if (exp && !window.confirm(later ? `The date in Key dates for “${exp.what}” (${prettyDay(exp.when)}) is after today. If it was ${rec} today (${prettyDay(on)}), choose OK. If it isn’t ${rec} yet, choose Cancel and mark it once it is.` : `Was it ${rec} on ${prettyDay(exp.when)}, the date in Key dates for “${exp.what}”? ${dk?.state === 'NV' && dk.kind === 'trustee' ? 'The 30-day challenge window counts from the recording day.' : dk?.state === 'NV' && dk.kind === 'taxSale' ? 'The 2-year recovery-suit window’s earliest end is worked out from the recording day.' : dk?.state === 'NV' && dk.kind === 'hoa' ? 'The 60-day redemption period counts from the sale day, not this date (NRS 116.31166(3)); Key dates keeps it for your records.' : dk?.state === 'NV' && dk.kind === 'court' ? 'The 1-year redemption period counts from the sale day, not this date (NRS 21.210); Key dates keeps it for your records.' : dk?.kind === 'irs' ? 'The 180-day redemption period counts from the sale day, not this date (26 U.S.C. 6337(b)); Key dates keeps it for your records.' : `Key dates keeps the day it was ${rec}.`} Choose OK if so, or Cancel to enter the actual ${got ? 'date you received it' : 'recording date'} in Key dates first.`)) return; if (ticks?.length) edit((p) => { const has = p.dates.some((x) => sameDate(x, ticks[0])); const today = todayFor(dealId); const isExp = (x: PacketData['dates'][number]) => !!exp && x.what === exp.what && x.when === exp.when && !x.resolved; /* (Dates already marked handled are kept; a future date changes to today only on the row the reader just confirmed; another future one stays open.) */ const rows = p.dates.map((x) => (ticks.some((n) => sameDate(x, n)) && !(x.resolved) && !(doneOn && !!x.when && x.when !== doneOn) && !(exp && !!x.when && x.when !== exp.when) && !(todayRow && !!x.when && x.when !== on) && !(!!x.when && x.when > today && !(later && isExp(x))) ? { ...x, resolved: true, when: later && isExp(x) ? on : x.when || (exp && !later ? exp.when : on), who: x.who || who } : x)); return { ...p, dates: has ? rows : [...rows, { what: ticks[0], when: on, who, resolved: true }] }; }); setDealStage(dealId, task.advance!.stage); after(el, task.advance!.stage === 'passed'); }}>{task.advance.label}</button>}
+      {task.record && (
+        <button type="button" className={task.answer && !task.advance && !task.tick ? main : 'btn btn-secondary'} onClick={(e) => { const el = e.currentTarget; const r = task.record!; /* (each SID payoff is its own payment: the answer marks the open one due first) */ const oneSid = (p: PacketData) => p.dates.reduce((b, x, k) => (sameDate(x, 'SID certificate payoff') && !x.resolved && (b < 0 || (x.when || '9999') < (p.dates[b].when || '9999')) ? k : b), -1); edit((p) => { const rows = r.replace ? [...p.dates.filter((x) => !sameDate(x, r.row.what)), { ...r.row }] : p.dates.some((x) => sameDate(x, r.row.what)) ? p.dates.map((x, j) => (sameDate(x, r.row.what) && r.row.resolved && (!sameDate(r.row.what, 'SID certificate payoff') || j === oneSid(p)) ? { ...x, when: x.when || r.row.when, /* (a Who that names no payee, like "Me", takes the answer's payee) */ who: sameDate(x, 'SID certificate payoff') && r.row.who && !sidPayee(x) ? r.row.who : x.who || r.row.who, resolved: true } : x)) : [...p.dates, { ...r.row }]; return { ...p, dates: r.closes ? rows.map((x) => (x.what === r.closes ? { ...x, resolved: true } : x)) : rows }; }); if (r.step) markDealStepDone(`analyzed:${dealId}`, r.step); after(el); }}>{task.record.label}</button>
+      )}
+      {task.advance2 && (
+        <button type="button" className="btn btn-secondary" onClick={(e) => {
+          const el = e.currentTarget;
+          if (add) edit((p) => ({ ...p, dates: withRow(p.dates, add) }));
+          setDealStage(dealId, task.advance2!.stage);
+          after(el, task.advance2!.stage === 'passed');
+        }}>{task.advance2.label}</button>
+      )}
+      {task.postpone && (
+        <button type="button" className="btn btn-secondary" onClick={(e) => { const el = e.currentTarget; edit((p) => { const was = p.dates.find((x) => sameDate(x, 'Sale day') && x.when); return { ...p, postponedSale: true, calendarReviewedFor: undefined, dates: [...p.dates.map((x) => (clearsOnPostpone(x) ? { ...x, when: '', resolved: undefined } : x)), ...p.dates.filter((x) => /^Sealed bid and full payment due/i.test(x.what) && x.resolved).map((x) => ({ when: x.when, what: 'Sealed bid sent (before the sale was postponed)', who: x.who || 'You', resolved: true })), ...(was ? [{ when: was.when, what: (() => { const k = p.dates.filter((x) => /^Sale postponed/.test(x.what)).length; return k === 0 ? 'Sale postponed (the original sale day)' : `Sale postponed (${k + 1}${k === 1 ? 'nd' : k === 2 ? 'rd' : 'th'} time)`; })(), who: was.who || 'Whoever runs the sale', resolved: true }] : [])] }; }); after(el); }}>{task.postpone.label}</button>
+      )}
+      {task.undo && (
+        <button type="button" className="btn btn-secondary" onClick={(e) => { const el = e.currentTarget; const u = task.undo!; edit((p) => { const kept = p.dates.filter((x) => !(sameDate(x, u.removeRow) && (u.removeWho === undefined || (!x.resolved && (x.who ?? '').trim() === u.removeWho.trim())) && !(u.undatedOnly && x.when) && !(u.removeWhen !== undefined && x.when !== u.removeWhen))); /* (another payee's SID payoff still there: no “no affidavit” row) */ const otherSid = u.removeWho !== undefined && kept.some((x) => sameDate(x, u.removeRow)); return { ...p, dates: [...kept, ...(u.addRow && !otherSid && !kept.some((x) => sameDate(x, u.addRow!.what)) ? [{ ...u.addRow }] : [])] }; }); if (u.then) setDealStage(dealId, u.then); after(el); }}>{task.undo.label}</button>
+      )}
+    </>
+  );
+}

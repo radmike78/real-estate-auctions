@@ -1,11 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
-import { areasFor, emptyRow, EVIDENCE_AREAS, EVIDENCE_EVENT, GATES, loadLog, logText, saveLog, type EvidenceLog as Log, type EvidenceRow } from '../lib/evidence';
+import { areasFor, emptyRow, EVIDENCE_EVENT, GATES, loadLog, logText, saveLog, type EvidenceLog as Log, type EvidenceRow } from '../lib/evidence';
 import { downloadText, fileName } from '../lib/download';
+import { loadDeals } from '../lib/analyze';
+import { liveIn } from '../lib/dealStage';
+
+/** A saved deal that's a home you'll live in. */
+const homeOf = (dealId: string) => { const d = loadDeals().find((x) => `analyzed:${x.id}` === dealId); return !!d && liveIn(d); };
 
 /** For one deal: what you verified, where it came from and what's still open, then the decision it supports. */
 export default function EvidenceLog({ dealId, name, kind, initiallyOpen = false, onPass }: { dealId: string; name: string; /** The kind of sale (a lien certificate's areas differ). */ kind?: string; initiallyOpen?: boolean; /** Offered after choosing Pass: move the property to Passed. */ onPass?: () => void }) {
   const [log, setLog] = useState<Log>(() => loadLog(dealId));
-  const areas = areasFor(kind);
+  const areas = areasFor(kind, homeOf(dealId));
   const [passedNow, setPassedNow] = useState(false);
   // Focus the confirmation once, when it appears (not on every re-render while you type elsewhere).
   const passedRef = useRef<HTMLParagraphElement>(null);
@@ -18,7 +23,7 @@ export default function EvidenceLog({ dealId, name, kind, initiallyOpen = false,
     setLog(next);
   };
   const done = areas.filter((a) => log.rows[a.key]?.done).length;
-  const openCount = areas.filter((a) => (log.rows[a.key]?.open ?? '').trim()).length;
+  /* (A ticked area's question is closed, as Your next action says.) */ const openCount = areas.filter((a) => (log.rows[a.key]?.open ?? '').trim() && !log.rows[a.key]?.done).length;
   const set = (key: string, patch: Partial<EvidenceRow>) => update((l) => ({ ...l, rows: { ...l.rows, [key]: { ...(l.rows[key] ?? emptyRow()), ...patch } } }));
   const gate = GATES.find((g) => g.key === log.gate);
   return (
@@ -41,6 +46,7 @@ export default function EvidenceLog({ dealId, name, kind, initiallyOpen = false,
                 <label className="field"><span>Open question</span><input type="text" maxLength={600} value={r.open} onChange={(e) => set(a.key, { open: e.target.value })} /></label>
                 <label className="field"><span>Who handles it, by when</span><input type="text" maxLength={200} value={r.owner} onChange={(e) => set(a.key, { owner: e.target.value })} /></label>
               </div>
+              {r.done && r.open.trim() && <p className="muted small" role="status">This area is ticked, so its question counts as closed. If it still needs an answer, untick “{a.title}”.</p>}
             </li>
           );
         })}
@@ -57,7 +63,7 @@ export default function EvidenceLog({ dealId, name, kind, initiallyOpen = false,
           : log.gate === 'pass' && onPass && <p><button type="button" className="btn btn-secondary" onClick={() => { onPass(); setPassedNow(true); }}>Move it to Passed</button></p>}
       </fieldset>
       {log.gate === 'proceed' && openCount > 0 && <p className="caution" role="status">You still have {openCount} open question{openCount === 1 ? '' : 's'}. Resolve them before you commit money.</p>}
-      <button type="button" className="btn btn-secondary" onClick={() => downloadText(fileName(`evidence log ${name}`, 'txt'), logText(name, log))}>Download the log</button>
+      <button type="button" className="btn btn-secondary" onClick={() => downloadText(fileName(`evidence log ${name}`, 'txt'), logText(name, log, kind, homeOf(dealId)))}>Download the log</button>
     </details>
   );
 }
@@ -66,8 +72,8 @@ export default function EvidenceLog({ dealId, name, kind, initiallyOpen = false,
  * One area of one deal's evidence log, inside a roadmap step: the property it's about, and the same fields as the
  * full log, saved to it. `askFinding` reminds the reader to record what they found when they mark the step done.
  */
-export function EvidenceArea({ dealId, dealName, area, askFinding }: { dealId: string; dealName: string; area: string; askFinding?: boolean }) {
-  const a = EVIDENCE_AREAS.find((x) => x.key === area);
+export function EvidenceArea({ dealId, dealName, area, askFinding, kind }: { dealId: string; dealName: string; area: string; askFinding?: boolean; /** The deal's kind of sale (a lien certificate's areas differ). */ kind?: string }) {
+  const a = areasFor(kind, homeOf(dealId)).find((x) => x.key === area);
   const [log, setLog] = useState<Log>(() => loadLog(dealId));
   useReloadOnSave(dealId, setLog);
   if (!a) return null;
@@ -91,6 +97,7 @@ export function EvidenceArea({ dealId, dealName, area, askFinding }: { dealId: s
         <label className="field"><span>Who handles it, by when</span><input type="text" maxLength={200} value={r.owner} onChange={(e) => set({ owner: e.target.value })} /></label>
       </div>
       <label className="evidence-done"><input type="checkbox" checked={r.done} onChange={() => set({ done: !r.done })} /> <span>I’ve reviewed this area for this deal</span></label>
+      {r.done && r.open.trim() && <p className="muted small" role="status">This area is ticked, so its question counts as closed. If it still needs an answer, untick it.</p>}
       {askFinding && !r.finding.trim() && <p className="caution" role="status">You marked this step done. Write what you found above, so this deal’s evidence log shows it.</p>}
     </div>
   );
@@ -108,11 +115,13 @@ function useReloadOnSave(dealId: string, setLog: (l: Log) => void) {
 }
 
 /** The decision on its own, where the deal packet asks for it; the same choice as the log's, kept in sync. */
-export function DecisionGate({ dealId, onPass }: { dealId: string; /** Offered after choosing Pass: move the property to Passed. */ onPass?: () => void }) {
+export function DecisionGate({ dealId, onPass, record = false, passed = false, before = 'you bought' }: { /** What the record came before ("you won", "you were picked"…). */ before?: string; dealId: string; /** Offered after choosing Pass: move the property to Passed. */ onPass?: () => void; /** Bought: the choice is shown as a record, not asked again. */ record?: boolean; /** Moved to Passed: that is the decision. */ passed?: boolean }) {
   const [log, setLog] = useState<Log>(() => loadLog(dealId));
   useReloadOnSave(dealId, setLog);
   const choose = (gate: Log['gate']) => { const next = { ...loadLog(dealId), gate }; saveLog(dealId, next); setLog(next); };
   const [moved, setMoved] = useState(false);
+  if (record && !passed && !log.gate) return null;
+  if (record) return <p className="evidence-gate-record"><strong>{passed ? 'Your decision:' : `Your decision before ${before}:`}</strong> {passed ? (log.gate === 'proceed' ? `${GATES.find((g) => g.key === log.gate)?.label ?? log.gate}; it’s now Passed` : 'Pass (you moved it to Passed)') : GATES.find((g) => g.key === log.gate)?.label ?? 'none recorded'}.</p>;
   return (
     <fieldset className="evidence-gate">
       <legend>Your decision</legend>

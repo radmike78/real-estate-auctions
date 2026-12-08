@@ -50,7 +50,7 @@ export const CHECKLISTS: Record<string, BuyerChecklist> = {
     title: 'What you need to buy at a forced sale',
     intro: 'The basics for any auction or distressed sale. Choose a type of sale to see its exact requirements.',
     items: [
-      { text: 'Proof of funds or financing lined up', detail: 'Most auctions need certified funds within hours; financed purchases need pre-approval.' },
+      { text: 'Proof of funds or financing lined up', detail: 'Most auctions want certified funds at the sale or soon after (the official notice gives the exact deadline); financed purchases need pre-approval.' },
       { text: 'Government-issued photo ID' },
       { text: 'A title search on the property', detail: 'Find out which liens survive the sale before you bid.' },
       { text: 'A repair budget', detail: "You often can't inspect the inside first." },
@@ -61,14 +61,14 @@ export const CHECKLISTS: Record<string, BuyerChecklist> = {
   sid: {
     key: 'sid',
     forSale: true,
-    title: 'Buying a special assessment lien certificate',
+    title: 'Buying a special improvement district (SID) lien certificate',
     intro: 'When special improvement district (SID) assessments go unpaid, the Clark County Treasurer sells the lien. You buy a certificate that earns 1% a month, not the property (NRS 271).',
     items: [
       { text: 'Register in person on sale day', detail: 'About an hour before the sale, with government photo ID. The certificate is issued in the name on your ID. There is no deposit or registration fee at present. You must be 18 or older, arrive on time, and register yourself.' },
-      { text: 'Funds for the next morning', detail: "Winners are drawn at random. Pay by 10:00 a.m. the next business day in cash, cashier's check or money order, or the certificate goes to an alternate." },
+      { text: 'Funds for the next business day', detail: "Winners are drawn at random. Pay by 10:00 a.m. the next business day (Nevada time; the Treasurer’s office is open Monday to Thursday, so after a Thursday sale that may be the next Monday*) in cash, cashier's check or money order, or the certificate goes to an alternate." },
       { text: 'A W-9 for the Treasurer', detail: 'Interest over $10 is reported on a 1099-INT.' },
-      { text: 'Patience for the redemption period', detail: '120 days, or 2 years if the land has a building or significant improvement. Most owners redeem.' },
-      { text: 'A calendar reminder for the deadline', detail: 'If the owner never redeems, serve them notice in person, and post it on the property if the public can reach it. If they can’t be found, publish the notice and mail it to every address a diligent records search finds. Then pay any delinquent taxes and assessments and request a deed. The certificate expires 3 years after the redemption period ends.' },
+      { text: 'Patience for the redemption period', detail: '2 years if there was a home or other significant improvement, as the county or city decides, otherwise 120 days; plan on 2 years until the Treasurer confirms. Most owners redeem.*' },
+      { text: 'A calendar reminder for the deadline', detail: 'If the owner never redeems, have your attorney or a process server give the notice the law requires (NRS 271.595(3)). Don’t contact the owner yourself. Then pay any delinquent taxes and assessments and request a deed. The certificate expires 3 years after the redemption period ends.' },
       CONFIRM,
     ],
   },
@@ -79,15 +79,16 @@ export const CHECKLISTS: Record<string, BuyerChecklist> = {
     intro: 'The Treasurer auctions properties with 3+ years of unpaid property taxes, in person at the Government Center. If you win, you get a quitclaim deed to the property.',
     items: [
       { text: 'Registration form and $5,000 deposit, about a week before', detail: "Certified funds to the Treasurer by the registration deadline in the auction notice (in recent auctions, about a week before). Capped at 280 bidders. No registration on auction day. The deposit is credited if you win and refunded a few weeks after the sale if you don't (the Treasurer has said 2–3 weeks in its FAQ and 4–5 weeks in past auction notices)." },
-      { text: 'The exact name you want on the deed', detail: 'The deed is issued to the bidder name on your Trustee Auction Registration Form, which must be an individual’s name, not a company, LLC or trust. To hold it in an entity, record a separate deed after the sale; ask an attorney first.' },
-      { text: 'Your bidder card on auction day', detail: 'Only the registered bidder may bid, by showing their bidder card. Arrive early; the auction notice has the start time and the day’s rules.' },
-      { text: 'Certified funds for the full price by 1:00 p.m.', detail: "Cash, cashier's check or money order (confirm accepted forms in the current notice). Parcels re-auctioned at 2:00 p.m. must be paid by 4:30 p.m. If you win several parcels, you must pay for all of them or lose the deposit and be banned from future auctions." },
+      { text: 'The exact name you want on the deed', detail: 'The deed is issued to the bidder name on your Trustee Auction Registration Form (Clark County’s name for its tax-sale bidder registration; it isn’t a foreclosure trustee’s sale), which must be an individual’s name, not a company, LLC or trust. To hold it in an entity, record a separate deed after the sale; ask an attorney first.' },
+      { text: 'Your bidder card on auction day', detail: 'Check in early with photo ID and a copy of your registration form or confirmation email to get your bidder card; cell phones, cameras and laptops aren’t allowed in the auction room (Clark County’s May 2025 auction notice; check the current one). Only the registered bidder may bid, by showing their bidder card. Arrive early; the auction notice has the start time and the day’s rules.' },
+      { text: 'Certified funds for the full price by the time the notice sets (1:00 p.m. in the Treasurer’s notices)', detail: "Cash, cashier's check, wire or money order (the May 2026 notice; confirm accepted forms in the current notice, and confirm wire instructions by phone, at a number you looked up yourself). Parcels re-auctioned at 2:00 p.m. must be paid by 4:30 p.m. If you win several parcels, you must pay for all of them or lose the deposit and be banned from future auctions." },
       { text: 'Research each parcel you want', detail: 'Match the parcel number on the Assessor map and look from the street. Don’t go onto the property; it’s private until the new deed is recorded. Parcels can be paid off (lined out) until close of business 3 business days before the sale.' },
+      { text: 'Ask about a special improvement district (SID) affidavit before you bid', detail: 'A city or county can give the Treasurer an affidavit, by 3 business days before the sale, that a parcel has an unpaid special improvement district (SID) certificate. If you win that parcel, the SID amount must be paid within 20 days of the sale or the sale is void, and the Treasurer can’t issue your deed until it’s paid and the city or county files its affidavit that you paid (NRS 361.595(6)). Ask the Treasurer whether the parcels you plan to bid on have one, and count that amount in your budget.' },
       { text: 'A title search, and a plan for title insurance', detail: 'Not all liens are wiped out. A federal tax lien can survive if the IRS wasn’t given 25 days’ notice, though notice is not needed for a lien filed 30 days or less before the sale. Even when the IRS was notified, it can buy the property back within 120 days. For 2 years after the Treasurer’s deed is delivered, anyone claiming the land (usually the former owner) can sue to recover it, and you may not be able to get title insurance during that time (NRS 361.600).' },
       { text: 'Budget beyond the bid', detail: 'Recording fees, surviving liens, repairs, possibly quiet title (often quoted around $1,500–$5,000+ if uncontested*; get an attorney’s quote), and legal help if someone lives there. The county does not help with occupants.' },
       CONFIRM,
     ],
-    link: { href: '#/live', label: 'See verified live tax-sale listings' },
+    link: { href: '#/live', label: 'Check upcoming county tax sales and where each county posts its list' },
   },
   foreclosure: {
     key: 'foreclosure',
@@ -95,23 +96,23 @@ export const CHECKLISTS: Record<string, BuyerChecklist> = {
     title: 'Buying at a foreclosure auction',
     intro: 'Trustee sales and court-ordered sales after a mortgage default.',
     items: [
-      { text: "Cashier's checks for your full bid", detail: 'Trustees usually require certified funds at the sale. Bring several checks to match different bid amounts.',
+      { text: "Cashier's checks for your full bid", detail: 'Trustees (or, at a court-ordered sale, the sheriff or commissioner) usually require certified funds at the sale. Bring several checks to match different bid amounts.',
         detailFor: {
           AZ: 'Arizona trustees require a $10,000 deposit, in a form the trustee accepts, before you can bid. Pay the rest by 5 p.m. the next business day (A.R.S. 33-810, 33-811). Have the full amount ready by then.',
           UT: 'The notice of sale says whether the winning bidder must make a deposit and how much, and you pay the price the way the trustee directs (Utah Code 57-1-27, 57-1-28). Call the trustee’s office to ask what funds it accepts and by when.',
         } },
       { text: 'Government-issued photo ID' },
-      { text: 'Cash or a hard-money or bridge loan arranged in advance', detail: "Regular mortgages can't fund a trustee sale." },
+      { text: 'Cash or a hard-money or bridge loan arranged in advance', detail: "Regular mortgages can't fund a foreclosure auction." },
       { text: 'A title search', detail: 'Unpaid property taxes usually survive the sale. Check for IRS and other senior liens, and ask your title company which liens survive where you buy.',
         detailFor: { NV: 'In Nevada, property taxes and the HOA super-priority lien survive (NRS 116.3116). Check for IRS and other senior liens.' } },
-      { text: 'Confirmation the sale is still on', detail: 'Call the trustee the day before. Postponements and cancellations are common.' },
+      { text: 'Confirmation the sale is still on', detail: 'Call the trustee (or, for a court-ordered sale, the sheriff or commissioner) the day before. Postponements and cancellations are common.' },
       { text: 'An as-is repair budget and an occupancy plan', detail: 'You won’t get to see inside. Bona fide tenants get at least 90 days’ written notice under federal law (Protecting Tenants at Foreclosure Act), and a lease can run to its end unless the buyer will live there. Your state adds its own notice and deposit rules: see your sale guide and ask your attorney. Budget for an eviction attorney.',
         detailFor: {
-          NV: 'You won’t get to see inside. Bona fide tenants get at least 90 days’ written notice under federal law (Protecting Tenants at Foreclosure Act), and a lease can run to its end unless the buyer will live there. For homes with up to 4 units, Nevada also requires a written notice of the change of ownership. Tenants keep their lease rights for a notice period, generally at least 60 days (NRS 40.255). You take over the landlord’s duties, including responsibility for the security deposits tenants already paid, so find out the amounts and budget for them (NRS 118A.244). Former owners get a 3-day notice (NRS 40.255). Budget for an eviction attorney.',
+          NV: 'You won’t get to see inside. Bona fide tenants get at least 90 days’ written notice under federal law (Protecting Tenants at Foreclosure Act), and a lease can run to its end unless the buyer will live there. For homes with up to 4 units, Nevada also requires a notice of the change of ownership. Tenants keep their lease rights for a notice period: at least 60 days for a month-to-month tenant (NRS 40.255(2)). The federal 90 days is longer, so plan on it.* You take over the landlord’s duties, including responsibility for the security deposits tenants already paid, so find out the amounts and budget for them (NRS 118A.244). Former owners get a 3-day notice (NRS 40.255). Budget for an eviction attorney.',
           TX: 'You won’t get to see inside. Bona fide tenants get at least 90 days’ written notice under federal law (Protecting Tenants at Foreclosure Act), and a lease can run to its end unless the buyer will live there. In Texas, if a tenant who pays on time was there before the sale and you won’t continue the lease, you must give at least 30 days’ written notice to vacate (Property Code 24.005(b)); the federal 90 days can still apply. Budget for an eviction attorney.',
         } },
       { text: 'For court-ordered sales: time for redemption', detail: 'After some court-ordered sales the owner can buy the property back (redeem) for a set time, so your money may be tied up. See your state’s sale guide for the period.',
-        detailFor: { NV: 'In Nevada, the owner can buy the property back (redeem) for up to 1 year after a court-ordered sale, so your money may be tied up (NRS 21.210).' } },
+        detailFor: { NV: 'In Nevada, the former owner, or a creditor with a later judgment or mortgage lien, can buy the property back (redeem) for 1 year after a court-ordered sale, so your money may be tied up (NRS 21.200, 21.210).' } },
     ],
   },
   reo: {
@@ -182,7 +183,7 @@ export const CHECKLISTS: Record<string, BuyerChecklist> = {
       { text: 'An environmental screen, and a Phase I before you’re committed', detail: 'Check EPA and state records and past uses (gas station, dry cleaner, auto repair). If you can’t get a Phase I in time, count the cleanup risk in whether to buy at all. A Phase I done within one year before you take title (with the site visit, interviews and record searches updated within 180 days), plus qualifying for the protection and meeting ongoing duties after you buy, can protect you from federal cleanup liability (40 CFR 312.20).' },
       { text: 'A title search that lists recorded leases and easements', detail: 'Know which leases, easements and agreements survive the sale.' },
       { text: 'Zoning, open code cases and permits', detail: 'Confirm your planned use is allowed with the city or county.' },
-      { text: 'Your money: certified funds for an auction, or proof of funds or a lender’s term sheet for a negotiated sale', detail: 'Auctions need cash; a commercial lender can refinance after. SBA 504 and 7(a) loans are only for a business that will use the building, not rental investment.' },
+      { text: 'Your money: certified funds for an auction, or proof of funds or a lender’s term sheet for a negotiated sale', detail: 'Auctions usually want full payment (cash or certified funds) at the sale or soon after; a commercial lender can refinance after. SBA 504 and 7(a) loans are only for a business that will use the building, not rental investment.' },
       { text: 'Commercial insurance from the day you own it', detail: 'Vacant commercial buildings need a specific policy.' },
       { text: 'Estoppel certificates from tenants after you buy', detail: 'Each tenant confirms their rent, deposit, term and any claims, in writing. Most leases require tenants to sign one.' },
     ],
@@ -195,8 +196,8 @@ export const CHECKLISTS: Record<string, BuyerChecklist> = {
     items: [
       { text: "Cashier's checks for your full bid", detail: 'Confirm the amount and payee with the HOA’s foreclosure agent.' },
       { text: 'Government-issued photo ID' },
-      { text: 'Proof the first deed of trust is wiped out, or budget for it', detail: 'If the lender paid the HOA’s priority amount at least 5 days before the sale, the first deed of trust (the main home loan) survives (NRS 116.31166). It also survives if Fannie Mae or Freddie Mac owned the loan, unless the FHFA consented. Check the Recorder for a recorded payment or satisfaction, and get a title professional’s opinion.' },
-      { text: 'A 60-day wait before the sale is final', detail: 'The former owner, or a lender whose loan ranked below the HOA lien, can redeem within 60 days. They pay your price plus 1% a month, plus the taxes, assessments and upkeep you paid. That includes reasonable spending needed to maintain and repair the unit to the HOA’s standards, but not upgrades, so save renovations until the redemption period ends.' },
+      { text: 'Proof the first deed of trust is wiped out, or budget for it', detail: 'If the lender paid the HOA’s super-priority amount at least 5 days before the sale, the first deed of trust (the main home loan) survives (NRS 116.31166). It also survives in two other cases: if Fannie Mae or Freddie Mac owned the loan while under federal conservatorship (unless the FHFA consented), or if the lender offered to pay and the HOA refused, when a court would find the offer valid (Bank of America v. SFR, 2018).* Check the Recorder for a recorded payment or satisfaction, but no recorded payment doesn’t prove the loan is gone: get a title professional’s opinion.' },
+      { text: 'A 60-day redemption period after the sale', detail: 'The former owner, or a lender whose loan ranked below the HOA lien, can redeem within 60 days. They pay your price plus 1% a month, plus the taxes, assessments, payments on liens from before the sale and needed upkeep you paid. That includes reasonable spending needed to maintain and repair the unit to the HOA’s standards, but not upgrades, so renovating before the redemption period ends puts that money at risk if someone redeems. Whether to start sooner depends on your situation, finances and risk tolerance.' },
       { text: 'Cash, or hard-money financing arranged in advance' },
       { text: 'Budget for surviving liens, repairs and possession' },
       CONFIRM,
@@ -212,7 +213,7 @@ export const CHECKLISTS: Record<string, BuyerChecklist> = {
       { text: 'Government-issued photo ID' },
       { text: 'Time for redemption', detail: 'Sheriff sales: depends on the state (Nevada 1 year; Arizona 6 months; Utah 180 days; California none to 1 year; Texas generally none, except after tax sales, property tax loan foreclosures and HOA foreclosures*). In most of these states, where there’s a redemption period you get a certificate first and the deed later. Texas is different: after a tax sale you get the deed at once, and the redemption clock runs from the day it’s recorded (Tax Code 34.01, 34.21). IRS sales: the owner can redeem for 180 days, and you get the deed after that.',
         detailFor: {
-          NV: 'In Nevada, the owner can redeem for 1 year after a sheriff’s sale (NRS 21.210). You get a certificate of sale first and the deed after the year ends. IRS sales: the owner can redeem for 180 days (26 U.S.C. 6337); you get a certificate of sale first and the deed after that.',
+          NV: 'In Nevada, the former owner, or a creditor whose lien came after the one sold on, can redeem for 1 year after a sheriff’s sale (NRS 21.200, 21.210). You get a certificate of sale first and the deed after the year ends. IRS sales: the owner, or anyone with an interest or lien, can redeem for 180 days (26 U.S.C. 6337(b)); you get a certificate of sale first and the deed after that.',
           CA: 'In California, most execution sales have no redemption. After a court foreclosure that allows a deficiency judgment, the owner can redeem for 3 months if the sale paid the debt in full, or 1 year if it didn’t (Code of Civil Procedure 729.010, 729.030). IRS sales: the owner can redeem for 180 days (26 U.S.C. 6337); you get a certificate of sale first and the deed after that.',
           AZ: 'In Arizona, the owner can redeem for 6 months after a sheriff’s sale, or 30 days if the property was abandoned (A.R.S. 12-1282). You get a certificate of sale first and the deed after that. IRS sales: the owner can redeem for 180 days (26 U.S.C. 6337); you get a certificate of sale first and the deed after that.',
           UT: 'In Utah, the owner can redeem for 180 days after a sheriff’s sale (URCP 69C). You get a certificate of sale first and the deed after that. IRS sales: the owner can redeem for 180 days (26 U.S.C. 6337); you get a certificate of sale first and the deed after that.',
@@ -235,7 +236,7 @@ export const CHECKLISTS: Record<string, BuyerChecklist> = {
       { text: 'Earnest money deposit, held in escrow' },
       { text: 'Patience for lender approval', detail: 'Often weeks to months. The lender may counter or say no.' },
       { text: 'A home inspection within your contingency period' },
-      { text: 'Everything paid through escrow', detail: 'Never pay side fees to anyone outside escrow.' },
+      { text: 'Everything paid through escrow', detail: 'A fee paid outside escrow is hidden from the lender and can void the approval or be mortgage fraud.* Keep every payment on the closing statement.' },
     ],
     link: { href: '#/pros/agent', label: 'How to find a short-sale agent' },
   },
@@ -247,9 +248,9 @@ export const CHECKLISTS: Record<string, BuyerChecklist> = {
     items: [
       {
         text: 'Do not contact the homeowner',
-        detail: 'Every state we cover regulates deals with owners in foreclosure. In Nevada, buyers who use fraud or deceit on owners in foreclosure face criminal penalties and can have the sale undone (NRS 645F). Our rule is simple: no contact.',
+        detail: 'Every state we cover regulates deals with owners in foreclosure. In Nevada, buyers who use fraud or deceit on owners in foreclosure face criminal penalties, and the owner may be able to have the sale undone (NRS 645F).* Our rule is simple: no contact.',
         detailFor: {
-          NV: 'Buyers who use fraud or deceit on owners in foreclosure face criminal penalties and can have the sale undone (NRS 645F). Our rule is simple: no contact.',
+          NV: 'Buyers who use fraud or deceit on owners in foreclosure face criminal penalties, and the owner may be able to have the sale undone (NRS 645F).* Our rule is simple: no contact.',
           CA: 'An investor buying a 1 to 4 unit home from an owner who lives there, after a notice of default is recorded, must follow the Home Equity Sales Contract Act, and breaking it can bring fines and jail time (Civil Code 1695.3, 1695.8). Our rule is simple: no contact.',
           AZ: 'A foreclosure consultant can’t take payment before the work is done or take the owner’s deed, and one who commits fraud or deceit against a homeowner commits a crime (A.R.S. 44-1378.02, 44-1378.06). Our rule is simple: no contact.',
           UT: 'Anyone paid to offer an owner a deal involving the home’s title that they say will stop a foreclosure is doing “foreclosure rescue,” which needs a real estate license and a written agreement (Utah Code 61-2f-102, 61-2f-401). Our rule is simple: no contact.',
@@ -321,6 +322,7 @@ export function checklistForProperty(saleType: SaleType | null, status: Acquisit
 export function checklistForFilters(saleTypes: SaleType[], statuses: AcquisitionStatus[]): BuyerChecklist {
   if (statuses.length === 1 && statuses[0] === 'NOT_FOR_SALE_LIEN_ONLY') return CHECKLISTS.liens;
   if (statuses.length === 1 && statuses[0] === 'PRE_FORECLOSURE_NOT_YET_PURCHASABLE') return CHECKLISTS.pre;
+  if (statuses.length === 1 && statuses[0] === 'BROKER_OFFER') return CHECKLISTS.reo;
   const keys = new Set(saleTypes.map((t) => checklistForProperty(t, 'IN_PERSON_AUCTION').key));
   return keys.size === 1 ? CHECKLISTS[[...keys][0]] : CHECKLISTS.all;
 }
@@ -337,6 +339,7 @@ const COMMERCIAL_WORDING: Record<string, Partial<ChecklistItem> | null> = {
   },
   'A plan if the home is occupied': { text: 'A plan for any tenants or occupants' },
   'For HUD homes: a HUD-registered broker': null, // HUD sells homes only
+  'Proof the first deed of trust is wiped out, or budget for it': { detail: 'Whether the first deed of trust survives depends on the association’s documents, any lender payment and federal rules: check the Recorder and get a title professional’s opinion.*' },
   'Mortgage pre-approval or proof of funds': { text: 'A commercial lender’s term sheet or proof of funds' },
   'A buyer’s agent': { text: 'A commercial broker', detail: 'Bank-owned commercial property is sold through listing brokers.' },
   'A home inspection within your contingency period': { text: 'A property inspection within your due-diligence period' },
@@ -361,7 +364,7 @@ const LAND_WORDING: Record<string, Partial<ChecklistItem> | null> = {
   'Rent roll and copies of the leases': null,
   'Estoppel certificates from tenants after you buy': null,
   'Commercial insurance from the day you own it': { text: 'Liability insurance from the day you own it' },
-  'Your money: certified funds for an auction, or proof of funds or a lender’s term sheet for a negotiated sale': { detail: 'Auctions need cash. Land loans are harder to get; plan on cash, or a construction lender if you’ll build.' },
+  'Your money: certified funds for an auction, or proof of funds or a lender’s term sheet for a negotiated sale': { detail: 'Auctions usually want full payment (cash or certified funds) at the sale or soon after. Land loans are harder to get; plan on cash, or a construction lender if you’ll build.' },
 };
 
 function reword(list: BuyerChecklist, wording: Record<string, Partial<ChecklistItem> | null>, suffix: string): BuyerChecklist {

@@ -31,7 +31,7 @@ export const walkAway: Lesson = {
           'No reserves: you’d have no cash left for reserves after closing.',
           'Thin margin: a small change, like rent 10% lower or $1,200 more a year for insurance, wipes out the profit.',
         ] },
-        { links: [{ label: 'Run the stress tests in Analyze a deal', url: '#/analyze', what: 'Keep and rent and Fix and sell show what happens when things go wrong.' }] },
+        { links: [{ label: 'Run the stress tests in Analyze a deal', url: '#/analyze', what: 'Buy and hold and Fix and flip show what happens when things go wrong.' }] },
       ],
     },
     {
@@ -85,7 +85,7 @@ export const walkAway: Lesson = {
       blocks: [
         { list: [
           'You can’t see inside and have no budget for the worst case.',
-          'Payment is due in full within hours or a day or two, and you don’t have the cash ready.',
+          'Payment is due in full at the sale or soon after (the official notice gives the exact deadline), and you don’t have the cash ready.',
           'The sale is final, as-is, with no refund if the title or the building has problems.',
           'The deed promises little or nothing about the title.',
           'You haven’t set a walk-away price, or the bidding has already passed it.',

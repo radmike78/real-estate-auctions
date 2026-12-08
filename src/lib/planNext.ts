@@ -11,8 +11,8 @@ import { loadCase } from '../practice/caseProgress';
 import { caseFor, caseResume } from '../practice/rentalCase';
 import { LEARN_MODULES } from './learn';
 import { cleanGoal, GOAL_KEY } from './myPlan';
-import { ROADMAP_PHASES, roadmapFor, type RoadmapStep } from './roadmap';
-import { AUTO_STEPS, cleanStatus, rawDealChoice, focusDealId, planPath, readKey, roadmapDone, settledFor, STATUS_KEY } from './roadmapState';
+import { ROADMAP_PHASES, roadmapFor, type RoadmapPath, type RoadmapStep } from './roadmap';
+import { AUTO_STEPS, baseRoute, cleanStatus, rawDealChoice, focusDealId, lienDealFor, planPath, practiceDoneElsewhere, practiceStepSettled, readKey, roadmapDone, roadmapPath, settledFor, STATUS_KEY } from './roadmapState';
 
 export interface PlanNow {
   /** Your goal in one sentence, or '' when it isn't written yet. */
@@ -43,7 +43,7 @@ export function planStarted(now: PlanNow): boolean {
 /** A roadmap step named by the site's six steps, so pages agree on where you are: the planning tasks before the team
  *  belong to step 4 (they're what you bring to your team), then the team itself, then Find deals from "find" on. */
 export function stepContext(step: RoadmapStep): string {
-  const steps = roadmapFor(planPath());
+  const steps = roadmapFor(planPath(), practiceState());
   const at = steps.findIndex((s) => s.id === step.id);
   const team = steps.findIndex((s) => /(^|-)team$/.test(s.id));
   // Finding a property starts with the first phase-4 step on every route (find, a-find, c-sale).
@@ -62,14 +62,42 @@ export function stepContext(step: RoadmapStep): string {
 
 /** The roadmap's next step for the learner (no property chosen): a step you walked away at stays next. */
 export function roadmapNextStep(): RoadmapStep | null {
-  const steps = roadmapFor(planPath());
+  const steps = roadmapFor(planPath(), practiceState());
   const settled = settledFor('');
   const done = roadmapDone();
   const status = readKey(STATUS_KEY, {}, cleanStatus);
-  return steps.find((s) => status[s.id] === 'stopped' && !done.includes(s.id)) ?? steps.find((s) => !settled(s) && status[s.id] !== 'stopped') ?? null;
+  return steps.find((s) => status[s.id] === 'stopped' && !done.includes(s.id) && !practiceDoneElsewhere(s.id)) ?? steps.find((s) => !settled(s) && status[s.id] !== 'stopped') ?? null;
 }
 
 /** A roadmap step as a plan task: what to do, what you'll have, and the page that helps. */
+// On the auction and lien routes, practice part 2 is the route's own practice, not the rental paperwork case.
+const ROUTE_PRACTICE: Partial<Record<RoadmapPath, string>> = { auction: 'a-practice', certificate: 'c-practice' };
+// Lien certificates are sold only in Nevada and Arizona: elsewhere a leftover lien route has no lien practice.
+// (planPath keeps the lien route there only for a lien deal in focus from a state that sells them.)
+export const routePractice = (path: RoadmapPath) => (ROUTE_PRACTICE[path] && !(path === 'certificate' && planPath() !== 'certificate') ? roadmapFor(path, practiceState()).find((s) => s.id === ROUTE_PRACTICE[path]) : undefined);
+
+/** The state whose practice fits: yours, or on the lien route a focused lien deal's (an Arizona lien deal for a Texas reader). */
+export function practiceState() {
+  return practiceLienDeal()?.state ?? getMyState();
+}
+
+/** The Nevada or Arizona lien deal in focus that sets the lien practice for a reader in another state, if any. */
+export function practiceLienDeal(): Deal | null {
+  const st = getMyState();
+  if (st === 'NV' || st === 'AZ' || planPath() !== 'certificate') return null;
+  return lienDealFor();
+}
+
+/** Practice part 2 is done: the rental case's packet, or (auction and lien routes) that route's practice step. */
+export function guidedPracticeDone(path: RoadmapPath = planPath()): boolean {
+  if (practicePart2Done()) return true;
+  const step = routePractice(path);
+  if (step && settledFor('')(step)) return true;
+  // Part 2 settled on any route (done or "doesn't apply", before a listed home changed the route) counts, with the
+  // same check the route rule uses: a beginner who did what My plan asked isn't sent back to Step 3.
+  return practiceStepSettled(path);
+}
+
 export const roadmapTask = (s: RoadmapStep): PlanTask => ({
   key: `roadmap-${s.id}`,
   label: s.title,
@@ -92,7 +120,12 @@ export function planNow(now = new Date()): PlanNow {
   // Unless you chose that property in My plan: then it's the one you're working on. (Practice analyses saved during
   // paper practice are left out of the focus altogether: roadmapState.focusDealId.)
   const picked = !!deal && rawDealChoice() === `analyzed:${deal.id}`;
-  const guidedLearning = !picked && getMode() === 'guided' && !practicePart2Done() && researching;
+  // Practice judged on the route apart from the property (as the route rule does: roadmapState.guidedWaiting).
+  // (Only a deal saved as researching waits, as in the route rule: an older stageless deal leads.)
+  // Settled on either the route apart from the property or the route My plan shows (an auction deal's own route).
+  // (Never while you own a property or have another deal under way: that's real work, not practice.)
+  const realWork = deals.some((x) => !x.practice && !!x.stage && !['researching', 'passed'].includes(x.stage));
+  const guidedLearning = !picked && !realWork && getMode() === 'guided' && !guidedPracticeDone(baseRoute()) && !guidedPracticeDone(planPath(deals)) && researching && deal?.stage === 'researching';
   if (deal && !guidedLearning) {
     const stage = stageOf(deal);
     return { goal, source: 'deal', context: `${deal.name} · ${stageLabel(stage, deal)}`, task: dealNextTask(deal, undefined, now, stage), deal, stage, tasks: stageTasks(deal, stage, undefined, now) };
@@ -102,7 +135,7 @@ export function planNow(now = new Date()): PlanNow {
   // Steps the site ticked for you (Decide, the red flags lesson) don't count as starting the roadmap.
   // Only work from the team step on counts as starting the roadmap: ticking a planning or practice task early
   // (your cash, your walk-away rules) doesn't skip the lessons and practice.
-  const steps = roadmapFor(planPath(deals));
+  const steps = roadmapFor(planPath(deals), practiceState());
   const fromTeam = Math.max(0, steps.findIndex((s) => /(^|-)team$/.test(s.id)));
   const roadmapStarted = steps.slice(fromTeam).filter((s) => !AUTO_STEPS.includes(s.id)).some(settledFor(''));
   const practice = loadJourney();
@@ -126,11 +159,18 @@ export function planNow(now = new Date()): PlanNow {
     return { goal, source: 'starter', context: 'Step 3 · Practice part 1: Cedar House (the decisions)', task: { key: 'practice-deal', label: chapter.title, produces: 'practical experience checking a deal, recorded in your workbook', href: journeyHref(chapter.id), support: [], done: false, text: chapter.purpose } };
   }
   // Practice part 2 (the paperwork) follows part 1 before the roadmap takes over.
-  if (getMode() !== 'explore' && !roadmapStarted && practiceDone) {
+  const ownPractice = routePractice(planPath(deals));
+  if (getMode() !== 'explore' && !roadmapStarted && practiceDone && ownPractice) {
+    if (!guidedPracticeDone(planPath(deals))) {
+      const t = roadmapTask(ownPractice);
+      return { goal, source: 'starter', context: `Step 3 · Practice part 2: ${ownPractice.title}`, task: { ...t, support: [...t.support, { label: 'Optional: Buy a rental, start to finish (the paperwork for a listed home), if you may buy one later', href: '#/practice/case' }] } };
+    }
+  } else if (getMode() !== 'explore' && !roadmapStarted && practiceDone) {
     const pc = caseFor(getMyState());
     const prog = loadCase(pc.state);
     const next = caseResume(pc.stages, prog);
-    if (!next.packet && !practicePart2Done()) {
+    // Done also when you marked its roadmap step done or "doesn't apply" (the same check as everywhere else).
+    if (!next.packet && !guidedPracticeDone('listing')) {
       const started = prog.done.length > 0;
       return { goal, source: 'starter', context: 'Step 3 · Practice part 2: Buy a rental (the paperwork)', task: { key: 'practice-case', label: 'Buy a rental, start to finish', produces: 'a practice deal packet: budget, deadline calendar, evidence log and your questions', href: `#/practice/case${started ? `/${next.key}` : ''}`, support: [], done: false, text: 'Work one fictional purchase with the paperwork, about 45 minutes.' } };
     }
@@ -147,4 +187,12 @@ export function planNow(now = new Date()): PlanNow {
 
 // A deal saved while the roadmap is on a practice step (paper practice, auction or lien practice) is a practice analysis
 // (analyze.ts marks it). At "Find a property" you're saving the real one.
-setPracticeCheck(() => ['paper', 'c-paper', 'a-practice', 'c-practice'].includes(roadmapNextStep()?.id ?? ''));
+// A guided learner on practice part 2 sees that route practice step as the Next task while the roadmap's first open
+// step is still an earlier one (Write your goal), so the plan's task counts too.
+const PRACTICE_STEPS = ['paper', 'c-paper', 'a-practice', 'c-practice'];
+setPracticeCheck((d) => {
+  // On a lien route kept in a state without lien sales (so the roadmap follows the auction route), a lien deal in
+  // Nevada or Arizona is the real one that brings the lien route back: never a practice analysis.
+  if (d?.kind === 'lien' && (d.state === 'NV' || d.state === 'AZ') && roadmapPath() === 'certificate' && planPath() !== 'certificate') return false;
+  return PRACTICE_STEPS.includes(roadmapNextStep()?.id ?? '') || PRACTICE_STEPS.some((id) => planNow().task.key === `roadmap-${id}`);
+});

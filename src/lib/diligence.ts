@@ -102,12 +102,12 @@ export function diligenceReport(p: Property): Check[] {
     {
       area: 'Repair exposure',
       result: 'manual',
-      detail: p.sqft ? `Interior access is rarely allowed before auction. Budget roughly ${fmtMoney(p.sqft * 25)}–${fmtMoney(p.sqft * 60)} (about $25–60 per sq ft).` : /land/i.test(p.propertyType) ? 'Vacant land: check utilities and access.' : 'Building size not on record here. Check the Assessor record for size, and budget repairs from what you can see from the street.',
+      detail: p.sqft ? `${p.sale?.saleType === 'REO' ? 'Get an inspection during the contract’s inspection period.' : 'Interior access is rarely allowed before auction.'} Budget roughly ${fmtMoney(p.sqft * 25)}–${fmtMoney(p.sqft * 60)} (about $25–60 per sq ft).` : /land/i.test(p.propertyType) ? 'Vacant land: check utilities and access.' : 'Building size not on record here. Check the Assessor record for size, and budget repairs from what you can see from the street.',
     },
     {
       area: 'Comparable sales',
       result: 'manual',
-      detail: p.estimatedMarketValue === null ? 'No value estimate for this listing. Pull recent sold prices of similar nearby properties before bidding.' : `The estimated value of ${fmtMoney(p.estimatedMarketValue)} is a model estimate. Pull comps before bidding.`,
+      detail: p.estimatedMarketValue === null ? `No value estimate for this listing. Pull recent sold prices of similar nearby properties before ${p.sale?.saleType === 'REO' ? 'you make an offer' : 'bidding'}.` : `The estimated value of ${fmtMoney(p.estimatedMarketValue)} is a model estimate. Pull comps before ${p.sale?.saleType === 'REO' ? 'you make an offer' : 'bidding'}.`,
     },
     {
       area: 'Estimated spread',
@@ -115,9 +115,9 @@ export function diligenceReport(p: Property): Check[] {
       detail:
         money.estimatedEquity === null
           ? money.minimumBid === null
-            ? 'No minimum bid is published.'
+            ? (p.sale?.saleType === 'REO' ? 'No asking price is published.' : 'No minimum bid is published.')
             : 'Needs your value from comps and a lien search, so it isn’t worked out here.'
-          : `${fmtMoney(money.estimatedEquity)} = value − minimum bid − likely surviving liens (excludes uncertain liens, repairs and costs).`,
+          : `${fmtMoney(money.estimatedEquity)} = value − ${p.sale?.saleType === 'REO' ? 'asking price' : 'minimum bid'} − likely surviving liens (excludes uncertain liens, repairs and costs).`,
     },
     {
       area: 'Redemption rights',
@@ -131,7 +131,11 @@ export function diligenceReport(p: Property): Check[] {
       detail:
         p.sale?.saleType === 'REO'
           ? 'Typically available on a lender sale.'
-          : 'Many insurers will not insure right after a tax, HOA or execution sale without a quiet-title action. Ask a title company.',
+          : p.sale?.saleType === 'TRUSTEE_SALE'
+            ? 'In Nevada, a suit to void a trustee’s sale can be filed within 30 days after the trustee’s deed is recorded, or within 90 days after the sale by someone who wasn’t properly notified (NRS 107.080(5), (6)). Some title companies wait until that window passes before insuring.* Ask a title company before you bid.'
+            : p.sale?.saleType === 'FEDERAL_TAX_SEIZURE'
+              ? 'You get a certificate of sale first; the deed comes only after the 180-day redemption period (26 U.S.C. 6337(b), 6338), and a title company may not insure it as yours before then.* Ask a title company.'
+              : 'Many insurers won’t insure right after a tax, HOA or execution sale without a quiet-title action.* Ask a title company.',
     },
   ];
   if (p.liensChecked !== false) return report;

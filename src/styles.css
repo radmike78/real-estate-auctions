@@ -150,6 +150,8 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 
 /* Property page */
 .page { padding: 32px var(--gutter) 56px; min-width: 0; }
+.page.search-narrow { padding: 16px var(--gutter) 0; }
+.page.search-narrow > section { margin-bottom: 0; }
 .page section { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; margin-bottom: 24px; }
 .page-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .verify { background: var(--wait-bg); border-left: 4px solid var(--wait); border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; font-size: 0.95rem; }
@@ -392,6 +394,12 @@ a.btn { display: inline-block; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .owned-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; align-items: end; }
 .owned-add .field { margin: 0; }
+.owned-add .field > span { display: block; line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.owned-add .field input { min-width: 0; width: 100%; box-sizing: border-box; }
+.lesson-table.owned-table td { vertical-align: middle; }
+.owned-add { align-items: start; }
+.owned-add > .btn { align-self: end; }
+.owned-table td .linkish { vertical-align: middle; }
 
 /* Admin */
 
@@ -844,6 +852,7 @@ small { font-size: 0.95rem; }
 .calc-verdict { padding: 14px 16px; border-radius: 12px; }
 .calc-verdict.good { background: var(--go-bg); color: var(--go); }
 .calc-verdict.bad { background: var(--stop-bg); color: var(--stop); }
+.calc-verdict.neutral { background: var(--surface-2); border: 1px solid var(--border); color: var(--text); }
 .calc-verdict strong { display: block; font-size: 1.1rem; }
 .calc-breakdown summary { cursor: pointer; font-weight: 700; color: var(--accent); }
 .calc-stress { width: 100%; }
@@ -1411,6 +1420,9 @@ html { scroll-padding-top: 88px; }
 /* Totals never split a number across lines: the label wraps instead, and the number keeps its full width. */
 .calc-kv dd { overflow-wrap: normal; white-space: nowrap; flex: none; }
 .calc-kv dt { flex: 1 1 auto; }
+/* A value with words ("1.03× · below…"): it wraps in its own column instead of squeezing the label. */
+.calc-kv dd.wrap { white-space: normal; flex: 0 1 60%; text-align: right; }
+@media (max-width: 600px) { .calc-kv div:has(> dd.wrap) { flex-direction: column; gap: 4px; } .calc-kv dd.wrap { text-align: left; flex: none; } }
 /* Tables start on the same left edge as the text above them. */
 .page table th:first-child, .page table td:first-child { padding-left: 0; }
 .page table th:last-child, .page table td:last-child { padding-right: 0; }
@@ -1491,7 +1503,7 @@ html { scroll-padding-top: 88px; }
 .calc-more { position: relative; }
 .calc-more summary { list-style: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.9rem; color: var(--accent); background: var(--surface-2); cursor: pointer; }
 .calc-more summary::-webkit-details-marker { display: none; }
-.calc-more[open] summary { background: var(--accent); color: #fff; }
+.calc-more[open] summary { background: var(--accent-strong); color: #fff; } /* deeper blue: white stays readable in dark mode */
 .calc-more p { position: absolute; right: 0; top: 30px; z-index: 5; width: min(300px, 80vw); max-height: min(50vh, 260px); overflow-y: auto; margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); box-shadow: 0 16px 36px -16px rgb(0 0 0 / 0.6); }
 .calc-note { padding: 12px 14px; border-radius: 12px; background: var(--surface-2); margin: 0; }
 .calc-note p { margin: 4px 0 0; }
@@ -1601,7 +1613,7 @@ h1, h2 { letter-spacing: -0.03em; }
 .hero-class .seg button { color: var(--text); }
 .hero-class .seg button[aria-selected='true'], .seg button[aria-pressed='true'] { background: var(--text); color: var(--surface); }
 .simple-search { background: var(--surface); border: 1px solid var(--border); box-shadow: 0 24px 50px -30px rgb(0 0 0 / 0.5); }
-.simple-search:focus-within { box-shadow: 0 0 0 3px rgb(45 85 196 / 0.25); }
+.simple-search:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 .simple-search select { color: var(--text); border-color: var(--border); }
 .simple-search input { color: var(--text); }
 .simple-search input::placeholder { color: var(--muted); }
@@ -2059,8 +2071,10 @@ h3.topic-head { margin: 24px 0 10px; padding: 8px 14px; font-size: 1.2rem; borde
 .deal-fields { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
 /* Fixed column counts: the full-width address field stops auto-fit from widening the selects, which cut off their text. */
 @media (min-width: 640px) { .deal-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (min-width: 1100px) { .deal-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1860px) { .deal-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .deal-fields .field.wide { grid-column: 1 / -1; }
+/* Two columns under 1000px are too narrow for the longest sale names ("Bank-owned or government home (REO, HUD)"). */
+@media (min-width: 640px) and (max-width: 999px) { .deal-fields .kind-field { grid-column: 1 / -1; } }
 .deal-fields input, .deal-fields select, .deal-notes textarea { width: 100%; box-sizing: border-box; }
 .deal-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
 .saved-deals { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
@@ -2122,9 +2136,9 @@ h3.topic-head { margin: 24px 0 10px; padding: 8px 14px; font-size: 1.2rem; borde
 .why-col { border-radius: 14px; padding: 16px 18px; border: 1px solid var(--border); background: var(--surface); }
 .why-yes { border-top: 4px solid #16a34a; background: color-mix(in srgb, #16a34a 6%, var(--surface)); }
 .why-no { border-top: 4px solid #dc2626; background: color-mix(in srgb, #dc2626 5%, var(--surface)); }
-.why-col h4 { margin: 0 0 10px; font-size: 1.2rem; font-weight: 800; }
-.why-yes h4 span { color: #16a34a; }
-.why-no h4 span { color: #dc2626; }
+.why-col .why-head { margin: 0 0 10px; font-size: 1.2rem; font-weight: 800; font-family: var(--font-body); letter-spacing: normal; line-height: 1.6; }
+.why-yes .why-head span { color: #16a34a; }
+.why-no .why-head span { color: #dc2626; }
 .why-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .why-col li { display: grid; gap: 3px; padding-bottom: 12px; border-bottom: 1px dashed var(--border); max-width: none; }
 .why-col li:last-child { border-bottom: 0; padding-bottom: 0; }
@@ -2305,6 +2319,8 @@ h2.part-bar { margin: 36px 0 16px; padding: 10px 16px; font-size: 1.5rem; border
 .buybox-checks:has(> label:nth-of-type(9)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 1000px) { .buybox-grid, .buybox-checks, .buybox-checks:has(> label) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .buybox-grid, .buybox-checks, .buybox-checks:has(> label) { grid-template-columns: minmax(0, 1fr); } }
+/* The strategy names are long ("Lien certificates (earn interest until the owner pays)"): two columns where there are two. */
+@media (min-width: 561px) { .buybox-grid .strategy-field { grid-column: span 2; } }
 
 /* Your deal team: build your team, one question at a time */
 .team-progress { color: var(--muted); margin: 0 0 8px; }
@@ -2353,7 +2369,7 @@ h2.part-bar { margin: 36px 0 16px; padding: 10px 16px; font-size: 1.5rem; border
 .team-body .linkish { padding: 0; justify-self: start; text-align: left; }
 
 /* Long reading pages: clear part headings, an "On this page" row, and link lists in columns */
-.pro-guide h3.part-head, .pro-guide-stories h3.part-head { margin: 28px 0 14px; padding: 10px 16px; font-size: 1.35rem; border-left: 4px solid var(--accent-strong); background: var(--surface-2); border-radius: 10px; scroll-margin-top: 84px; }
+.pro-guide h2.part-head, .pro-guide-stories h2.part-head { margin: 28px 0 14px; padding: 10px 16px; font-size: 1.35rem; border-left: 4px solid var(--accent-strong); background: var(--surface-2); border-radius: 10px; scroll-margin-top: 84px; }
 .lesson-body-text > section > h2, .lesson-terms h2, .lesson-sources h2 { scroll-margin-top: 84px; }
 .lesson-body-text ul.lesson-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; --cols: 3; }
 .lesson-body-text ul.lesson-links > li { flex: 0 0 calc((100% - (var(--cols) - 1) * 10px) / var(--cols)); min-width: 0; box-sizing: border-box; }
@@ -2608,7 +2624,7 @@ cite.cite { font-style: normal; font-size: max(0.82em, 15px); color: var(--muted
 .team-member { border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; background: var(--surface); }
 .team-member h3 { margin: 0 0 6px; }
 /* Skip link: hidden until it gets keyboard focus. */
-.skip-link { position: absolute; left: 12px; top: -60px; z-index: 100; background: var(--surface); color: var(--text); padding: 10px 14px; border-radius: 10px; border: 2px solid var(--accent-strong); }
+.skip-link { position: absolute; left: 12px; top: -60px; z-index: 1100; background: var(--surface); color: var(--text); padding: 10px 14px; border-radius: 10px; border: 2px solid var(--accent-strong); }
 .skip-link:focus { top: 12px; }
 /* Phones and tablets: a field you're typing in scrolls clear of the pinned walk-away bar. */
 @media (max-width: 1000px) { .calc input, .calc select { scroll-margin-bottom: 120px; } }
@@ -2722,14 +2738,50 @@ cite.cite { font-style: normal; font-size: max(0.82em, 15px); color: var(--muted
 .packet-status.missing { background: var(--caution-bg); color: var(--caution); }
 .packet-next { border-left: 4px solid var(--accent); background: var(--surface-2); border-radius: 8px; padding: 12px 16px; margin: 0 0 16px; }
 .packet-next p { margin: 4px 0 0; }
+/* A step can quote the reader's own words (a pasted web address): let them wrap. */
+.packet-next > p, .plan-now-task h3, .plan-now-task p, .deal-card p { overflow-wrap: anywhere; }
+.packet-next .packet-next-head { font-size: 1.05rem; margin: 0; padding: 0; border: 0; background: none; }
+.packet-next a, .packet-next .linkish { display: inline-flex; align-items: center; min-height: 44px; }
+.deal-actions .btn { white-space: nowrap; }
+@media (max-width: 480px) { .deal-actions .btn { white-space: normal; max-width: 100%; } }
+/* A saved deal's buttons: one column of equal widths on every card. */
+.deal-card .deal-actions { flex-direction: column; flex-wrap: nowrap; align-items: stretch; margin-top: 0; }
+.deal-card .deal-actions .btn { text-align: center; justify-content: center; }
+.packet-next-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.owned-sold-head { margin: 20px 0 8px; }
 .packet-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
 .packet-lines { margin: 8px 0; padding-left: 1.2em; }
 .packet-fit { border: 0; padding: 0; margin: 8px 0; display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .packet-dates, .packet-qa { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
-.packet-dates li { display: grid; grid-template-columns: minmax(150px, 180px) 1fr minmax(120px, 220px) auto; gap: 8px; align-items: center; }
+.packet-dates li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(190px, 210px) minmax(120px, 1fr) auto auto; gap: 8px; align-items: end; }
+.packet-dates li input[type="date"] { width: 100%; min-width: 0; box-sizing: border-box; }
+.packet-dates li input[type="checkbox"], .packet-reviewed input[type="checkbox"], .check input[type="checkbox"], .check input[type="radio"] { inline-size: 1.25rem; block-size: 1.25rem; }
+.packet-fit .packet-fit-note { flex-basis: 100%; margin: 0; }
+.owned-add .owned-missing { flex-basis: 100%; grid-column: 1 / -1; }
+.ad-who { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .ad-who { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .ad-who { grid-template-columns: 1fr; } }
+.check.packet-reviewed { align-items: flex-start; }
+.check.packet-reviewed input { margin-top: 0.15em; flex: none; }
+.evidence-done input[type="checkbox"], input[type="radio"][name^="gate-"] { inline-size: 1.25rem; block-size: 1.25rem; }
+.packet-fit legend { font-weight: 700; }
+.packet-dates li input[type="date"]:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
 .packet-qa li { display: grid; grid-template-columns: minmax(240px, 270px) 1fr 1fr minmax(150px, 180px) auto; gap: 8px; align-items: start; }
+.packet-status.record { background: var(--surface-2); color: var(--muted); }
+.packet-row-note { grid-column: 1 / -1; margin: 0; contain: inline-size; } /* (a note never widens its row's columns) */
+.packet-f { display: grid; gap: 4px; min-width: 0; margin: 0; }
+.packet-f > span { font-size: 0.875rem; font-weight: 600; color: var(--muted); }
+.packet-dates li { align-items: end; }
+.packet-qa li { align-items: start; }
+.packet-dates li > label:not(.packet-f), .packet-dates li > button { align-self: end; min-height: 46px; display: flex; align-items: center; }
+@media (max-width: 760px) { .packet-qa li { border: 1px solid var(--border); border-radius: 10px; padding: 10px; } }
 .packet-qa textarea { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; width: 100%; resize: vertical; }
-@media (max-width: 760px) { .packet-dates li, .packet-qa li { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .packet-qa li { grid-template-columns: 1fr; } }
+/* Narrow screens: one card per date, its name across the top, then the date and who side by side. */
+@media (max-width: 1000px) { .packet-dates li { grid-template-columns: 1fr 1fr; border: 1px solid var(--border); border-radius: 10px; padding: 10px; } .packet-dates li .packet-what-f { grid-column: 1 / -1; } }
+@media (max-width: 600px) { .packet-dates li { grid-template-columns: 1fr; } }
+/* A date's name wraps instead of being cut off (a long one on a phone). */
+.packet-dates .packet-what { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px 14px; width: 100%; resize: none; field-sizing: content; min-height: 46px; }
 
 /* Admin → Ad spots: one row per Mentor Connect spot; the category choices open under a spot that's on. */
 .ad-spot-list { list-style: none; padding: 0; margin: 12px 0 16px; display: grid; gap: 10px; }
@@ -2927,8 +2979,9 @@ dl.cash-result .cash-main { border-color: var(--accent); }
 /* Keyed to the box's own width, not the screen's: in a side column (Analyze, My plan, topic ads) the card stays stacked. */
 .ad-box { container-type: inline-size; }
 @container (min-width: 620px) {
-  .ad-box:not(.ad-space) .ad-box-grid:has(> .ad-card:only-child) .ad-card,
-  .ad-box:not(.ad-space) .ad-box-grid:has(> .ad-card:nth-child(2):last-child) .ad-card { align-items: center; }
+  /* Featured cards have taller bodies, so their photo stays at the top (as in the rotating ad): only others center. */
+  .ad-box:not(.ad-space):not(.featured-ads) .ad-box-grid:has(> .ad-card:only-child) .ad-card,
+  .ad-box:not(.ad-space):not(.featured-ads) .ad-box-grid:has(> .ad-card:nth-child(2):last-child) .ad-card { align-items: center; }
   .ad-box:not(.ad-space) .ad-box-grid:has(> .ad-card:only-child) .ad-card-body {
     grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; width: 100%; justify-items: start;
   }
@@ -2942,8 +2995,8 @@ dl.cash-result .cash-main { border-color: var(--accent); }
 .prerender-hold th, .prerender-hold td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
 
 /* Check and cross marks use the theme-tuned colors, which keep 3:1 contrast in light and dark. */
-.why-yes h4 span { color: var(--go); }
-.why-no h4 span { color: var(--stop); }
+.why-yes .why-head span { color: var(--go); }
+.why-no .why-head span { color: var(--stop); }
 /* Phone tap targets: disclosure titles, decision tabs and stand-alone links get at least 44px. */
 .page summary, .deal-task-nav button { min-height: 44px; }
 .page summary:not(.lesson-topic > summary) { padding-block: 10px; }
@@ -2971,3 +3024,36 @@ dl.cash-result .cash-main { border-color: var(--accent); }
   .roadmap-chip { margin-left: 0; }
   .roadmap-status .btn { flex: 1 1 100%; margin-left: 0; white-space: normal; justify-content: center; }
 }
+
+/* Phones: an open roadmap step sits inside several cards; thinner inner padding gives its text the screen. The phase
+   and step cards (and the section's heading bar) stay. */
+@media (max-width: 480px) {
+  .toolkit .plan-section { padding: 12px 10px; }
+  .page section#roadmap { padding: 12px 0; border: 0; }
+  .roadmap-steps { padding: 0 6px 8px; }
+  .roadmap-step .roadmap-step-body { padding: 0 10px 12px; }
+}
+
+/* Phones: a saved deal's buttons go under its details, so its summary lines get the card's width. */
+@media (max-width: 600px) {
+  .deal-card .deal-head { flex-direction: column; align-items: stretch; }
+}
+
+/* Phones: a result row with a warning stacks (label, then value and warning), so the warning isn't a one-word column. */
+@media (max-width: 600px) {
+  .calc-kv div:has(.deal-urgent) { display: block; }
+  .calc-kv dd:has(.deal-urgent) { text-align: left; margin-top: 2px; overflow-wrap: anywhere; }
+}
+/* Dark mode: the filled "bad" result boxes keep a deep red, so their white text stays readable (about 7.9:1). */
+:root[data-theme="dark"] .calc-max.bad, :root[data-theme="dark"] .calc-sticky.bad { background: #9f1239; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .calc-max.bad, :root:not([data-theme="light"]) .calc-sticky.bad { background: #9f1239; }
+}
+/* The guides' part headings are h2 now (heading order); they keep the weight they had as h3. */
+.pro-guide h2.part-head, .pro-guide-stories h2.part-head, .pro-fold > summary h2.part-head { font-weight: 700; }
+main h1[tabindex="-1"]:focus:not(:focus-visible), main h2[tabindex="-1"]:focus:not(:focus-visible), main h3[tabindex="-1"]:focus:not(:focus-visible) { outline: none; }
+
+/* The redemption rule's "I've checked the records" box: on its own line, with a target big enough to tap. */
+.calc-check-block { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; }
+.calc-check-block input[type="checkbox"] { width: 22px; height: 22px; flex: none; margin: 1px 0 0; }
+.drill-listed { display: block; margin-top: 6px; color: var(--accent); font-weight: 700; }

@@ -1,3 +1,5 @@
+import { useSiteFeatures } from '../lib/siteFeatures';
+import { stateByCode } from '../lib/regions';
 import PageHero from './PageHero';
 import { LEARN_MODULES } from '../lib/learn';
 import { lessonByKey } from '../lib/lessons';
@@ -6,7 +8,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useMyState } from '../lib/myState';
 import { downloadText } from '../lib/download';
 import { navigate } from '../lib/nav';
-import { getMode, practicePart2Done, readLessons, useLastActivity } from '../lib/journey';
+import { getMode, readLessons, useLastActivity } from '../lib/journey';
+import { guidedPracticeDone, practiceState, routePractice } from '../lib/planNext';
+import { planPath } from '../lib/roadmapState';
 import { CHAPTERS, SPECIALTIES, SOURCES, LOCAL_NOTE, DEFAULT_LAB, accepts, answerTask, calculateDeal, emptyJourney, journeyHref, loadJourney, money, originalDecision, resumeChapter, saveJourney, taskKey, workbookText, type Answer, type Chapter, type JourneyProgress, type LabInputs, type Task } from '../practice/dealJourney';
 import '../styles/deal-journey.css';
 
@@ -23,6 +27,7 @@ export function CedarDrawing() {
 }
 
 export default function DealJourneyPage({ chapterKey }: { chapterKey?: string }) {
+  const accountsReady = !!useSiteFeatures()?.accounts;
   const account=useAccount();
   const [p, setP] = useState<JourneyProgress>(loadJourney);
   const [storageProblem, setStorageProblem] = useState(false);
@@ -50,7 +55,7 @@ export default function DealJourneyPage({ chapterKey }: { chapterKey?: string })
       <progress max={CHAPTERS.length} value={p.completed.length} aria-label="Practice chapters completed" />
     </PageHero>
     {account.account && <p className="deal-input-hint">Account saves keep your choices, numbers and self-review completion. Written answers stay in this visit and your workbook download; write them again if you want to review them on another device.</p>}
-    {storageProblem && <p className="deal-alert" role="status">This browser could not save your progress. Keep this page open and <button type="button" className="linkish" onClick={() => downloadText('deedowl-practice-workbook.txt', workbookText(p))}>download your workbook</button>. Download your workbook to keep a readable copy. Optional account saving can keep supported choices and deal numbers across devices.</p>}
+    {storageProblem && <p className="deal-alert" role="status">This browser could not save your progress. Keep this page open and <button type="button" className="linkish" onClick={() => downloadText('deedowl-practice-workbook.txt', workbookText(p))}>download your workbook</button>. Download your workbook to keep a readable copy. {accountsReady ? 'Optional account saving can keep supported choices and deal numbers across devices.' : ''}</p>}
     <details className="deal-outline"><summary>See all chapters {chapter && <span> · Chapter {current + 1} of {CHAPTERS.length}</span>}</summary><nav aria-label="Practice deal chapters"><a href={journeyHref()}>Start</a>{CHAPTERS.map((c, i) => <a key={c.id} href={journeyHref(c.id)} aria-current={c.id === chapter?.id ? 'step' : undefined}><span>{p.completed.includes(c.id) ? '✓' : i + 1}</span>{c.title}</a>)}<a href={journeyHref('workbook')}>Your workbook</a></nav></details>
     {unknown ? <section className="deal-task-card"><h2>That chapter isn’t in this exercise</h2><a className="btn" href={journeyHref()}>Open the practice deal</a></section> : workbook ? <Workbook p={p} /> : specialties ? <SpecialtyView p={p} update={update} /> : chapter ? <div className="deal-workspace">
       <section className="deal-main"><p className="deal-practice-note" role="note">Practice only: the numbers and papers are made up. Check real deals with local offices and professionals.</p><ChapterView key={chapter.id} chapter={chapter} p={p} update={update} /><div className="deal-reference"><details><summary>Why this works · explanations and sources</summary><p>{chapter.detail}</p>{chapter.sources.length > 0 && <p className="deal-reviewed">The linked official sources were checked October 9, 2026.</p>}<ul>{SOURCES.filter((s) => chapter.sources.includes(s.id)).map((s) => <li key={s.id}><a href={s.url} target="_blank" rel="noopener noreferrer">{s.title} ↗</a></li>)}</ul></details><details><summary>Check what varies where you invest</summary><p>{LOCAL_NOTE}</p></details></div></section>
@@ -160,8 +165,18 @@ function DealLab({ p, update }: { p: JourneyProgress; update: (p: JourneyProgres
   </section>;
 }
 
+/** Practice part 2: on the auction and lien routes, that route's own practice (the rental case stays optional). */
+function PartTwoLink({ className, rental }: { className: string; rental: string }) {
+  const own = routePractice(planPath());
+  if (!own?.href) return <a className={className} href="#/practice/case">{rental}</a>;
+  // The practice runs follow Nevada rules: elsewhere the same link opens your state's drills, so it says so.
+  const st = practiceState();
+  const words = !st || st === 'NV' ? own.title.charAt(0).toLowerCase() + own.title.slice(1) : own.id === 'c-practice' ? (st === 'AZ' ? 'the Arizona tax lien drill' : 'lien practice (Nevada and Arizona sales)') : `auction drills for ${stateByCode(st)?.name ?? 'your state'}`;
+  return <><a className={className} href={own.href}>Next, part 2: {words} →</a> <a className="btn btn-secondary" href="#/practice/case">Optional: buy a rental (the paperwork)</a></>;
+}
+
 function Workbook({ p }: { p: JourneyProgress }) {
-  return <section className="deal-workbook"><div className="deal-workbook-summary"><div><p className="deal-kicker">YOUR WORKBOOK</p><h2>{p.completed.length === CHAPTERS.length ? 'You built a decision.' : 'Your work so far.'}</h2><p>Your decision at the asking price: <strong>{originalDecision(p)}</strong>. The purchase in later chapters is a what-if at $260,000.</p><p>Finishing this is practice. It doesn’t mean you’re ready to buy a real property.</p></div><div className="deal-workbook-actions"><button type="button" className="btn" onClick={() => downloadText('deedowl-practice-workbook.txt', workbookText(p))}>Download workbook</button>{p.completed.length === CHAPTERS.length ? <><a className="btn" href="#/practice/case">Next, part 2: do the paperwork for a purchase →</a> <a className="btn btn-secondary" href={journeyHref('specialties')}>Try a specialty →</a></> : <a className="btn btn-secondary" href={journeyHref(resumeChapter(p))}>Continue practicing →</a>}</div></div>
+  return <section className="deal-workbook"><div className="deal-workbook-summary"><div><p className="deal-kicker">YOUR WORKBOOK</p><h2>{p.completed.length === CHAPTERS.length ? 'You built a decision.' : 'Your work so far.'}</h2><p>Your decision at the asking price: <strong>{originalDecision(p)}</strong>. The purchase in later chapters is a what-if at $260,000.</p><p>Finishing this is practice. It doesn’t mean you’re ready to buy a real property.</p></div><div className="deal-workbook-actions"><button type="button" className="btn" onClick={() => downloadText('deedowl-practice-workbook.txt', workbookText(p))}>Download workbook</button>{p.completed.length === CHAPTERS.length ? <>{guidedPracticeDone() ? <a className="btn" href="#/toolkit">Next: back to My plan →</a> : <PartTwoLink className="btn" rental="Next, part 2: do the paperwork for a purchase →" />} <a className="btn btn-secondary" href={journeyHref('specialties')}>Try a specialty →</a></> : <a className="btn btn-secondary" href={journeyHref(resumeChapter(p))}>Continue practicing →</a>}</div></div>
     <div className="deal-workbook-list">{CHAPTERS.map((c, i) => <details key={c.id}><summary><span className="deal-workbook-num">{p.completed.includes(c.id) ? '✓' : i + 1}</span><span>{c.title}<small>{p.completed.includes(c.id) ? c.output : 'Not complete yet'}</small></span></summary>{c.tasks.map((t) => { const a = p.answers[taskKey(c, t)]; const text = t.kind === 'choice' && typeof a === 'number' ? t.options?.[a]?.text : Array.isArray(a) ? a.join('; ') : a; return <div key={t.id} className="deal-workbook-answer"><strong>{t.question}</strong><p>{text ?? 'Not answered'}{a !== undefined && !accepts(t, a) ? ' — needs review' : ''}</p></div>; })}<p><strong>Local check:</strong> {c.local}</p><a href={journeyHref(c.id)}>Revisit this chapter →</a></details>)}</div><p className="deal-local">{LOCAL_NOTE}</p><p>For a real candidate, use <a href="#/toolkit">My plan</a> and verify fresh evidence. Practice answers do not complete your real transaction tasks.</p></section>;
 }
 
@@ -177,5 +192,5 @@ function SpecialtyView({ p, update }: { p: JourneyProgress; update: (p: JourneyP
 export function DealJourneyEntry({ compact = false }: { compact?: boolean }) {
   const [p] = useState(loadJourney);
   const started = Object.keys(p.answers).length > 0;
-  return <section className={`deal-entry${compact ? ' compact' : ''}`} aria-label="Build your first deal"><div><p className="deal-kicker">PRACTICE PART 1 · CEDAR HOUSE (THE DECISIONS) · FICTIONAL</p><h2>Build your first deal.</h2><p>One property, one decision at a time. Check the numbers, handle surprises, and save your reasoning as you learn.</p>{p.completed.length === CHAPTERS.length ? <>{practicePart2Done() ? <a className="btn btn-secondary" href={journeyHref('workbook')}>Review your deal</a> : <><a className="btn deal-primary" href="#/practice/case">Next, part 2: buy a rental →</a> <a className="btn btn-secondary" href={journeyHref('workbook')}>Review your deal</a></>}</> : <a className="btn deal-primary" href={journeyHref(started ? resumeChapter(p) : undefined)}>{started ? 'Continue your deal' : 'Meet your practice property'} →</a>}<span className="deal-entry-note">{started ? `${p.completed.length} of ${CHAPTERS.length} chapters done` : 'About 30 minutes in all: 15 short chapters, one decision at a time. No signup.'}</span></div>{!compact && <div className="deal-entry-art"><CedarDrawing /><span>CEDAR HOUSE / PRACTICE FILE 01</span></div>}</section>;
+  return <section className={`deal-entry${compact ? ' compact' : ''}`} aria-label="Build your first deal"><div><p className="deal-kicker">PRACTICE PART 1 · CEDAR HOUSE (THE DECISIONS) · FICTIONAL</p><h2>Build your first deal.</h2><p>One property, one decision at a time. Check the numbers, handle surprises, and save your reasoning as you learn.</p>{p.completed.length === CHAPTERS.length ? <>{guidedPracticeDone() ? <a className="btn btn-secondary" href={journeyHref('workbook')}>Review your deal</a> : <><PartTwoLink className="btn deal-primary" rental="Next, part 2: buy a rental →" /> <a className="btn btn-secondary" href={journeyHref('workbook')}>Review your deal</a></>}</> : <a className="btn deal-primary" href={journeyHref(started ? resumeChapter(p) : undefined)}>{started ? 'Continue your deal' : 'Meet your practice property'} →</a>}<span className="deal-entry-note">{started ? `${p.completed.length} of ${CHAPTERS.length} chapters done` : 'About 30 minutes in all: 15 short chapters, one decision at a time. No signup.'}</span></div>{!compact && <div className="deal-entry-art"><CedarDrawing /><span>CEDAR HOUSE / PRACTICE FILE 01</span></div>}</section>;
 }

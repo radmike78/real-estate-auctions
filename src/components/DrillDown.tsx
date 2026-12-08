@@ -16,13 +16,14 @@ export interface DrillSection {
 }
 
 /** A clickable section box: icon + large title, a one-line summary, and "Open". */
-export function Tile(props: { href: string; title: string; summary: ReactNode; icon?: ReactNode; tone?: Tone; index?: number }) {
+export function Tile(props: { href: string; title: string; summary: ReactNode; icon?: ReactNode; tone?: Tone; index?: number; /** 3 under a section heading. */ level?: 2 | 3 }) {
   const { href, title, summary, icon, tone } = props;
+  const H = props.level === 3 ? 'h3' : 'h2';
   return (
     <a href={href} className={`drill-tile${tone ? ` tone-${tone}` : ''}`}>
       <span className="drill-head">
         {icon && <span className="drill-icon" aria-hidden>{icon}</span>}
-        <h2 className="drill-title">{title}</h2>
+        <H className="drill-title">{title}</H>
       </span>
       <span className="drill-summary">{summary}</span>
       <span className="drill-chevron" aria-hidden>
@@ -32,12 +33,12 @@ export function Tile(props: { href: string; title: string; summary: ReactNode; i
   );
 }
 
-function Body({ s, titled = false }: { s: DrillSection; titled?: boolean }) {
-  if (s.bare) return <div className="drill-bare">{s.content()}</div>;
+function Body({ s, titled = false, id }: { s: DrillSection; titled?: boolean; /** The open section: its key, so a link to it can take focus there. */ id?: string }) {
+  if (s.bare) return <div className="drill-bare" id={id}>{s.content()}</div>;
   return (
-    <section className="drill-section">
-      {/* When the page title already names the open section, don't show the name a second time. */}
-      <h2 className={titled ? 'sr-only' : undefined}>{s.title}</h2>
+    <section className="drill-section" id={id} aria-label={titled ? s.title : undefined}>
+      {/* When the page title (the h1) already names the open section, don't repeat it as a heading. */}
+      {!titled && <h2>{s.title}</h2>}
       {s.content()}
     </section>
   );
@@ -122,7 +123,7 @@ export default function DrillDown(props: { sections: DrillSection[]; active?: st
   return (
     <div className="drill-view">
       {!titled && all}
-      <Body s={cur} titled={titled} />
+      <Body s={cur} titled={titled} id={cur.key} />
       <div className="drill-pager no-print">
         {prev ? <a href={`${baseHref}/${prev.key}`}>← {prev.title}</a> : <a href={baseHref}>← {overviewLabel ?? 'Overview'}</a>}
         {next ? <a href={`${baseHref}/${next.key}`}>{next.title}&nbsp;→</a> : <a href={baseHref}>{overviewLabel ? `${overviewLabel}\u00a0→` : 'Back to overview'}</a>}

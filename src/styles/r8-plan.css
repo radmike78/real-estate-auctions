@@ -9,15 +9,20 @@
   .plan-now-help { grid-column: 1 / -1; }
 }
 @media (min-width: 1300px) {
-  .plan-now.with-helper { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) minmax(0, 3fr); }
-  .plan-now.with-helper .plan-now-help { grid-column: auto; }
+  /* The next step keeps two thirds of the width; "Where you are" and "Not sure where to start?" stack beside it. */
+  .plan-now.with-helper { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .plan-now.with-helper { grid-template-rows: auto 1fr; }
+  .plan-now.with-helper .plan-now-main { grid-row: span 2; }
+  .plan-now.with-helper .plan-now-side, .plan-now.with-helper .plan-now-help { align-self: start; }
+  .plan-now.with-helper .plan-now-help { grid-column: 2; }
 }
 /* No side panel or ad (My plan without a property, before any advertiser): no empty column. */
 @media (min-width: 900px) {
   .plan-now:not(:has(> .plan-now-side)) { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 1300px) {
-  .plan-now.with-helper:not(:has(> .plan-now-side)) { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); }
+  .plan-now.with-helper:not(:has(> .plan-now-side)) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  .plan-now.with-helper:not(:has(> .plan-now-side)) .plan-now-main { grid-row: auto; }
 }
 @media (max-width: 600px) {
   .page section.plan-now, .home .plan-now { padding: 20px 16px; }
@@ -30,7 +35,7 @@
 
 .plan-now-goal { display: grid; gap: 4px; margin: 0; padding: 12px 16px; border-left: 4px solid var(--info, var(--accent)); background: var(--info-bg, var(--surface-2)); border-radius: 10px; font-size: 1.05rem; }
 
-.plan-now-deal { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 10px 16px; align-items: end; }
+.plan-now-deal { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 16px; align-items: end; }
 .plan-now-deal .field { margin: 0; }
 .plan-now-deal select { min-height: 44px; }
 .plan-now-hint { grid-column: 1 / -1; margin: 0; }
@@ -45,7 +50,7 @@
 .plan-now-support > span:first-child { font-weight: 700; color: var(--text); }
 
 .plan-now-side { display: grid; align-content: start; gap: 10px; min-width: 0; padding: 16px 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-2); }
-.plan-now-side h3 { margin: 0; font-size: 1.2rem; }
+.plan-now-side h3 { margin: 0; padding: 8px 14px; font-size: 1.2rem; border-left: 4px solid var(--accent-strong); background: var(--surface); border-radius: 10px; }
 .plan-now-side h4 { margin: 6px 0 0; font-size: 1.02rem; }
 .plan-now-side p { margin: 0; }
 .plan-now-count { display: grid; gap: 6px; }

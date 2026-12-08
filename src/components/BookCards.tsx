@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AMAZON_TAG, amazonUrl, coverFallback, coverUrl, type Book } from '../lib/books';
 import '../styles/review-lessons.css';
-import { useMyState } from '../lib/myState';
+import { nameYourState, useMyState } from '../lib/myState';
 import { stateByCode } from '../lib/regions';
 
 const rel = AMAZON_TAG ? 'sponsored noopener noreferrer' : 'noopener noreferrer';
@@ -20,7 +20,8 @@ export function BookCover({ b }: { b: Book }) {
           alt=""
           width={150}
           loading="lazy"
-          referrerPolicy="no-referrer-when-downgrade"
+          /* (Amazon gets this site's address only, never the page or its query string) */
+          referrerPolicy="strict-origin-when-cross-origin"
           onLoad={(e) => {
             // Amazon's image link answers with a 1×1 pixel when it has no cover for the book.
             if (e.currentTarget.naturalWidth < 20) setSrc(src === coverFallback(b) ? null : coverFallback(b));
@@ -41,7 +42,7 @@ export function BookCover({ b }: { b: Book }) {
 export function BookCard({ b, top }: { b: Book; top?: string }) {
   const [st] = useMyState();
   // "Check Nevada, California, Arizona, Utah or Texas law" reads "check Texas law" once a state is chosen.
-  const note = st && b.note ? b.note.replace('Nevada, California, Arizona, Utah or Texas', stateByCode(st)?.name ?? st) : b.note;
+  const note = st && b.note ? nameYourState(b.note, st).replace('Nevada, California, Arizona, Utah or Texas', stateByCode(st)?.name ?? st) : b.note;
   return (
     <li className={`book-card${top ? ' book-top' : ''}`}>
       {top && <span className="book-top-label">{top}</span>}
@@ -49,7 +50,7 @@ export function BookCard({ b, top }: { b: Book; top?: string }) {
       <div className="book-info">
         <strong className="book-title">{b.title}</strong>
         <span className="book-author">{b.author} · {b.edition}</span>
-        <span>{b.about}</span>
+        <span>{nameYourState(b.about, st)}</span>
         {note && <span className="book-note">{note}</span>}
         {b.audio && <span className="book-audio-tag">Also on Audible</span>}
         <span className="book-buttons">

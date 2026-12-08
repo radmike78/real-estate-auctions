@@ -1,10 +1,14 @@
+import { planPath } from '../lib/roadmapState';
+import { PROGRESS_EVENT } from '../lib/roadmapState';
+import { getMyState } from '../lib/myState';
+import RoutePracticeDone from './RoutePracticeDone';
 import { drillAllowsAds } from '../lib/contextAds';
 import NumInput from './NumInput';
 import { workStorage as localStorage } from '../lib/workStorage';
 import { shuffled } from '../lib/shuffle';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useJourney, useLastActivity } from '../lib/journey';
-import { planNow } from '../lib/planNext';
+import { planNow, practiceState, routePractice } from '../lib/planNext';
 import PageHero from './PageHero';
 import StatePicker from './StatePicker';
 import EmptyState from './EmptyState';
@@ -239,7 +243,9 @@ export function DrillList({ presetTopic, liensFirst = false }: { presetTopic?: T
   ].map((g) => ({ ...g, drills: g.drills.filter(keep) }));
   // Guided visitors start with three drills: a rental, then a foreclosure and a tax sale in their state.
   const code = (mine ?? 'NV').toLowerCase();
-  const starter = ['rental-265', `trustee-sale-${code}`, code === 'az' ? 'tax-lien-az' : code === 'ut' ? 'tax-sale-ut' : `tax-deed-${code}`]
+  // On the auction route (practice part 2 asks for three auction drills), an auction drill replaces the rental one.
+  const firstStarter = planPath() === 'auction' ? [`sheriff-sale-${code}`, `hoa-sale-${code}`, 'rental-265'].find((id) => DRILLS.some((d) => d.id === id))! : 'rental-265';
+  const starter = [firstStarter, `trustee-sale-${code}`, code === 'az' ? (planPath() === 'auction' ? 'hoa-sale-az' : 'tax-lien-az') : code === 'ut' ? 'tax-sale-ut' : `tax-deed-${code}`]
     .map((id) => DRILLS.find((d) => d.id === id))
     .filter((d): d is Drill => !!d);
   const guided = mode === 'guided' && !showAll;
@@ -401,7 +407,7 @@ function MissionCard({ m, a, set, fresh, total }: { m: Mission; a: Answers[strin
             const best = m.options.filter((o) => o.good).map((o) => `“${o.label}”`).join(' and ');
             const text = m.multi
               ? ok ? 'Exactly the choices an experienced investor would make. Read why with each choice above.' : `Not quite: you matched ${right} of ${m.options.length} choices. An experienced investor would pick ${best}. Read why with each choice above.`
-              : ok ? 'Correct. Read why with your choice above.' : `Not quite. An experienced investor would choose ${best}. Read why with each choice above.`;
+              : ok ? 'Correct. Read why with your choice above.' : `Not quite. The better answer is ${best}. Read why with each choice above.`;
             return <Feedback focus={fresh} tone={ok ? 'good' : 'bad'}>{text}</Feedback>;
           })()}
           {right !== m.options.length && <button type="button" className="btn btn-secondary" onClick={() => set({ picks: [], done: false })}>Try this mission again</button>}
@@ -431,6 +437,9 @@ export default function DrillPage({ id }: { id: string }) {
   useLastActivity(`#/practice/drills/${id}`, d ? `Practice: ${d.title}` : undefined);
   useNoIndex(!d);
   const [saved, setSaved] = useState<Saved>(load);
+  // "Mark it done in My plan" on this page moves the plan on: redraw the Next line.
+  const [, setPlanTick] = useState(0);
+  useEffect(() => { const on = () => setPlanTick((n) => n + 1); window.addEventListener(PROGRESS_EVENT, on); return () => window.removeEventListener(PROGRESS_EVENT, on); }, []);
   // The answer just given, so only its feedback takes focus (not every finished mission on a return visit).
   const [fresh, setFresh] = useState('');
   useEffect(() => {
@@ -447,9 +456,13 @@ export default function DrillPage({ id }: { id: string }) {
         <EmptyState title="We couldn’t find that drill"><p>It may have been renamed. <a href="#/practice">Back to Practice&nbsp;→</a></p></EmptyState>
       </main>
     );
-  if (drillState(d) && drillState(d) !== myState) return (
+  // A lien deal in another state in focus (an Arizona lien deal for a Texas reader) opens that state's drill too.
+  // Another state's drill opens only as the lien practice for an Arizona lien deal you're working on.
+  const lienDrill = d.id === 'tax-lien-az' && practiceState() === 'AZ';
+  if (drillState(d) && drillState(d) !== myState && !lienDrill) return (
     <main className="page">
-      <PageHero compact top={<a href="#/practice">← Practice</a>} title="Choose this exercise’s state" sub={`This exercise uses ${STATE_NAMES[drillState(d)!]} rules. Change your investing state to open it, or return to your own practice.`} />
+      <PageHero compact top={<a href="#/practice">← Practice</a>} title="Choose this exercise’s state" />
+      <OwlNote>This exercise uses {STATE_NAMES[drillState(d)!]} rules. Change your investing state to open it, or return to your own practice.</OwlNote>
       <section aria-labelledby="drill-state-head">
         <h2 id="drill-state-head">Your investing state</h2>
         <StatePicker label="Show rules for" />
@@ -467,6 +480,8 @@ export default function DrillPage({ id }: { id: string }) {
   const ownState = myState && drillState(d) === myState ? myState : null;
   const local = (t: string) => (ownState ? withoutState(t, ownState) : t);
   const verdict = d.verdict.choices.find((c) => c.label === mine.verdict);
+  // On the lien route the Arizona tax lien drill is part 2; on the auction route, the auction drills.
+  const fitsPractice = (id: string) => (drillState(d) === null || drillState(d) === getMyState() || drillState(d) === practiceState()) && (id === 'c-practice' ? d.id === 'tax-lien-az' : drillCard(d).group === 'auctions' && !/^(tax-lien|sid)/.test(d.id));
   return (
     <main className="page drill">
       <p className="drill-back-top"><a className="btn btn-secondary" href="#/practice/drills">← All practice</a></p>
@@ -503,6 +518,8 @@ export default function DrillPage({ id }: { id: string }) {
         </section>
       )}
       {/* Only once the verdict and the expert's view are shown, outside the missions and their feedback. */}
+      {/* On the lien route the Arizona tax lien drill is part 2; on the auction route, the auction drills. */}
+      {allDone && verdict && <RoutePracticeDone what="drill" fits={fitsPractice} />}
       {allDone && verdict && <TopicAd drill={d.id} />}
       <div className="decide-nav">
         <a className="btn btn-secondary" href="#/practice/drills">← All practice</a>
@@ -512,7 +529,15 @@ export default function DrillPage({ id }: { id: string }) {
       {mode === 'guided' && (() => {
         // The same next step as My plan, the home page and the header: never a tour of its own.
         const plan = planNow();
-        return plan.task.href !== `#/practice/drills/${d.id}` ? (
+        // This drill is the task (or the task's own link): no Next link that sends you to My plan and back here.
+        const here = `#/practice/drills/${d.id}`;
+        // This drill counts for the plan's practice part 2, its next task: you're on it (once it's finished, the note
+        // above marks it done).
+        const own = routePractice(planPath());
+        if (own && plan.task.key === `roadmap-${own.id}` && fitsPractice(own.id)) return allDone && verdict ? null : (
+          <p className="path-next" role="note"><span className="muted">You’re on your next step: {plan.task.label}. Its test is in My plan; once you’ve met it, mark it done at the end of a drill.</span></p>
+        );
+        return plan.task.href !== here && !plan.task.support.some((x) => x.href === here) ? (
           <nav className="path-next" aria-label="Next step">
             <span className="muted">Next: {plan.context}</span>
             <a className="btn" href={plan.task.href}>{plan.task.label}&nbsp;→</a>

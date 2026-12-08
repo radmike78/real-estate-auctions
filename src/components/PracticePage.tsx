@@ -1,3 +1,7 @@
+import { stateByCode } from '../lib/regions';
+import { practiceState, routePractice, guidedPracticeDone } from '../lib/planNext';
+import { planPath, practiceDoneElsewhere, roadmapDone } from '../lib/roadmapState';
+import { practicePart2Done } from '../lib/journey';
 import NarrowDown from './NarrowDown';
 import { practiceConfig } from '../lib/narrow';
 import PracticeStateNote from './PracticeStateNote';
@@ -58,8 +62,26 @@ const propLook = (p: PracticeProperty): { hue: number; icon: Topic; kind: string
 
 /** Step 1: pick a kind of sale. Step 2: pick a property that fits it. Then practice buying it step by step. */
 export default function PracticePage({ sale }: { sale?: string }) {
+  // On the auction and lien routes, practice part 2 is the route's own practice; the rental case is extra.
+  const ownPractice = routePractice(planPath());
   useMarkStep('practice');
-  const [mine] = useMyState();
+  // A Nevada lien deal in focus (on the lien route) practices under Nevada rules, whatever your own state.
+  const [mineRaw] = useMyState();
+  // Practice part 2 settled on the auction or lien route before a listed home changed the route.
+  const partTwoElsewhere = !practicePart2Done() && ['a-practice', 'c-practice'].some((id) => roadmapDone().includes(id));
+  // Its own step marked done (or "doesn't apply") in My plan by hand: it's done, as My plan says.
+  const partTwoMarked = !practicePart2Done() && !partTwoElsewhere && guidedPracticeDone('listing');
+  // Practice part 2 settled as My plan counts it (the route's own step done or "doesn't apply", or another part 2
+  // done): the page says so, and the route's practice is optional now.
+  // Which other practice settled part 2 (for the note, and the rental section when it was the rental purchase).
+  // (The roadmap's own rule, so both pages name the same one.)
+  const ownEl = ownPractice ? practiceDoneElsewhere(ownPractice.id) : null;
+  const ownOther: 'rental' | 'a-practice' | 'c-practice' = ownEl === 'c-practice' || ownEl === 'a-practice' ? ownEl : 'rental';
+  const ownSettled = !!ownPractice && guidedPracticeDone(planPath());
+  const ownMarked: 'done' | 'na' | 'elsewhere' | null = !ownSettled ? null : roadmapDone().includes(ownPractice!.id) ? 'done' : (() => { try { return (JSON.parse(localStorage.getItem('deedowl.roadmap.status.v1') ?? '{}') as Record<string, string>)[ownPractice!.id] === 'na' ? 'na' : 'elsewhere'; } catch { return 'elsewhere'; } })();
+  const ownNote = ownMarked && <p className="practice-step-intro"><strong>{ownMarked === 'done' ? 'Done in My plan.' : ownMarked === 'na' ? 'You marked this “doesn’t apply” in My plan.' : `Practice part 2 is already done in My plan, with ${ownOther === 'rental' ? 'the rental purchase' : ownOther === 'c-practice' ? 'the lien practice' : 'the auction practice'}.`}</strong> It’s still here if you’d like more practice.</p>;
+  const p2 = ownMarked ? 'this practice' : 'your part 2';
+  const mine = practiceState() === 'NV' ? 'NV' : mineRaw;
   const [cls, setCls] = useState<ClassFilter>('all');
   const chosen = mine === 'NV' && sale && (SALE_ORDER as string[]).includes(sale) ? (sale as SaleKey) : null;
   const titleOf = (s: SaleKey) => playbookByKey(s)?.title ?? s;
@@ -89,7 +111,11 @@ export default function PracticePage({ sale }: { sale?: string }) {
     return () => window.clearTimeout(t);
   }, [toAuctionDrills]);
   // SID lien certificates are a Clark County, Nevada sale only: not offered to visitors from other states.
-  const auctionSales = SALE_ORDER.filter((s) => s !== 'sid' || !mine || mine === 'NV');
+  // On the lien route the SID run (part 2) comes first.
+  // A reader in another state practicing for a Nevada lien deal gets the SID run only (the other Nevada runs follow
+  // their own state's gate).
+  const lienDealOnly = !!mineRaw && mineRaw !== 'NV' && mine === 'NV';
+  const auctionSales = SALE_ORDER.filter((s) => (s !== 'sid' || !mine || mine === 'NV') && (!lienDealOnly || s === 'sid')).sort((a, b) => (planPath() === 'certificate' ? Number(b === 'sid') - Number(a === 'sid') : 0));
   const auctionTiles = (
     <div className="practice-sales">
       {auctionSales.map((s, i) => {
@@ -124,25 +150,52 @@ export default function PracticePage({ sale }: { sale?: string }) {
         <PracticeRibbon />
         <DealJourneyEntry />
         <NarrowDown config={practiceConfig(!otherState)} intro="Answer two quick questions and we’ll point you to the best practice to start with. Everything else stays on this page below." />
+        {/* Ads only here, above all the practice: never beside the forced-sale runs and drills, and not on the auction or lien routes. */}
+        <AdSpot spot="practice" allow={!chosen && !sale && !ownPractice} />
         <details className="practice-more" open><summary>All the ways to practice: {otherState ? 'a full purchase and quick drills, including auction drills' : 'a full purchase, auctions and quick drills'}</summary>
-        <h2 id="practice-case" className="practice-step">Practice part 2: Buy a rental (the paperwork)</h2>
-        <p className="practice-step-intro">Part 1 was the decisions; part 2 is the paperwork, on a new fictional house. Work one fictional purchase from your budget to the first months of renting it out. Read teaching versions of the paperwork (comparables, a loan quote, an inspection report, a title commitment, a closing statement), each with a guide to reading the real form, and make the calls when things go wrong. You finish with your own deal packet: a budget, a deadline calendar, an evidence log and your questions for each professional.</p>
+        {/* On the auction and lien routes, their own practice (part 2) comes first; the rental purchase is extra. */}
+        {ownPractice ? <>
+        {otherState && <>
+        <h2 id="practice-auction" tabIndex={-1} className="practice-step">{ownMarked ? 'Optional' : 'Practice part 2'}: {ownPractice.id === 'c-practice' && practiceState() === 'AZ' ? `${ownPractice.title} (the Arizona tax lien drill)` : `${ownPractice.title} (auction drills for ${stateByCode(mine!)?.name ?? 'your state'})`}</h2>
+        {ownNote}
+        <p className="practice-step-intro">{ownPractice.id === 'c-practice' && practiceState() === 'AZ' && mineRaw !== 'AZ' ? `The lien deal you saved is in Arizona, so ${p2} is the Arizona tax lien drill.` : <>Our auction and lien practice runs follow Nevada rules, so {p2} is {ownPractice.id === 'c-practice' && practiceState() === 'AZ' ? 'the Arizona tax lien drill' : 'the drills for your own state’s sales, below'}.</>} <a className="btn" href={ownPractice.id === 'c-practice' && practiceState() === 'AZ' ? '#/practice/drills/tax-lien-az' : ownPractice.href} onClick={(e) => { if (ownPractice.id === 'c-practice' && practiceState() === 'AZ') return; if (!sale) return; /* already on the auction drills: scroll to them, don't reload the page */ const el = document.getElementById('practice-drills'); if (el) { e.preventDefault(); el.scrollIntoView({ block: 'start' }); } }}>Open {ownPractice.id === 'c-practice' && practiceState() === 'AZ' ? 'the tax lien drill' : 'the auction drills'} →</a></p>
+        </>}
+        {!otherState && <>
+        <h2 id="practice-auction" tabIndex={-1} className="practice-step">{ownPractice ? `${ownMarked ? 'Optional' : 'Practice part 2'}: ${ownPractice.title} (${lienDealOnly ? 'the Nevada SID lien run' : planPath() === 'certificate' ? 'Nevada auction and lien practice' : 'Nevada auction practice'})` : 'Nevada auction practice: choose a kind of sale'}</h2>
+        {ownNote}
+        <p className="practice-step-intro"><strong>{planPath() === 'certificate' ? (mineRaw && mineRaw !== 'NV' ? `The lien deal you saved is in Nevada, so ${p2} is the Nevada lien certificates (SID) run below.` : `The first run, Nevada lien certificates (SID), is ${p2}; the other runs are extra.`) : (ownMarked ? 'A run at an auction (tax, foreclosure, HOA, sheriff or IRS sale) and three auction drills make up this practice.' : 'A run at an auction (tax, foreclosure, HOA, sheriff or IRS sale) is part of it; the step also asks for three auction drills, so check its test before you mark it done.') + ' The bank-owned, short-sale and SID lien runs are extra.'}</strong></p>
+        <p className="practice-step-intro">Buy a fictional property at one kind of sale, step by step, from research to the day after.</p>
+        <p className="practice-nv-note" role="note"><strong>Clark County practice.</strong> These sales follow local rules. Check your county’s requirements before a real purchase.</p>
+        {auctionTiles}
+        </>}
+        <h2 id="practice-case" className="practice-step">{ownMarked === 'elsewhere' && ownOther === 'rental' && practicePart2Done() ? 'Practice part 2 (done): Buy a rental (the paperwork)' : ownMarked === 'elsewhere' && ownOther === 'rental' ? 'Practice part 2 (marked done): Buy a rental (the paperwork)' : ownPractice ? 'Optional: Buy a rental (the paperwork)' : 'Practice part 2: Buy a rental (the paperwork)'}</h2>
+        <p className="practice-step-intro">{ownMarked === 'elsewhere' && ownOther === 'rental' && practicePart2Done() ? 'This rental purchase counts as your practice part 2 in My plan.' : ownMarked === 'elsewhere' && ownOther === 'rental' ? 'You marked this rental purchase done in My plan, which counts as your practice part 2. It’s still here if you’d like to work through it.' : ownMarked ? 'This rental purchase is extra, if you may buy a listed home later.' : <>On your route, practice part 2 is “<a href="#/practice" onClick={(e) => { const el = document.getElementById('practice-auction'); if (el) { e.preventDefault(); el.scrollIntoView({ block: 'start' }); el.focus({ preventScroll: true }); } }}>{ownPractice.id === 'c-practice' && practiceState() === 'AZ' ? 'the Arizona tax lien drill' : ownPractice.title}</a>”, above; this rental purchase is extra, if you may buy a listed home later.</>} It’s the paperwork, on a new fictional house. Work one fictional purchase from your budget to the first months of renting it out. Read teaching versions of the paperwork (comparables, a loan quote, an inspection report, a title commitment, a closing statement), each with a guide to reading the real form, and make the calls when things go wrong. You finish with your own deal packet: a budget, a deadline calendar, an evidence log and your questions for each professional.</p>
+        <div className="practice-case-go">
+          <a className="btn big" href={`#/practice/case${caseStarted ? `/${caseNext.key}` : ''}`}>{!caseStarted ? 'Start the purchase\u00a0→' : caseNext.packet ? 'See your deal packet\u00a0→' : 'Continue the purchase\u00a0→'}</a>
+          <span className="practice-case-meta">About 45 minutes · {practiceCase.property} · {practiceCase.stateName} rules{practiceCase.state === 'TX' ? ', with the TREC contract' : ''}</span>
+        </div>
+        </> : <>
+        {/* Part 2 already settled on another route (an auction or lien practice): this one is extra now. */}
+        <h2 id="practice-case" className="practice-step">{partTwoElsewhere || partTwoMarked ? 'Optional: Buy a rental (the paperwork)' : 'Practice part 2: Buy a rental (the paperwork)'}</h2>
+        {partTwoMarked && <p className="practice-step-intro"><strong>{roadmapDone().includes('practice') ? 'You marked practice part 2 done in My plan.' : 'You marked practice part 2 “doesn’t apply” in My plan.'}</strong> The rental purchase is still here if you’d like the paperwork practice.</p>}
+        {partTwoElsewhere && <p className="practice-step-intro"><strong>Your practice part 2 is done:</strong> you finished the {roadmapDone().includes('a-practice') ? 'auction practice' : 'lien practice'}. This rental purchase is extra, if you’d like the paperwork for a listed home too.</p>}
+        <p className="practice-step-intro">{partTwoElsewhere || partTwoMarked ? 'This practice is the paperwork, on a new fictional house.' : 'Part 1 was the decisions; part 2 is the paperwork, on a new fictional house.'} Work one fictional purchase from your budget to the first months of renting it out. Read teaching versions of the paperwork (comparables, a loan quote, an inspection report, a title commitment, a closing statement), each with a guide to reading the real form, and make the calls when things go wrong. You finish with your own deal packet: a budget, a deadline calendar, an evidence log and your questions for each professional.</p>
         <div className="practice-case-go">
           <a className="btn big" href={`#/practice/case${caseStarted ? `/${caseNext.key}` : ''}`}>{!caseStarted ? 'Start the purchase\u00a0→' : caseNext.packet ? 'See your deal packet\u00a0→' : 'Continue the purchase\u00a0→'}</a>
           <span className="practice-case-meta">About 45 minutes · {practiceCase.property} · {practiceCase.stateName} rules{practiceCase.state === 'TX' ? ', with the TREC contract' : ''}</span>
         </div>
         {!otherState && <>
-        <h2 id="practice-auction" className="practice-step">{otherState ? 'Auction practice: choose a kind of sale' : 'Nevada auction practice: choose a kind of sale'}</h2>
+        <h2 id="practice-auction" tabIndex={-1} className="practice-step">Nevada practice by kind of sale: auctions, bank-owned homes and short sales</h2>
         <p className="practice-step-intro">Buy a fictional property at one kind of sale, step by step, from research to the day after.</p>
         <p className="practice-nv-note" role="note"><strong>Clark County practice.</strong> These sales follow local rules. Check your county’s requirements before a real purchase.</p>
         {auctionTiles}
+        </>}
         </>}
         <h2 id="practice-drills" className="practice-step">Quick drills: would you buy it?</h2>
         <p className="practice-step-intro"><strong>Each drill is one short, made-up deal.</strong> Work through 2 to 4 missions (value it, check the rent, price the repairs, find the liens, run the numbers), then decide: Buy, Investigate or Pass. Missions are rehearsal: finishing them builds skill, not readiness to buy a real property.</p>
         <DrillList presetTopic={toAuctionDrills ? 'auctions' : undefined} liensFirst={sale === 'sid'} />
         </details>
         <PathNext step="practice" />
-        <AdSpot spot="practice" allow={!chosen} />
       </main>
     );
   }

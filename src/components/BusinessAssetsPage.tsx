@@ -3,7 +3,7 @@ import { BUSINESS_SOURCES, SALE_CHANNELS } from '../lib/businessAssets';
 import BuyerChecklistBox from './BuyerChecklistBox';
 import ByState from './ByState';
 import StatePicker from './StatePicker';
-import { getMyState, useMyState } from '../lib/myState';
+import { getMyState, nameYourState, useMyState } from '../lib/myState';
 import { stateByCode } from '../lib/regions';
 import { BUYING, NEVADA_ONLY_SOURCES, NOTICES, SELLERS } from '../lib/states/businessAssets';
 import Disclaimer from './Disclaimer';
@@ -41,7 +41,7 @@ export const SECTIONS: DrillSection[] = [
     summary: 'Official sellers in your state, where their sales are noticed, and nationwide sources like the IRS and GSA',
     content: () => (
       <>
-        <h3 className="topic-head">Official sellers in your state</h3>
+        <h3 className="topic-head">{nameYourState('Official sellers in your state', getMyState())}</h3>
         <p>Court-appointed receivers, bankruptcy trustees and the sheriff, plus how assignments for the benefit of creditors work (a private process, not a court sale). Each line names its state.</p>
         <ByState lines={SELLERS} />
         <h3 className="topic-head">Where sales are noticed</h3>
@@ -81,12 +81,12 @@ export const SECTIONS: DrillSection[] = [
       <ul className="risk-list">
         <li><strong>Assets are simpler.</strong> Buying equipment or inventory usually leaves the old company’s debts behind, as long as liens are cleared and state taxes are settled, unless the deal is really a merger or continuation of the old business. Ask an attorney.</li>
         <li><strong>Buying the company takes its history.</strong> Buying the shares or membership interests brings its debts, lawsuits and tax bills with it. Get an attorney and a CPA.</li>
-        <li><strong>State taxes.</strong> In {stateByCode(getMyState() ?? '')?.name ?? 'Nevada, California, Arizona, Utah and Texas'}, if you buy a business or its stock of goods, hold back part of the price until the seller shows a tax clearance from the state. Otherwise you can owe the seller’s unpaid taxes. See your state’s rules below.</li>
+        <li><strong>State taxes.</strong> In {stateByCode(getMyState() ?? '')?.name ?? 'Nevada, California, Arizona, Utah and Texas'}, if you buy a business or its stock of goods, hold back part of the price until the seller shows a tax clearance from the state. Otherwise you can owe the seller’s unpaid taxes. {nameYourState('See your state’s rules below.', getMyState())}</li>
         <li><strong>Liens on equipment.</strong> Lenders file UCC financing statements, usually in the state where the business is organized. Search there before you buy. For vehicles, the lien shows on the title. A bankruptcy sale order can clear these liens; a sheriff or tax sale may not.</li>
         <li><strong>Licenses and permits.</strong> Many business, liquor, health and contractor licenses are issued to the owner and don’t simply pass to you. You may need a new license, a transfer approval or a change-of-ownership filing. Confirm with each agency that issued one before you reopen.</li>
         <li><strong>The lease and the name.</strong> The building lease usually needs the landlord’s consent. Trade names, websites and phone numbers must be included in the sale to be yours.</li>
       </ul>
-      <h3 className="topic-head">Tax clearance, liens and bulk sales in your state</h3>
+      <h3 className="topic-head">{nameYourState('Tax clearance, liens and bulk sales in your state', getMyState())}</h3>
       <ByState lines={BUYING} />
       </>
     ),
@@ -159,7 +159,7 @@ export default function BusinessAssetsPage({ section }: { section?: string }) {
         </div>
       )}
       <StatePicker label="Where is the business?" />
-      <DrillDown sections={SECTIONS} active={section} baseHref="#/business-assets" label="Business assets guide" />
+      <DrillDown sections={SECTIONS.map((x) => ({ ...x, summary: typeof x.summary === 'string' ? nameYourState(x.summary, state) : x.summary }))} active={section} baseHref="#/business-assets" label="Business assets guide" />
       <Disclaimer kind="sales" compact />
     </main>
   );

@@ -182,7 +182,7 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
   condo: {
     overview: [
       "“Condo” is a way of owning: you own your unit plus a share of the common areas. A townhouse is a building style: it can be a condo, or a home on its own lot in a planned community with an HOA. When you buy a condo or townhouse in a homeowners association (HOA), you own your unit but share the building or community with everyone else. The HOA collects monthly dues and keeps a savings account (“reserves”) for big repairs like roofs, balconies and concrete. It also sets rules on pets, parking, remodeling and renting. Its board can raise dues and charge “special assessments” (one-time bills) when reserves fall short, and in many states it can foreclose if an owner doesn’t pay.",
-      "In 2021 the Champlain Towers South condo collapsed in Surfside, Florida, killing 98 people. Florida then required inspections and fully funded reserves for older buildings. In some buildings, owners were billed $50,000 to $140,000 each. California has its own balcony laws: condo associations in California must have an engineer or architect inspect exterior elevated elements, such as balconies, walkways and stairs (Civil Code 5551, from SB 326). California apartment buildings with three or more units face similar inspections (SB 721). In Nevada, an HOA’s lien for up to 9 months of unpaid dues can come ahead of the first mortgage. Nevada saw many HOA foreclosure sales after the housing crash. Nevada HOA sales can’t wipe out a mortgage Fannie Mae or Freddie Mac owns while they’re in federal conservatorship, unless the FHFA consents (12 USC 4617(j)).",
+      "In 2021 the Champlain Towers South condo collapsed in Surfside, Florida, killing 98 people. Florida then required inspections and fully funded reserves for older buildings; in some Florida buildings, owners were billed $50,000 to $140,000 each. California has its own balcony laws: condo associations in California must have an engineer or architect inspect exterior elevated elements, such as balconies, walkways and stairs (Civil Code 5551, from SB 326). California apartment buildings with three or more units face similar inspections (SB 721). In Nevada, part of an HOA’s lien (up to 9 months of dues, plus some upkeep charges and capped costs) can come ahead of the first mortgage. Nevada saw many HOA foreclosure sales after the housing crash. Nevada HOA sales generally can’t wipe out a mortgage Fannie Mae or Freddie Mac owns while they’re in federal conservatorship, unless the FHFA consents (12 USC 4617(j)).*",
       "Condos are often the cheapest way into a market, and the HOA handles outside upkeep. The risk is that you’re tied to your neighbors’ decisions. A board that kept dues low for years can leave a big bill for whoever owns the unit when repairs finally come due. Before you buy, read the budget, reserve study, board minutes and rules (including any limits on renting)."
     ],
     bestFor: [
@@ -198,10 +198,10 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
       "People who fall behind on dues. In all five states we cover, an association can foreclose for unpaid dues, under different rules in each. Texas has two sets of rules. A neighborhood (subdivision) HOA usually needs a court order first (Property Code 209.0092). A condo association can sell without going to court, using the usual trustee-sale steps unless its declaration says otherwise, and the owner then has 90 days to buy the home back (82.113). Neither can foreclose for unpaid fines alone. The recorded declaration tells you which rules apply; a townhome can fall under either."
     ],
     costs: [
-      "Monthly HOA dues. In Las Vegas, the Review-Journal reported condo dues of about 50 cents to a dollar per square foot (c. 2016).",
+      "Monthly HOA dues. In Las Vegas, the Review-Journal reported condo dues of about 50 cents to a dollar per square foot (c. 2016).*",
       "Special assessments after Florida’s post-Surfside law. Buildings billed owners $22,000 (Orlando), $50,000-$60,000 (Daytona Beach), and $140,000 (Miami) per unit (NBC News, 2024).",
       "Rising dues as associations build the reserves the law requires.",
-      "Late fees, collection costs and possible HOA foreclosure if dues go unpaid. In Nevada, up to 9 months of assessments plus some costs can come ahead of the first mortgage (NRS 116.3116). Nevada HOA sales can’t wipe out a mortgage Fannie Mae or Freddie Mac owns while they’re in federal conservatorship, unless the FHFA consents.",
+      "Late fees, collection costs and possible HOA foreclosure if dues go unpaid. In Nevada, up to 9 months of assessments, plus some upkeep charges and capped collection costs, can come ahead of the first mortgage (NRS 116.3116). Nevada HOA sales generally can’t wipe out a mortgage Fannie Mae or Freddie Mac owns while they’re in federal conservatorship, unless the FHFA consents.*",
       "Your own unit insurance (interior and contents) on top of the HOA’s master policy."
     ],
     money: [
@@ -249,7 +249,7 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
         }
       },
       {
-        text: "Nevada: an HOA’s lien for up to 9 months of regular assessments can come ahead of the first mortgage (the ‘super-priority’ lien).",
+        text: "Nevada: an HOA’s lien for up to 9 months of regular assessments, plus any exterior upkeep, nuisance-abatement or water- or sewage-leak charges it incurred on the unit and capped collection costs, can come ahead of the first mortgage (the ‘super-priority’ lien, NRS 116.3116(3)).",
         source: {
           label: "Nevada Revised Statutes, NRS 116.3116 (Liens against units for assessments)",
           url: "https://www.leg.state.nv.us/nrs/nrs-116.html"
@@ -263,14 +263,14 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
         }
       },
       {
-        text: "Las Vegas condo buyers get a resale package after making an offer. It shows the assessment, common expenses and budget.",
+        text: "Las Vegas condo buyers get a resale package after making an offer. It shows the assessment, common expenses and budget.*",
         source: {
           label: "Las Vegas Review-Journal: condos as an affordable option in Las Vegas (Ann Friedman, c. 2016)",
           url: "https://www.reviewjournal.com/?p=1043468"
         }
       },
       {
-        text: "Some Las Vegas HOAs ban nightly rentals even when buyers assume they can rent that way.",
+        text: "Some Las Vegas HOAs ban nightly rentals even when buyers assume they can rent that way.*",
         source: {
           label: "Las Vegas Review-Journal: condos as an affordable option in Las Vegas (Ann Friedman, c. 2016)",
           url: "https://www.reviewjournal.com/?p=1043468"
@@ -784,7 +784,7 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
         }
       },
       {
-        text: "Nevada (Las Vegas, Clark County): local TV reported on tenants’ rights after an apartment complex’s foreclosure sale. Nevada’s 60-day notice rule covers homes with up to 4 units (NRS 40.255). In larger buildings, residential tenants rely on federal law: they can stay until the lease ends, or 90 days after a notice to vacate if that is later.",
+        text: "Nevada (Las Vegas, Clark County): local TV reported on tenants’ rights after an apartment complex’s foreclosure sale. Nevada’s 60-day notice rule covers homes with up to 4 units (NRS 40.255). In larger buildings, bona fide residential tenants generally rely on federal law: they can stay until the lease ends, or 90 days after a notice to vacate if that is later.*",
         source: {
           label: "KTNV Channel 13 Las Vegas: Tenants’ futures uncertain after Las Vegas apartment complex foreclosure (Feb. 11, 2026)",
           url: "https://ktnv.com/news/where-are-we-gonna-go-tenants-futures-uncertain-after-las-vegas-apartment-complex-foreclosure"
@@ -836,7 +836,7 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
         year: "2026",
         title: "Las Vegas complex heads to foreclosure auction",
         happened: "The owner of Tides on Twain, a nearly 200-unit complex near Boulder Highway, fell behind on the loan. A notice taped to the leasing office said the owner owed nearly $43 million and the property would be sold at public auction. Residents said nobody had told them.",
-        lesson: "Heavy debt on an older complex leaves no room for error, and the tenants feel it too. In Nevada, the 60-day notice rule after foreclosure covers only homes with up to 4 units (NRS 40.255), so tenants in a large complex rely on federal law: they can stay until the lease ends, or 90 days after a notice to vacate if that is later.",
+        lesson: "Heavy debt on an older complex leaves no room for error, and the tenants feel it too. In Nevada, the 60-day notice rule after foreclosure covers only homes with up to 4 units (NRS 40.255), so bona fide tenants in a large complex generally rely on federal law: they can stay until the lease ends, or 90 days after a notice to vacate if that is later.*",
         source: {
           label: "KTNV Channel 13 Las Vegas: Tenants’ futures uncertain after Las Vegas apartment complex foreclosure (Feb. 11, 2026)",
           url: "https://ktnv.com/news/where-are-we-gonna-go-tenants-futures-uncertain-after-las-vegas-apartment-complex-foreclosure"
@@ -848,7 +848,7 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
         year: "2025",
         title: "Inflated purchase price ends in prison sentences",
         happened: "Investors bought the Williamsburg of Cincinnati apartment complex for $70 million in 2019. But they showed the lender and Fannie Mae a fake contract for over $95 million, which got them a loan of more than $74 million, more than the real price. In 2025 two of the managing members were sentenced to prison for wire fraud conspiracy.",
-        lesson: "Always check the true sale price and get an independent appraisal. Numbers in a sponsor’s pitch can be false.",
+        lesson: "Check the true sale price and consider an independent appraisal: numbers in a sponsor’s pitch can be false.",
         source: {
           label: "U.S. Department of Justice: Four Real Estate Investors Sentenced in Multimillion-Dollar Loan Scheme (2025)",
           url: "https://www.justice.gov/opa/pr/four-real-estate-investors-sentenced-multimillion-dollar-loan-scheme"
@@ -1108,7 +1108,7 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
       "Leasing costs: building out space for new tenants, broker commissions and free rent, often large sums before any rent comes in.",
       "Vacancy: the Gas Company Tower in Los Angeles was only 57% leased in 2024.",
       "Property taxes and insurance. In California, a purchase triggers reassessment to market value (Board of Equalization).",
-      "Transfer taxes: in the City of Los Angeles, Measure ULA can add a 5.5% tax on high-priced sales. Commercial Observer reported it would have applied to the $200 million Gas Company Tower sale, had the buyer not been a government agency.",
+      "Transfer taxes. In Nevada, the county charges a real property transfer tax when the deed is recorded; Analyze shows your county’s rate. In California, the City of Los Angeles’s Measure ULA can add a 5.5% tax on high-priced sales; Commercial Observer reported it would have applied to the $200 million Gas Company Tower sale, had the buyer not been a government agency.",
       "SBA 504 loans charge fees of about 3% of the debt, which can be financed (SBA).",
       "Building systems: elevators, HVAC, roofs and, in older buildings, seismic upgrades (required in some California cities)."
     ],
@@ -1286,7 +1286,7 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
   industrial: {
     overview: [
       "Industrial property includes warehouses, distribution centers, and smaller ‘flex’ or light-industrial buildings used for storage, light manufacturing, contractors and showrooms. The buildings are simple, often described as four walls with a lot of air in between. Tenants usually pay most operating costs under triple-net leases.",
-      "Online shopping drove a huge boom from 2020 to 2022. Vacancy fell to record lows and rents jumped. New warehouses were often fully leased before construction finished, and developers then built a lot of new space. In Nevada, vacancy in Southern Nevada fell to 1.3% in 2022. In California, much of the new space went up in the Inland Empire. In Arizona, much of it went up around Phoenix.",
+      "Online shopping drove a huge boom from 2020 to 2022. Vacancy fell to record lows and rents jumped. New warehouses were often fully leased before construction finished, and developers then built a lot of new space. In Nevada, vacancy in Southern Nevada fell to 1.3% in 2022.* In California, much of the new space went up in the Inland Empire. In Arizona, much of it went up around Phoenix.",
       "Since 2023 demand has cooled. Amazon and other companies gave back space, vacancy rose in the Inland Empire and Phoenix, and rents slipped. Large new buildings without tenants are the most exposed. Small, well-located buildings that local businesses need tend to hold up better."
     ],
     bestFor: [
@@ -1323,14 +1323,14 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
     ],
     facts: [
       {
-        text: "Southern Nevada industrial vacancy was just 1.3% in the third quarter of 2022 (Colliers). More than 8.3 million square feet was under construction.",
+        text: "Southern Nevada industrial vacancy was just 1.3% in the third quarter of 2022 (Colliers). More than 8.3 million square feet was under construction.*",
         source: {
           label: "Las Vegas Review-Journal: Southern Nevada industrial market keeps flooring it (Nov. 2022)",
           url: "https://www.reviewjournal.com/business/business-columns/real-estate-insider/forget-the-brakes-southern-nevada-warehouse-market-keeps-flooring-it-2438760/"
         }
       },
       {
-        text: "North Las Vegas warehouse vacancy was just 0.4% in early 2022.",
+        text: "North Las Vegas warehouse vacancy was just 0.4% in early 2022.*",
         source: {
           label: "Las Vegas Review-Journal: New warehouse project in North Las Vegas sells for $271.5 million (May 27, 2022)",
           url: "https://www.reviewjournal.com/business/new-warehouse-complex-near-speedway-sells-for-271-5m-2460895/"
@@ -1470,7 +1470,7 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
       "Vacancy in the storefront: you carry the building’s mortgage, taxes and insurance with no retail rent while you look for a tenant.",
       "Tenant improvements and build-out. New business tenants often need plumbing, electrical, venting or accessibility work before they can open.",
       "Commercial-grade insurance and code compliance (fire separation between the shop and homes, accessibility for the public area).",
-      "City charges where they exist. San Francisco supervisors looked at a vacancy tax or fee on owners who leave storefronts empty (2017)."
+      "City charges where they exist: ask the city about business licenses and other local charges. In California, San Francisco supervisors looked at a vacancy tax or fee on owners who leave storefronts empty (2017)."
     ],
     money: [
       "Fannie Mae buys loans on homes with a business space (such as a day care, barber shop or doctor’s office) only if the borrower lives there as a principal residence, owns and runs the business, and the property is mainly residential.",
@@ -1627,7 +1627,7 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
   },
   hotel: {
     overview: [
-      "Owning a hotel or motel means owning a business that resells the same rooms every night. Income can rise fast when travel is strong and collapse when it stops. During the 78-day shutdown in 2020, Nevada’s 219 major casinos lost an estimated $6.2 billion. Some Las Vegas properties never reopened.",
+      "Owning a hotel or motel means owning a business that resells the same rooms every night. Income can rise fast when travel is strong and collapse when it stops. During the 78-day shutdown in 2020, Nevada’s 219 major casinos lost an estimated $6.2 billion.* Some Las Vegas properties never reopened.",
       "Small motels are often run by owner-operator families who live on site and do much of the work themselves: the front desk, laundry, cleaning and repairs. Indian immigrants and their children own roughly half of U.S. motels, and many were started by families living behind the lobby (NPR).",
       "Hotels are financed and valued as businesses, not homes, so lenders look at occupancy and room revenue. Franchise brands require upgrades, and old motels can hide huge repair bills. In California, cities bought many motels during the pandemic through Project Homekey; some became housing quickly, while others needed millions in repairs or ended in foreclosure.",
       "Short-term rentals (renting a house or apartment by the night) are a related, small-scale version. Their income depends heavily on local rules. New York City’s 2023 registration law in effect ended most whole-apartment stays under 30 days. Arizona law, by contrast, says a city or town may not ban short-term rentals but may require permits. Arizona HOAs may be able to limit rentals through their recorded declaration (CC&Rs), so read it before you buy.*"
@@ -1667,14 +1667,14 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
     ],
     facts: [
       {
-        text: "During Nevada’s 78-day casino shutdown in 2020, the state’s 219 major casinos lost an estimated $6.2 billion.",
+        text: "During Nevada’s 78-day casino shutdown in 2020, the state’s 219 major casinos lost an estimated $6.2 billion.*",
         source: {
           label: "Las Vegas Review-Journal (via Hawaii Tribune-Herald): Four years ago, Las Vegas’ casinos shut down for 78 days. The fallout was brutal (March 16, 2024)",
           url: "https://www.hawaiitribune-herald.com/?p=318350"
         }
       },
       {
-        text: "Nevada gaming revenue later hit records, $15.5 billion in 2023.",
+        text: "Nevada gaming revenue later hit records, $15.5 billion in 2023.*",
         source: {
           label: "Las Vegas Review-Journal (via Hawaii Tribune-Herald): Four years ago, Las Vegas’ casinos shut down for 78 days. The fallout was brutal (March 16, 2024)",
           url: "https://www.hawaiitribune-herald.com/?p=318350"
@@ -1688,7 +1688,7 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
         }
       },
       {
-        text: "A state auditor estimated Homekey’s average cost at $144,000 per unit.",
+        text: "California’s state auditor estimated Project Homekey’s average cost at $144,000 per unit.",
         source: {
           label: "CalMatters (via KQED): Did Newsom’s $3.8 billion hotels-to-housing program pay off? (May 7, 2026)",
           url: "https://www.kqed.org/news/12082668/did-newsoms-3-8-billion-hotels-to-housing-program-pay-off"
@@ -1899,7 +1899,7 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
         }
       },
       {
-        text: "Las Vegas was among the cities with the biggest rate losses for non-climate-controlled units. Salt Lake City was one of only four large metros with a small increase.",
+        text: "Las Vegas was among the cities with the biggest rate losses for non-climate-controlled units. Salt Lake City was one of only four large metros with a small increase.*",
         source: {
           label: "Scotsman Guide: Self-storage woes continue as sector works through oversupply (Sept. 25, 2026)",
           url: "https://www.scotsmanguide.com/news/self-storage-woes-continue-as-sector-works-through-oversupply/"
@@ -2008,7 +2008,7 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
     costs: [
       "Property taxes every year, with no rent to pay them.",
       "Getting legal and physical access (an easement or a road) if the parcel is landlocked.",
-      "Utilities: extending power lines, drilling a well, or connecting water and sewer. In Rio Verde Foothills, hauled water was projected to cost $20 per 1,000 gallons, versus about $1.65 in Scottsdale.",
+      "Utilities: extending power lines, drilling a well, or connecting water and sewer. In Arizona, Rio Verde Foothills residents were projected to pay $20 per 1,000 gallons of hauled water, versus about $1.65 in Scottsdale.",
       "Survey, title insurance, soil and percolation (septic) tests, and flood-zone checks.",
       "Quiet-title or legal costs after a tax-sale purchase if the title is unclear."
     ],

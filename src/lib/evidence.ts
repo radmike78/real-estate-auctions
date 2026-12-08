@@ -16,26 +16,33 @@ export const EVIDENCE_AREAS: EvidenceArea[] = [
   { key: 'condition', title: 'Condition and repairs', what: 'Inspections and written bids: roof, systems, sewer or septic, foundation.' },
   { key: 'use', title: 'Use and permits', what: 'Zoning, permit history, access and any rental license your city requires.' },
   { key: 'insurance', title: 'Insurance and flood zone', what: 'A written quote for this property, exclusions, and the FEMA flood zone.' },
-  { key: 'income', title: 'Income and expenses', what: 'Rent from leases signed nearby, tax after purchase, HOA, utilities and other costs.' },
+  { key: 'income', title: 'Income and holding costs', what: 'For a rental, rent from leases signed nearby; for every plan, tax after purchase, HOA, utilities and other costs.' },
   { key: 'terms', title: 'Financing and sale terms', what: 'Cash ready, loan conditions, deposits, payment deadlines and any way out.' },
   { key: 'exit', title: 'Exit and reserves', what: 'A downside case that still works, cash reserves, and a fallback plan.' },
 ];
 
 /** A lien certificate isn't the property: the same nine areas (same saved keys), asked about the lien instead. */
 const LIEN_AREAS: Record<string, Pick<EvidenceArea, 'title' | 'what'>> = {
-  sale: { title: 'Sale and certificate', what: 'The parcel, the county’s sale terms and the lien being sold, from the treasurer’s official list.' },
+  sale: { title: 'Sale and certificate', what: 'The parcel, the official sale terms and the lien being sold, from the treasurer’s official list.' },
   title: { title: 'Title and other liens', what: 'Recorded liens and taxes ahead of yours, from a title report on the parcel.' },
   occupancy: { title: 'The parcel itself', what: 'What’s on the land and its access, and whether you’d accept owning it if the lien is never paid.' },
-  condition: { title: 'Redemption and payoff', what: 'How the owner pays it off, the rate you won, and how long you may wait.' },
+  condition: { title: 'Redemption and payoff', what: 'How the owner pays it off, the interest rate it earns, and how long you may wait.' },
   use: { title: 'Later taxes', what: 'Later years’ taxes you may pay to protect the lien, and how they’re added to it.' },
   insurance: { title: 'Enforcing an unpaid lien', what: 'When and how you could foreclose or ask for a deed, and an attorney’s estimate of the cost.' },
   income: { title: 'Interest and records', what: 'How the interest you earn is taxed, and the records to keep.' },
-  terms: { title: 'Payment and deadlines', what: 'Cash ready, the payment deadline and method, and the county’s bidder rules.' },
+  terms: { title: 'Payment and deadlines', what: 'Cash ready, the payment deadline and method, and the official sale rules.' },
   exit: { title: 'Exit and reserves', what: 'What you’d do if it’s never paid, and cash you won’t need while you wait.' },
 };
 
 /** The evidence areas for a kind of sale: a lien certificate's are about the lien. */
-export const areasFor = (kind?: string): EvidenceArea[] => (kind === 'lien' ? EVIDENCE_AREAS.map((a) => ({ ...a, ...LIEN_AREAS[a.key] })) : EVIDENCE_AREAS);
+/** A home you'll live in: the same nine areas, with the two investor ones asked about living there. */
+const HOME_AREAS: Record<string, Pick<EvidenceArea, 'title' | 'what'>> = {
+  income: { title: 'Monthly costs', what: 'Tax after purchase, HOA, insurance, utilities, and any rent from a room or unit you’ll rent out.' },
+  exit: { title: 'Savings and a fallback', what: 'Cash left after closing for repairs and surprises, and what you’d do if your plans change.' },
+};
+
+/** The evidence areas for a kind of sale: a lien certificate's are about the lien; a home's about living there. */
+export const areasFor = (kind?: string, home = false): EvidenceArea[] => (kind === 'lien' ? EVIDENCE_AREAS.map((a) => ({ ...a, ...LIEN_AREAS[a.key] })) : home ? EVIDENCE_AREAS.map((a) => ({ ...a, ...(HOME_AREAS[a.key] ?? {}) })) : EVIDENCE_AREAS);
 
 export interface EvidenceRow {
   source: string;
@@ -122,12 +129,12 @@ export const EVIDENCE_EVENT = 'deedowl:evidence';
 export const emptyRow = (): EvidenceRow => ({ ...EMPTY_ROW });
 
 /** The log as plain text, to download or print. */
-export function logText(name: string, log: EvidenceLog): string {
+export function logText(name: string, log: EvidenceLog, kind?: string, home = false): string {
   const gate = GATES.find((g) => g.key === log.gate);
   const lines = [`Evidence log: ${name}`, 'DeedOwl educational worksheet. A checkmark records your review; it does not clear title or certify a deal.', ''];
-  for (const a of EVIDENCE_AREAS) {
+  for (const a of areasFor(kind, home)) {
     const r = log.rows[a.key] ?? EMPTY_ROW;
-    lines.push(`${r.done ? '[x]' : '[ ]'} ${a.title}: ${a.what}`, `    Source: ${r.source}`, `    Date checked: ${r.checked}`, `    Finding: ${r.finding}`, `    Open question: ${r.open}`, `    Who / by when: ${r.owner}`, '');
+    lines.push(`${r.done ? '[x]' : '[ ]'} ${a.title}: ${a.what}`, `    Source: ${r.source}`, `    Date checked: ${/^\d{4}-\d{2}-\d{2}$/.test(r.checked) ? new Date(`${r.checked}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : r.checked}`, `    Finding: ${r.finding}`, `    Open question: ${r.open}`, `    Who / by when: ${r.owner}`, '');
   }
   lines.push(`Decision: ${gate ? `${gate.label} (${gate.when})` : 'not decided'}`);
   return lines.join('\n');

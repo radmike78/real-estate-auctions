@@ -8,7 +8,7 @@ import { advertisingOpen, useSiteFeatures } from '../lib/siteFeatures';
 import OwlNote from './OwlNote';
 import ProAvatar from './ProAvatar';
 import { FeaturedAds, inArea } from './AdBoxes';
-import { areaLong, useMyArea } from '../lib/myArea';
+import { areaLong, useMyArea, type Area } from '../lib/myArea';
 import { AreaDialog } from './AreaPicker';
 import { stateByCode } from '../lib/regions';
 import { VERIFIED_NOTICE } from '../lib/proVerification';
@@ -74,13 +74,15 @@ interface Props {
   header?: ReactNode; // a heading for the section, shown with the listings
   hideWhenEmpty?: boolean; // for a directory that's a side section of another page: nothing at all until someone is listed
   featured?: boolean; // show the Featured ad box above the list (off where the page shows it elsewhere)
+  fallbackArea?: Area; // the area to show when the visitor chose only a state (Las Vegas for Nevada on Your team)
 }
 
-export default function ProDirectory({ categories, initialCategory = 'any', showCategoryFilter = true, initialLocation = '', notice, header, hideWhenEmpty = false, featured = true }: Props) {
+export default function ProDirectory({ categories, initialCategory = 'any', showCategoryFilter = true, initialLocation = '', notice, header, hideWhenEmpty = false, featured = true, fallbackArea }: Props) {
   const { pros: all, usingSamples, error, loading } = useDirectory();
   // Advertisers in the visitor's state (every state until they pick one), and of those, the ones advertising in the
   // visitor's city or county when they chose one, unless they ask to see the whole state.
-  const [area] = useMyArea();
+  const [myArea] = useMyArea();
+  const area = !myArea?.county && fallbackArea && (!myArea || myArea.state === fallbackArea.state) ? fallbackArea : myArea;
   const [wide, setWide] = useState(false);
   const [picking, setPicking] = useState(false);
   const stateWide = area ? all.filter((p) => p.state === area.state) : all;
@@ -93,7 +95,8 @@ export default function ProDirectory({ categories, initialCategory = 'any', show
   const [q, setQ] = useState<Omit<ProQuery, 'categories'>>({ location: initialLocation, service: 'any', creditProfile: 'any', language: 'any' });
   const active = cat === 'any' ? categories : [cat];
   // "real estate agents", or "professionals" when the list mixes categories.
-  const who = active.length === 1 ? CATEGORIES[active[0]].plural.toLowerCase() : 'professionals';
+  // (Lowercase, but keep an acronym: "CPAs".)
+  const who = active.length === 1 ? ((pl) => (/^[A-Z]{2}/.test(pl) ? pl : pl[0].toLowerCase() + pl.slice(1)))(CATEGORIES[active[0]].plural) : 'professionals';
   const financing = active.some((c) => CATEGORIES[c].financing);
   const serviceOptions = useMemo(() => [...new Set(active.flatMap((c) => servicesFor(c)))], [active.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const languages = useMemo(() => [...new Set(pros.flatMap((p) => p.languages))].sort(), [pros]);
@@ -172,7 +175,9 @@ export default function ProDirectory({ categories, initialCategory = 'any', show
           </OwlNote>
         </div>
       )}
-      {!loading && results.length === 0 && pros.length > 0 && !error && <div className="empty"><OwlNote>No advertisers match yet. Try another city or filter.</OwlNote></div>}
+      {!loading && results.length === 0 && pros.length > 0 && !error && (q.service !== 'any' || q.creditProfile !== 'any' || q.language !== 'any' || (q.location ?? '').trim() !== '' || wide || !local
+        ? <div className="empty"><OwlNote>No advertisers match these choices yet. Try another city or filter.</OwlNote></div>
+        : <div className="empty"><OwlNote><strong>No {who} advertise in {area ? areaLong(area) : 'your area'} yet.</strong>{' '}<button type="button" className="linkish" onClick={() => setWide(true)}>Show all of {stName}</button></OwlNote></div>)}
       <ul className="pro-grid">{results.map((p) => <ProCard key={p.id} p={p} />)}</ul>
     </div>
   );

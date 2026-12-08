@@ -31,7 +31,7 @@ export const nationalOfficialFor = (stateName: string): DealSource[] =>
 /** The kinds of official sellers to look for in any county. */
 export const WHERE_TO_LOOK: { title: string; what: string }[] = [
   { title: 'Tax sales', what: 'The county treasurer or tax collector sells properties (or tax liens) with unpaid property taxes. Look for the county’s tax sale or auction page.' },
-  { title: 'Foreclosure auctions', what: 'Lenders’ trustees sell homes at public auction after a notice of sale is recorded with the county recorder and published.' },
+  { title: 'Trustee sales (foreclosure auctions)', what: 'Lenders’ trustees sell homes at public auction after a notice of sale is recorded with the county recorder and published.' },
   { title: 'Sheriff and court sales', what: 'The sheriff or constable sells property to pay court judgments, including court-ordered foreclosures.' },
   { title: 'Bank-owned and government homes', what: 'Homes a lender or government agency already owns, most often after a foreclosure, sold usually through a listing agent.' },
 ];
@@ -39,14 +39,20 @@ export const WHERE_TO_LOOK: { title: string; what: string }[] = [
 /** What we've already built for a county, on this site. Other counties show the general guide until researched. */
 export const COUNTY_PAGES: Record<string, DealSource[]> = {
   'NV/Clark': [
-    { name: 'Live tax sales', url: '#/live', what: 'Upcoming county tax sales, plus Clark County and IRS parcels, re-checked against the official lists.' },
+    { name: 'Live tax sales', url: '#/live', what: 'Upcoming county tax sales we’ve checked against the official lists, where a county posts one, and IRS sales.' },
     { name: 'Bank-owned & government homes', url: '#/bank-owned', what: 'Where Clark County bank-owned and government homes are listed, and how each one sells.' },
     { name: 'Short sales', url: '#/short-sales', what: 'How short sales work in Nevada and how to find them through an agent.' },
     { name: 'Business assets & closures', url: '#/business-assets', what: 'Court, receiver and government sales of business property and equipment.' },
-    { name: 'Pre-foreclosures (not for sale)', url: '#/pre-foreclosures', what: 'Notices recorded before a foreclosure auction, to follow toward the sale date.' },
+    { name: 'Pre-foreclosures (not for sale)', url: '#/pre-foreclosures', what: 'How a foreclosure moves from the first notice to the auction, and where the notices are filed.' },
     { name: 'Sale guides', url: '#/playbooks', what: 'Rules for tax, trustee, HOA, sheriff and IRS sales in your selected state, step by step.' },
   ],
 };
+/** Statewide pages for a Nevada county with no county-specific list yet. */
+export const NV_STATEWIDE_PAGES: DealSource[] = [
+  { name: 'Sale guides', url: '#/playbooks', what: 'Nevada’s tax sales, SID lien certificates, trustee, HOA, sheriff and IRS sales, bank-owned homes, short sales and commercial property, step by step (with Clark County details; check your county’s own rules).' },
+  { name: 'Bank-owned & government homes', url: '#/bank-owned', what: 'Where Nevada bank-owned and government homes are listed, and how each one sells.' },
+  { name: 'Short sales', url: '#/short-sales', what: 'How short sales work in Nevada and how to find them through an agent.' },
+];
 
 export const countyKey = (state: StateCode, county: string) => `${state}/${county}`;
 
@@ -81,8 +87,10 @@ export const OTHER_SITES: { group: string; sites: DealSource[] }[] = [
 /** How forced sales work in each state, in one line each (from the forced-sales lesson). */
 export const STATE_SALES: Record<StateCode, string[]> = {
   NV: [
-    'Tax sales: about a year after taxes go unpaid, the county issues a tax certificate, and the owner has 2 years (1 if abandoned) to pay. If they don’t, the county treasurer takes title in trust and auctions it with a quitclaim deed (a deed with no promise about title). In all, about 3 years of unpaid taxes (2 if abandoned).',
-    'Foreclosures: trustee auctions at least 3 months after the notice of default, with 20 days’ posted notice. The owner can’t redeem afterward, but if the sale wiped out a junior federal tax lien, the United States can redeem within 120 days (26 USC 7425).',
+    'Tax sales: about a year after taxes go unpaid, the county issues a certificate (a county record, not something you can buy), and the owner has 2 years (1 if abandoned) to pay. If they don’t, the Treasurer takes a deed and holds the property in trust for the state and county, then auctions it with a quitclaim deed (a deed with no promise about title). In all, about 3 years of unpaid taxes (2 if abandoned).',
+    'Foreclosures: trustee auctions at least 3 months after the notice of default, with 20 days’ posted notice. The owner can’t redeem afterward, but if the sale wiped out a junior federal tax lien, the United States can redeem within 120 days (26 USC 7425). For 30 days after the trustee’s deed is recorded (90 days after the sale for anyone who wasn’t properly notified), a lawsuit can still void the sale (NRS 107.080(5), (6)), so ask your title company or attorney before you spend on repairs.',
+    'HOA, sheriff and IRS sales: you get a certificate of sale first, and for a set time the former owner, and some lenders or creditors with liens on the property, can buy it back: 60 days after an HOA sale, 1 year after a sheriff’s sale, 180 days after an IRS seizure sale. Each sale guide says who can redeem and how.',
+    'Lien certificates: not an auction of the property. Counties and cities with special improvement districts (Clark and Washoe counties and some cities) sell their SID lien certificates under NRS 271. You buy the lien, not the property; the owner can redeem for 2 years if there was a home or other significant improvement, as the county or city decides, otherwise 120 days; plan on 2 years until the Treasurer confirms.',
   ],
   CA: [
     'Tax sales: the tax collector sells tax-defaulted property after 5 years (3 for nonresidential commercial), usually online.',
@@ -125,10 +133,13 @@ export const officeLabelsFor = (state: StateCode) => state === 'TX' ? OFFICE_LAB
   ? OFFICE_LABELS.map((o) => o.key === 'sheriff' ? { ...o, name: 'Sheriff or constable' } : o)
   : OFFICE_LABELS;
 
+/** An office only some counties have: special improvement district (SID) lien certificate sales (NRS 271). */
+const SPECIAL_ASSESSMENT = { key: 'specialAssessment', name: 'Special improvement district (SID) lien sale', what: 'You buy a lien certificate, not the property: sale dates, payment and the owner’s time to redeem.' } as const;
+
 /** Keep every office's purpose visible when a county uses one shared page. */
 export const countyOfficeCards = (state: StateCode, offices?: CountyOffices): DealSource[] => {
   const cards = new Map<string, DealSource>();
-  for (const label of officeLabelsFor(state)) {
+  for (const label of [...officeLabelsFor(state).slice(0, 1), ...(offices?.specialAssessment ? [SPECIAL_ASSESSMENT] : []), ...officeLabelsFor(state).slice(1)]) {
     const office = offices?.[label.key];
     if (!office) continue;
     const description = office.contactOnly

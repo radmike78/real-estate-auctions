@@ -46,9 +46,9 @@ const BUY_Q: NarrowQuestion = {
   question: 'How do you want to buy?',
   options: [
     { value: 'agent', label: 'Through an agent', hint: 'Listed homes, bank-owned homes and short sales' },
-    { value: 'auction', label: 'At an auction', hint: 'Tax, foreclosure, sheriff, HOA and IRS sales' },
+    { value: 'auction', label: 'At an auction', hint: 'Tax, foreclosure, sheriff, HOA and IRS sales, and lien certificates where a county sells them' },
   ],
-  suggest: () => ({ value: 'agent', why: 'Buying through an agent lets you inspect, get an appraisal and back out if something’s wrong. Auctions need cash and more research.' }),
+  suggest: () => ({ value: 'agent', why: 'Buying through an agent lets you inspect, get an appraisal and back out if something’s wrong. Auctions usually want full payment (cash or certified funds) at the sale or soon after, and need more research.' }),
 };
 
 const PROPERTY_Q: NarrowQuestion = {
@@ -85,6 +85,7 @@ export const guideKey = (st: string, kind: string) => GUIDE[(st as StateCode) in
 /** Which kinds of sale fit how and what someone wants to buy. */
 function salesFor(buy: string, property: string): { kind: string; why: string }[] {
   if (buy === 'agent') {
+    if (property === 'land') return [{ kind: 'reo', why: 'Banks sell land and manufactured homes they own through an agent, too, with time to check them.' }, { kind: 'tax', why: 'If you’d also buy at auction: most land at auction is sold at county tax sales.' }];
     if (property === 'commercial') return [{ kind: 'commercial', why: 'Due diligence, leases and environmental checks for commercial property.' }, { kind: 'reo', why: 'Banks sell commercial property they own, too.' }];
     return [
       { kind: 'reo', why: 'Bank-owned homes: a normal purchase through an agent, usually as-is, with time to inspect.' },
@@ -94,8 +95,8 @@ function salesFor(buy: string, property: string): { kind: string; why: string }[
   if (property === 'land') return [{ kind: 'tax', why: 'Most land at auction is sold at county tax sales.' }, { kind: 'foreclosure', why: 'Land with a loan against it can also sell at a foreclosure auction, under the same rules as a house.' }];
   if (property === 'commercial') return [{ kind: 'commercial', why: 'What to check before buying commercial property at any sale.' }, { kind: 'foreclosure', why: 'Commercial buildings often sell at foreclosure auctions.' }];
   return [
-    { kind: 'foreclosure', why: 'Foreclosure auctions are the most common, and they happen most weeks.' },
-    { kind: 'tax', why: 'Tax sales come once or twice a year in most counties, with their own rules.' },
+    { kind: 'foreclosure', why: 'Foreclosure auctions are the most common kind, and in larger counties they’re held most weeks.*' },
+    { kind: 'tax', why: 'Tax sales are less frequent (often about once a year)*, with their own rules.' },
   ];
 }
 
@@ -106,11 +107,11 @@ export function findDealsConfig(): NarrowConfig {
     result: ({ buy, property }) => {
       if (buy === 'agent') {
         return [
-          { label: 'A buyer’s agent and an MLS search', href: '#/pros/agent', why: 'Most rentals are bought as regular listings. A buyer’s agent can set up an MLS search that matches your buy box, and you can inspect and back out if something’s wrong.' },
-          { label: 'Bank-owned and government homes', href: '#/bank-owned', why: 'Homes sold by banks, HUD, Fannie Mae and Freddie Mac, usually through an agent.' },
+          { label: 'A buyer’s agent and an MLS search', href: '#/pros/agent', why: `${property === 'commercial' ? 'Commercial property is often bought as a regular listing, through a commercial agent' : property === 'land' ? 'Land and manufactured homes are often bought as regular listings' : 'Most rentals are bought as regular listings'}. A buyer’s agent can set up an MLS search that matches your buy box, and you can inspect and back out if something’s wrong.` },
+          { label: 'Bank-owned and government homes', href: '#/bank-owned', why: property === 'home' ? 'Homes sold by banks, HUD, Fannie Mae and Freddie Mac, usually through an agent.' : 'Banks sell commercial property and land they own too, usually through an agent; HUD, Fannie Mae and Freddie Mac sell homes.' },
           property === 'home'
             ? { label: 'How short sales work', href: '#/short-sales', why: 'Homes an owner sells with the lender’s approval, listed by an agent.' }
-            : { label: 'Official sellers across your state and nationwide', scrollTo: 'deals-national', why: 'Federal agencies and the banks that own the homes, on this page.' },
+            : { label: 'Official sellers across your state and nationwide', scrollTo: 'deals-national', why: 'Federal agencies and the banks that own the properties, on this page.' },
         ];
       }
       return [
@@ -118,6 +119,52 @@ export function findDealsConfig(): NarrowConfig {
         { label: 'How sales work in your state', scrollTo: 'deals-rules', why: 'Who runs each kind of auction and what to check first.' },
       ];
     },
+  };
+}
+
+/** Find financing: which kind of loan to read about first. */
+export function financingConfig(): NarrowConfig {
+  return {
+    questions: [{
+      key: 'goal',
+      question: 'What do you want to finance?',
+      options: [
+        { value: 'home', label: 'A home to live in' },
+        { value: 'auction', label: 'A property at auction', hint: 'Tax, foreclosure, sheriff, HOA or IRS sales' },
+        { value: 'invest', label: 'A flip or a rental' },
+      ],
+      suggest: () => ({ value: 'home', why: 'A home you’ll live in usually has the most loan choices, with the lowest down payments and rates.' }),
+    }],
+    result: ({ goal }) => goal === 'auction'
+      ? [
+        { label: 'Which loan fits? (Buying at auction)', scrollTo: 'fin-options-head', why: 'Most auctions want full payment at the sale or soon after, so a regular mortgage usually can’t close in time.' },
+        { label: 'Compare financing methods', href: '#/learn/financing', why: 'Savings, home equity and private lenders, with what each one costs and risks.' },
+      ]
+      : goal === 'invest'
+        ? [
+          { label: 'Which loan fits? (Fix and flip, Rental investors)', scrollTo: 'fin-options-head', why: 'Short-term renovation loans for a flip; DSCR and portfolio loans for a rental.' },
+          { label: 'Before you call a lender', scrollTo: 'fin-call', why: 'What to ask, and a script for the call.' },
+        ]
+        : [
+          { label: 'Which loan fits? (Buying a home to live in)', scrollTo: 'fin-options-head', why: 'Conventional, FHA, VA and USDA loans, and renovation loans for a home that needs work.' },
+          { label: 'Before you call a lender', scrollTo: 'fin-call', why: 'What to ask, and a script for the call.' },
+        ],
+  };
+}
+
+/** Search: where to start, before the filters. */
+export function searchConfig(): NarrowConfig {
+  return {
+    questions: [BUY_Q],
+    result: ({ buy }) => buy === 'agent'
+      ? [
+        { label: 'Bank-owned and government homes', href: '#/bank-owned', why: 'Homes sold by banks, HUD, Fannie Mae and Freddie Mac, usually through an agent, with time to inspect.' },
+        { label: 'Find deals', href: '#/find-deals', why: 'Your county’s official sources, and agents who can set up a search.' },
+      ]
+      : [
+        { label: 'Find deals', href: '#/find-deals', why: 'Your county’s official sale offices: the Treasurer, the sheriff and trustees’ notices.' },
+        { label: 'Sale guides', href: '#/playbooks', why: 'How each kind of auction works, step by step, before you bid.' },
+      ],
   };
 }
 
@@ -237,7 +284,7 @@ export function practiceConfig(auctionPracticeHere: boolean): NarrowConfig {
           ? { label: 'Auction practice', scrollTo: 'practice-auction', why: 'Buy a fictional property at one kind of sale, step by step, from research to the day after.' }
           : { label: 'Your state’s sale guides', href: '#/playbooks', why: 'Your state’s guides show how its own sales work, step by step; the auction drills below practice the decisions.' });
       } else {
-        picks.push({ label: 'Practice part 2: Buy a rental', scrollTo: 'practice-case', why: 'About 45 minutes. The paperwork and calls of a purchase through an agent, with a deal packet at the end.' });
+        picks.push({ label: 'Buy a rental, start to finish', scrollTo: 'practice-case', why: 'About 45 minutes. The paperwork and calls of a purchase through an agent, with a deal packet at the end.' });
       }
       picks.push({ label: 'Quick drills', scrollTo: 'practice-drills', why: 'One short made-up deal each: value it, check the rent, find the liens, then decide Buy, Investigate or Pass.' });
       return picks.slice(0, 3);

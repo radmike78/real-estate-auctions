@@ -102,7 +102,9 @@ function NoticeDebtLine() {
   const [myState] = useMyState();
   const ca = 'In California, the notice must state the total unpaid balance of the loan plus estimated costs as of its first publication (Civil Code 2924f). That isn’t the opening bid or the property’s value, and the amount can change, so ask the trustee.';
   const other = 'Many notices also list an estimate of the unpaid debt and the form of payment. Some states require it; ask the trustee. The debt estimate and the opening bid can differ, and neither is the property’s value.';
+  const nv = 'In Nevada, the copy of an HOA’s notice of sale served on the owner or posted on the home must state the amount needed to pay off its lien as of the sale date (NRS 116.311635(3)). A trustee’s notice may not list the debt*; ask the trustee. The amount and the opening bid can differ, and neither is the property’s value.';
   if (myState === 'CA') return <li>{dropStateLead(ca, 'CA')}</li>;
+  if (myState === 'NV') return <li>{dropStateLead(nv, 'NV')}</li>;
   if (myState) return <li>{other}</li>;
   return <><li>{other}</li><li>{ca}</li></>;
 }
@@ -229,6 +231,13 @@ export default function PreForeclosurePage({ initialQuery = '', section }: { ini
         sub={guideOpen ? undefined : myState && myState !== 'NV' ? 'Learn how a foreclosure reaches the auction, without contacting anyone.' : 'Follow homes from notice of default to auction, without contacting anyone.'}
       />
 
+      {SHOW_SAMPLE_DATA && rows.length > 0 && (
+        <div className="caution sample-banner" role="note">
+          <strong>These are fictional sample records</strong> for trying out the tracker. None of them is a real property or a real notice. A live feed of Clark County Recorder notices will be
+          connected once a data-use agreement with the Recorder’s office is in place. For real notices, see “Where to find notices” below.
+        </div>
+      )}
+
       <StatePicker label="Where is the home?" />
 
       {!guideOpen && rows.length === 0 && (
@@ -246,7 +255,7 @@ export default function PreForeclosurePage({ initialQuery = '', section }: { ini
         </EmptyState>
       )}
 
-      <div className="caution pre-no-contact" role="alert">
+      <div className="caution pre-no-contact" role="note">
         {myState && myState !== 'NV' ? (
           <p><strong>Do not contact homeowners in foreclosure.</strong> Being behind on payments doesn’t mean the home is for sale.</p>
         ) : (
@@ -264,13 +273,6 @@ export default function PreForeclosurePage({ initialQuery = '', section }: { ini
         </details>
       </div>
 
-
-      {SHOW_SAMPLE_DATA && rows.length > 0 && (
-        <p className="muted">
-          <strong>Sample data:</strong> a live feed of Clark County Recorder notices will be
-          connected once a data-use agreement with the Recorder's office is in place.
-        </p>
-      )}
 
       <DrillDown sections={sections} active={section} baseHref="#/pre-foreclosures" label="Pre-foreclosure guide" />
 
@@ -319,6 +321,7 @@ export default function PreForeclosurePage({ initialQuery = '', section }: { ini
                 <li key={p.id} className="track-card">
                   <div className="track-top">
                     <span className="track-badges">
+                      {SHOW_SAMPLE_DATA && <span className="badge tone-info">Sample</span>}
                       <span className={`badge tone-${info.tone}`}>{info.label}</span>
                       {moved && <span className="badge tone-info">Stage changed</span>}
                     </span>

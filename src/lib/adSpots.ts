@@ -27,7 +27,7 @@ const BUYER_TEAM: Category[] = ['agent', ...LENDERS, 'title_escrow', 'attorney',
 const INVESTOR_TEAM: Category[] = [...BUYER_TEAM, 'insurance', 'property_manager', 'contractor', 'cpa', 'private_lender'];
 
 export const AD_SPOTS: AdSpot[] = [
-  { key: 'finddeals', label: 'Find deals', where: 'after the official sources, before “Other sites”', categories: BUYER_TEAM, on: true },
+  { key: 'finddeals', label: 'Find deals', where: 'at the end of the page, after “Other sites” (agent route only)', categories: BUYER_TEAM, on: true },
   { key: 'analyze', label: 'Analyze a deal', where: 'beside “What’s next”', categories: INVESTOR_TEAM, auto: true, on: true },
   { key: 'toolkit', label: 'My plan', where: 'beside “Your next step”', categories: INVESTOR_TEAM, auto: true, on: true },
   { key: 'deals', label: 'My deals', where: 'after your saved deals', categories: INVESTOR_TEAM },
@@ -35,11 +35,11 @@ export const AD_SPOTS: AdSpot[] = [
   { key: 'learn', label: 'Learn (the list of lessons) and strategy guides', where: 'after the lessons, and at the end of each strategy guide (not the auctions guide)', categories: INVESTOR_TEAM },
   { key: 'lesson', label: 'Lessons (not the forced-sales lesson)', where: 'at the end of the lesson', categories: INVESTOR_TEAM },
   { key: 'decide', label: 'Decide', where: 'at the end of the page', categories: INVESTOR_TEAM },
-  { key: 'practice', label: 'Practice (the main page)', where: 'at the end of the page', categories: INVESTOR_TEAM },
+  { key: 'practice', label: 'Practice (the main page)', where: 'under the “Not sure where to start?” questions, above the practice list', categories: INVESTOR_TEAM },
   { key: 'drill', label: 'Practice drills (not forced-sale, lien or short-sale drills)', where: 'at the end of the drill', categories: INVESTOR_TEAM },
   { key: 'practiceCase', label: 'Practice purchase', where: 'at the end of each step', categories: BUYER_TEAM },
   { key: 'guides', label: 'Guides (the list)', where: 'at the end of the page', categories: INVESTOR_TEAM },
-  { key: 'playbook', label: 'Sale guides for bank-owned homes and short sales', where: 'at the end of those guides and the list of guides', categories: BUYER_TEAM },
+  { key: 'playbook', label: 'Sale guides for bank-owned homes and short sales', where: 'at the end of those two guides', categories: BUYER_TEAM },
   { key: 'bankowned', label: 'Bank-owned and government homes', where: 'at the end of the page', categories: BUYER_TEAM },
   { key: 'shortsales', label: 'Short sales (for buyers)', where: 'at the end of the page', categories: BUYER_TEAM },
   { key: 'financing', label: 'Financing', where: 'at the end of the page', categories: [...LENDERS, 'private_lender'] },

@@ -1,10 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { QUESTIONS, rank, STRATEGIES, type Answers } from './decide';
+import { stateNote, QUESTIONS, rank, STRATEGIES, type Answers } from './decide';
 
 const top = (a: Answers) => rank(a)[0].strategy.key;
 
 describe('Decide', () => {
   it('points typical people to the strategy that fits', () => {
+    // Round 24 verifier: the goal bonus never lifts a strategy your answers rule out, and a house hacker keeps the house hack.
+    expect(top({ goal: 'quick', cash: '10to50', ready: 'ready', borrow: 'live', time: 'parttime', hands: 'none', risk: 'high', market: 'com' } as Answers)).not.toBe('flip');
+    expect(top({ goal: 'growth', cash: '10to50', ready: 'ready', borrow: 'cash', time: 'parttime', hands: 'diy', risk: 'low', market: 'res' } as Answers)).not.toBe('brrrr');
+    expect(top({ goal: 'income', cash: '10to50', ready: 'ready', borrow: 'live', time: 'weekly', hands: 'hire', risk: 'low', market: 'res' } as Answers)).toBe('househack');
+    expect(top({ goal: 'income', cash: '10to50', ready: 'ready', borrow: 'cash', time: 'parttime', hands: 'diy', risk: 'high', market: 'com' } as Answers)).not.toBe('apartments');
+    // Round 25: with hired help or none, the cash answer still holds Apartments back behind a clean rental.
+    for (const hands of ['hire', 'none']) expect(top({ goal: 'income', cash: '10to50', ready: 'ready', borrow: 'cash', time: 'parttime', hands, risk: 'high', market: 'com' } as Answers)).not.toBe('apartments');
+    // Round 24: a reader whose goal is reselling, ready and borrowing to invest, gets the flip first.
+    expect(top({ goal: 'quick', cash: '50to150', ready: 'ready', borrow: 'invest', time: 'weekly', hands: 'hire', risk: 'medium', market: 'res' } as Answers)).toBe('flip');
     expect(top({ goal: 'learn', cash: 'under10', borrow: 'unsure', time: 'weekly', hands: 'hire', risk: 'low', market: 'unsure' })).toBe('practice');
     expect(top({ goal: 'income', cash: '10to50', borrow: 'live', time: 'weekly', hands: 'diy', risk: 'medium', market: 'res' })).toBe('househack');
     expect(top({ goal: 'income', cash: '50to150', borrow: 'invest', time: 'weekly', hands: 'hire', risk: 'medium', market: 'res' })).toBe('rental');
@@ -32,7 +41,7 @@ describe('Decide', () => {
 
   it('reminds auction buyers to buy only from the official seller (CLAUDE.md)', () => {
     const a = STRATEGIES.find((s) => s.key === 'auction')!;
-    expect(a.checklist.some((c) => /official seller/.test(c.text) && /Never contact homeowners/.test(c.text))).toBe(true);
+    expect(a.checklist.some((c) => /official seller/.test(c.text) && /Don’t contact the owner or anyone living there/.test(c.text))).toBe(true);
   });
 });
 
@@ -52,4 +61,19 @@ describe('not yet: under $10,000', () => {
     const r = rank({ goal: 'quick', cash: 'under10', ready: 'ready', borrow: 'cash', time: 'parttime', hands: 'diy', risk: 'high', market: 'res' } as never);
     expect(r[0].strategy.key).toBe('practice');
   });
+});
+
+it('marks the strategy that serves the reader’s goal, even when it ranks lower', () => {
+  const r = rank({ goal: 'quick', cash: '50to150', ready: 'ready', borrow: 'invest', time: 'weekly', hands: 'hire', risk: 'medium', market: 'res' });
+  expect(r.find((m) => m.strategy.key === 'flip')!.goalFit).toBe(true);
+  expect(r.find((m) => m.strategy.key === 'rental')!.goalFit).toBe(false);
+});
+
+it('tells every Nevada reader about SID lien certificates, with Clark County’s guide named as Clark’s', () => {
+  expect(stateNote('auction', 'NV', 'Clark')).toMatch(/Clark County/);
+  expect(stateNote('auction', 'NV', null)).toMatch(/Clark County/);
+  expect(stateNote('auction', 'NV', 'Washoe')).toMatch(/In your county/);
+  expect(stateNote('auction', 'NV', 'Washoe')).toMatch(/SID/);
+  // Washoe County holds its own special assessment sales: the lien option isn't hidden from its readers.
+  expect(stateNote('passive', 'NV', 'Washoe')).toMatch(/Washoe County’s, set their own rules/);
 });

@@ -31,6 +31,9 @@ function read(): Area | null {
   }
 }
 
+/** The area last saved, whatever the visitor's state is now (it can differ after Analyze's State field changed it). */
+export const storedArea = (): Area | null => read();
+
 /** The chosen area, or null. A city counts only while its state is still the visitor's state. */
 export function getMyArea(): Area | null {
   const state = getMyState();
@@ -76,6 +79,6 @@ export function areaLong(a: Area): string {
 /** "Henderson, NV", "Clark County, NV" or "Nevada". */
 export function areaLabel(a: Area): string {
   if (a.city) return `${a.city}, ${a.state}`;
-  if (a.county) return `${a.county} County, ${a.state}`;
+  if (a.county) return `${countyName(a.county)}, ${a.state}`;
   return stateByCode(a.state)?.name ?? a.state;
 }

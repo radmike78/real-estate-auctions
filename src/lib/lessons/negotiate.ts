@@ -29,7 +29,7 @@ export const negotiate: Lesson = {
         'Besides the price, an offer sets:',
         { list: [
           'Earnest money: a good-faith deposit, usually held by the title or escrow company. A valid cancellation may entitle you to a refund, but release procedures, disputes and nonrefundable fees can affect what you receive and when. If you back out without a contract right, you can lose it.',
-          'Contingencies: conditions that let you cancel. It’s a good idea to make an offer contingent on getting financing and on a satisfactory inspection. Offers can also depend on the appraisal and a clear title.',
+          'Contingencies: conditions that let you cancel. Many buyers make an offer contingent on getting financing (if they’re borrowing) and on a satisfactory inspection; whether that fits depends on your situation and risk tolerance. Offers can also depend on the appraisal and a clear title.',
           'Deadlines: how many days you have for inspections, loan approval and closing. Missing one can waive your right to cancel.',
           'Who pays which costs, and what stays with the property.',
         ] },
@@ -40,12 +40,12 @@ export const negotiate: Lesson = {
     {
       heading: 'Buying a home listed for sale, state by state',
       blocks: [
-        'Most first rentals are bought from a listing, through an agent, on your state’s standard contract. The steps are the same everywhere (offer, deposit, inspection, appraisal, title, closing); the form, the default deadlines and who runs the closing differ.',
+        'Most first rentals are bought from a listing, through an agent, on the standard local purchase contract (usually the Realtors’ form). The steps are the same everywhere (offer, deposit, inspection, appraisal, title, closing); the form, the default deadlines and who runs the closing differ.',
         {
           table: {
             head: ['State', 'Contract and deadlines', 'Who closes'],
             rows: [
-              ['Nevada', 'The Realtors’ residential purchase agreement. You set the due diligence period (your window to inspect and cancel) in the contract; write the end date on your calendar.', 'A title company acts as escrow.'],
+              ['Nevada', 'The Realtors’ residential purchase agreement. You set the due diligence period (your window to inspect and cancel) in the contract; write the end date on your calendar. For most home sales, the seller must give you the Seller’s Real Property Disclosure form at least 10 days before closing; if it doesn’t arrive by then, you can cancel before closing without penalty (NRS 113.130, 113.150(1)). If it discloses a defect whose repair your contract doesn’t already limit, you have 4 working days to cancel by a written, notarized notice served on escrow, or on the seller or the seller’s agent if there’s no escrow (NRS 113.150(2), (3)). Some sales are exempt, such as a trustee’s foreclosure sale, a builder’s first sale of a new home, a sale between relatives, or certain sales by someone handling the property for an owner who has died or can’t act for themselves (NRS 113.130(2)). For a home in an HOA, you can cancel in writing until midnight of the fifth calendar day after you receive the resale package, if the sale hasn’t closed (NRS 116.4109(2)); some sales are exempt, so ask your agent.', 'A title company acts as escrow.'],
               ['California', 'The C.A.R. Residential Purchase Agreement. Investigation, loan, appraisal and document-review contingencies default to 17 days after acceptance in the current California REALTORS® form;* after that the seller can give you a notice to remove them within 2 days or risk cancellation.* Use your signed agreement for the actual deadlines and have your agent confirm the dates; forms and negotiated terms can differ.', 'An escrow company (or a title company’s escrow), with the agent’s instructions.'],
               ['Arizona', 'The Arizona REALTORS® Residential Resale Purchase Contract, with a 10-day inspection period by default. Disapprove items or cancel in writing before it ends.', 'A title company acts as escrow.'],
               ['Utah', 'The state-approved Real Estate Purchase Contract (REPC). You and the seller set the due diligence, financing and appraisal, and settlement deadlines; missing the due diligence deadline can cost your earnest money.', 'A title company handles settlement.'],
@@ -77,9 +77,9 @@ export const negotiate: Lesson = {
         'Once the contract takes effect (the signed acceptance is delivered; your contract calls this the effective date or acceptance), a set of deadlines starts. Your contract sets the dates; these are the usual steps, in order:',
         { list: [
           'Deposit: deliver your earnest money to the escrow or title company by the contract’s deadline. Confirm wiring instructions by phone first (see below).',
-          'Inspection: schedule it right away, so you can decide before your inspection period ends (in your state’s contract it may have another name, such as an option period).',
+          'Inspection: schedule it right away, so you can decide before your inspection period ends (your contract may call it something else, such as the due-diligence period).',
           'Appraisal: if you’re borrowing, the lender orders it. If it comes in low, you can renegotiate, bring more cash, or cancel if your contract allows it.',
-          'Title and HOA: the title company searches the records and sends a title commitment (some states call it a preliminary report). Read what it lists as exceptions, and read any HOA documents within your review period.',
+          'Title and HOA: the title company searches the records and sends a title commitment (some states call it a preliminary report). Read what it lists as exceptions, and read any HOA documents as soon as they arrive (the table above gives any deadline the law sets to cancel over them).',
           'Final loan approval: the lender confirms your income, savings and the property. For most home loans, you get a Closing Disclosure at least three business days before closing. A loan made for a business purpose, as many investment-property loans are, may not come with one; ask your lender what you’ll receive and when.',
           'Insurance: have the policy in place from the day the property becomes yours.',
           'Final walkthrough: check that the property is in the condition the contract promises.',

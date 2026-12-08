@@ -15,11 +15,11 @@ export default function SidCertificates({ certificates, ago }: { certificates: F
   const publisher = certificates[0].publishedBy;
   return (
     <section aria-labelledby="sid-head">
-      <h2 id="sid-head">Special assessment (SID) lien certificates</h2>
+      <h2 id="sid-head">Special improvement district (SID) lien certificates</h2>
       <p><span className="badge tone-info badge-wrap">Lien certificate sale, not a property sale</span></p>
       <p>
         You buy the right to be repaid an unpaid special improvement district assessment plus 1% a month. The owner keeps the home and
-        can still pay it off. You can ask for a deed only if they don’t redeem in time (120 days, or 2 years if there’s a building).{' '}
+        can still pay it off. You can ask for a deed only if they don’t redeem in time: 2 years if the parcel had a home or other significant permanent improvement (as the city or county decides), otherwise 120 days. After that, you must give the owner the notice the law requires (usually through your attorney), the owner still has 60 days to pay, and any delinquent taxes must be paid before the deed (NRS 271.595)*.{' '}
         <a href="#/playbooks/sid">How lien certificates work&nbsp;→</a>
       </p>
       <p className="muted">

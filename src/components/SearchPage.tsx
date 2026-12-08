@@ -14,6 +14,8 @@ import BuyerChecklistBox from './BuyerChecklistBox';
 import { checklistForFilters } from '../lib/buyerChecklists';
 import NoListingsYet from './NoListingsYet';
 import PageHero from './PageHero';
+import NarrowDown from './NarrowDown';
+import { searchConfig } from '../lib/narrow';
 import ClassSwitch from './ClassSwitch';
 import { typesFor, type ClassFilter } from '../lib/propertyClass';
 
@@ -117,14 +119,15 @@ export default function SearchPage({ initialLocation = '', initialSaleTypes = []
         </form>
         <ClassSwitch value={filters.propertyClass} onChange={setClass} />
         {SHOW_SAMPLE_DATA && <span className="pill">Sample data · Clark County, NV</span>}
-        <a className="small" href="#/live">Verified live tax sales&nbsp;→</a>
+        <a className="small" href="#/live">Live tax sales&nbsp;→</a>
       </div>
       {SHOW_SAMPLE_DATA && (
         <div className="caution sample-banner" role="note">
-          <strong>These are fictional sample listings</strong> for trying out the search. None of them is for sale. For real, verified parcels, see <a href="#/live">Live tax sales</a>.
+          <strong>These are fictional sample listings</strong> for trying out the search. None of them is for sale. For real sales, see <a href="#/live">Live tax sales</a> and your county’s list in <a href="#/find-deals">Find deals</a>.
           {getMyState() && getMyState() !== 'NV' && <> For real sales in your selected state, start at <a href="#/find-deals">Find deals</a>, which lists your county’s official offices.</>}
         </div>
       )}
+      <div className="page search-narrow"><NarrowDown config={searchConfig()} intro="Answer one question and we’ll point you to two places to start. The filters stay below." /></div>
       <div className="search-layout">
         {/* On phones the filters fold away behind one button, so results start right under the search bar. */}
         <details className="filters-wrap" open={filtersOpen} onToggle={(e) => setFiltersOpen((e.target as HTMLDetailsElement).open)}>
@@ -154,7 +157,7 @@ export default function SearchPage({ initialLocation = '', initialSaleTypes = []
               </div>
             </div>
           </div>
-          {(filters.saleTypes.length > 0 || filters.statuses.length > 0) && <BuyerChecklistBox list={checklistForFilters(filters.saleTypes, filters.statuses)} guideState="NV" />}
+          {results.length > 0 && (filters.saleTypes.length > 0 || filters.statuses.length > 0) && <BuyerChecklistBox list={checklistForFilters(filters.saleTypes, filters.statuses)} guideState="NV" />}
           {view === 'map' ? <MapView properties={results} onSearchArea={(bounds) => update({ bounds })} /> : <ResultsList properties={results} />}
           <Disclaimer kind="sales" compact />
         </section>

@@ -1,4 +1,7 @@
+import { loadDeals } from './lib/analyze';
+import { adoptLinkedDeal } from './lib/roadmapState';
 import AccountPage, { AccountBar } from './components/AccountPage';
+import { clearEarlyRedemptionEnds, settleHomes, settleAllSteps } from './lib/dealStage';
 import { continueAsGuest, useAccountRuntime } from './lib/account';
 import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
 import WelcomeGate, { StateBar } from './components/WelcomeGate';
@@ -187,7 +190,7 @@ function parseHash(): Route {
   if (h === 'decide') return { page: 'decide' };
   if (h === 'find-deals') return { page: 'finddeals' };
   if (h === 'deals') return { page: 'deals' };
-  const packet = h.match(/^deals\/packet\/(d[a-z0-9]{1,20})(?:\/(plan|dates|cash|evidence|pros|decision|owned))?$/);
+  const packet = h.match(/^deals\/packet\/(d[a-z0-9]{1,20})(?:\/(plan|dates|cash|evidence|pros|decision|owned|sale-day))?$/);
   if (packet) return { page: 'dealPacket', id: packet[1], section: packet[2] };
   if (h === 'homeowner-help') return { page: 'homeowner' };
   if (h === 'guides') return { page: 'guides', q };
@@ -222,6 +225,81 @@ function parseHash(): Route {
   return { page: 'notFound' };
 }
 
+/** After an in-app page change, move focus to the new page once it has rendered (a lazy page can take a moment): to
+ *  its main heading, or, when the page scrolled to a section, to that section's heading (so the next Tab stays there).
+ *  Focus a page set itself (a field, a step) is left alone; focus left behind in the header or footer is moved. */
+function focusNewPage(backOrForward = false) {
+  let tries = 0;
+  let seen = false;
+  // The page being left: its heading may still be there for a moment while the new page loads.
+  const old = document.querySelector<HTMLElement>('main h1');
+  const go = () => {
+    const a = document.activeElement;
+    if (a && a !== document.body && document.contains(a) && a.closest('main')) return;
+    const h = document.querySelector<HTMLElement>('main h1');
+    // (The same heading can stay when only the section changes, so it counts after a few tries.)
+    // (Up to about 8 seconds: a page's code can be slow to load on a phone.)
+    if (!h || (h === old && tries < 6)) { if (tries++ < 160) setTimeout(go, 50); return; }
+    // One more short wait once the page is there: a page scrolls to its section just after it renders.
+    if (!seen) { seen = true; setTimeout(go, 120); return; }
+    const tries2: HTMLElement[] = [];
+    // Back and Forward restore where you were: deep in the page, focus stays put (the title is off screen); near the
+    // top, it goes to the title.
+    if (backOrForward && window.scrollY > 40) {
+      // Deep in the page: the first section heading in view below the sticky header (never a card's name), so a screen
+      // reader says where you are and the next Tab continues from there; else the title.
+      const top = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0;
+      // Only what's really shown and not covered (by the sticky header, say): not inside a closed <details>, hidden or
+      // aria-hidden, and on top at its own spot; each tried until focus sticks.
+      const seen = (x: HTMLElement) => {
+        if (!((typeof x.checkVisibility === 'function' ? x.checkVisibility() : x.offsetParent !== null) && !x.closest('[hidden], [aria-hidden="true"]'))) return false;
+        const r = x.getBoundingClientRect();
+        if (!(r.height > 0 && r.top >= top && r.top < window.innerHeight * 0.7)) return false;
+        const at = document.elementFromPoint(Math.min(r.left + 6, window.innerWidth - 1), r.top + Math.min(r.height / 2, 10));
+        return !!at && (x === at || x.contains(at));
+      };
+      const tryFocus = (els: HTMLElement[]) => {
+        for (const t of els.slice(0, 6)) {
+          if (t.tagName !== 'SUMMARY' && t.tagName !== 'A' && t.tagName !== 'BUTTON' && !t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+          t.focus({ preventScroll: true });
+          if (document.activeElement === t) return true;
+        }
+        return false;
+      };
+      // The topmost heading, link or button in view, so the next Tab continues from where you are (not below it).
+      const topOf = (x: HTMLElement) => x.getBoundingClientRect().top;
+      if (tryFocus([...document.querySelectorAll<HTMLElement>('main h2, main summary, main h3, main a[href], main button')].filter(seen).sort((x, y) => topOf(x) - topOf(y)))) return;
+      // Else the section heading just above the view.
+      const above = [...document.querySelectorAll<HTMLElement>('main h2, main summary')].filter((x) => { const r = x.getBoundingClientRect(); return r.height > 0 && r.top < top; }).pop();
+      if (above) {
+        if (above.tagName !== 'SUMMARY' && !above.hasAttribute('tabindex')) above.setAttribute('tabindex', '-1');
+        above.focus({ preventScroll: true });
+        if (document.activeElement === above) return;
+      }
+    }
+    // The section the address names (/toolkit/cash, /playbooks/…/<section>, ?section=…): its heading, whether the page
+    // scrolled to it or opened it in place (the title doesn't change then).
+    const q = new URLSearchParams(window.location.search).get('section');
+    const segs = window.location.pathname.split('/').filter(Boolean);
+    const sec = !backOrForward && (q || segs.length > 1) ? document.getElementById(q ?? segs[segs.length - 1]) : null;
+    // (A heading only screen readers see is skipped: the page title already names that section.)
+    // The section's own first heading; one only screen readers see means the title already names it: the title then.
+    const first = sec && sec.closest('main') ? (sec.matches('h2, h3, summary') ? sec : sec.querySelector<HTMLElement>('h2, h3, summary')) : null;
+    const head = first && !first.classList.contains('sr-only') ? first : null;
+    if (head) tries2.push(head);
+    // Scrolled to a section with no id of its own: the first section heading in view (never a card's name).
+    else if (!backOrForward && window.scrollY > 40) tries2.push(...[...document.querySelectorAll<HTMLElement>('main h2, main summary')].filter((x) => { const r = x.getBoundingClientRect(); return r.height > 0 && r.top >= 0 && r.top < window.innerHeight * 0.6; }).slice(0, 3));
+    tries2.push(h);
+    // The first one that takes focus (a heading can refuse it).
+    for (const t of tries2) {
+      if (t.tagName !== 'SUMMARY' && !t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+      t.focus({ preventScroll: true });
+      if (document.activeElement === t) return;
+    }
+  };
+  setTimeout(go, 60);
+}
+
 export default function App() {
   const features = useSiteFeatures();
   const account = useAccountRuntime(!!features?.accounts);
@@ -234,14 +312,18 @@ export default function App() {
   // The prerendered first page is only right until the reader moves to another page.
   useEffect(() => { if (nav > 0) releasePrerender(); }, [nav]);
 
+  useEffect(() => { try { settleHomes(); clearEarlyRedemptionEnds(); for (const d of loadDeals()) settleAllSteps(`analyzed:${d.id}`); } catch { /* storage unavailable */ } }, []);
   useEffect(() => {
-    const onNav = () => {
+    const onNav = (e?: Event) => {
       releasePrerender(); // the first page's prerendered copy belongs to that page only
       upgradeLegacyHash(); // an old "#/x" address set by anything still writing hashes
       setRoute(parseHash());
       setPath(hashPath());
       setNav((n) => n + 1);
       window.scrollTo(0, 0);
+      // A screen reader or keyboard user lands on the new page's title (focus would otherwise drop to the page body).
+      // Pages that move focus themselves (a step or a field in the address) win: only focus still on the body moves.
+      focusNewPage(e?.type === 'popstate');
     };
     // Links inside the app open without reloading the page.
     const onClick = (e: MouseEvent) => {
@@ -252,11 +334,22 @@ export default function App() {
       const to = toPath(a.getAttribute('href')!);
       if (to === `${window.location.pathname}${window.location.search}`) {
         // Already here: a link to a section of this page (e.g. /toolkit/buy-box) scrolls to it; others go to the top.
+        // A link to a roadmap step on this page (Continue again): the roadmap opens the step and focuses it.
+        if (new URLSearchParams(to.split('?')[1] ?? '').get('step')) { window.dispatchEvent(new CustomEvent('deedowl:navigate')); return; }
         const requestedSection = new URLSearchParams(to.split('?')[1] ?? '').get('section');
         const sec = document.getElementById(requestedSection ?? to.split('?')[0].split('/').pop() ?? '');
         for (let p = sec; p; p = p.parentElement) if (p instanceof HTMLDetailsElement) p.open = true;
-        return sec ? sec.scrollIntoView() : window.scrollTo(0, 0);
+        if (!sec) return window.scrollTo(0, 0);
+        sec.scrollIntoView();
+        // Focus follows: to the section's heading, so the next Tab is there (not back at the link).
+        const head = sec.matches('h2, h3, summary') ? sec : sec.querySelector<HTMLElement>('h2, h3, summary');
+        const t = head ?? sec;
+        if (t.tagName !== 'SUMMARY' && !t.hasAttribute('tabindex')) t.setAttribute('tabindex', '-1');
+        t.focus({ preventScroll: true });
+        return;
       }
+      // A step link that names a property opens on that property (only when clicked: a reload keeps your own pick).
+      if (/[?&]deal=/.test(to)) adoptLinkedDeal(to.split('?')[1] ?? '');
       navigate(to);
     };
     // Show every "#/x" link as a real "/x" address, now and whenever the page changes.

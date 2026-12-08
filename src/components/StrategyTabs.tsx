@@ -1,5 +1,6 @@
 import { workStorage as localStorage } from '../lib/workStorage';
 import { useEffect, useState, type ReactNode } from 'react';
+import AnnouncedResults from './AnnouncedResults';
 
 export interface Strategy {
   key: string;
@@ -37,7 +38,7 @@ export default function StrategyTabs({ strategies, initial, onChange, hideTabs =
   }, [initial]); // eslint-disable-line react-hooks/exhaustive-deps
   const current = strategies.find((s) => s.key === active) ?? strategies[0];
   return (
-    <div className="strategy">
+    <AnnouncedResults className="strategy">
       {hideTabs ? null : <div className="strategy-tabs" role="tablist" aria-label="What you plan to do">
         {strategies.map((s) => (
           <button key={s.key} type="button" role="tab" id={`tab-${s.key}`} aria-selected={s.key === current.key} aria-controls={`panel-${s.key}`} className={s.key === current.key ? 'on' : ''} onClick={() => setActive(s.key)}>
@@ -47,6 +48,6 @@ export default function StrategyTabs({ strategies, initial, onChange, hideTabs =
       </div>}
       <p className="strategy-about">{current.about}</p>
       {hideTabs ? <div>{current.render()}</div> : <div role="tabpanel" id={`panel-${current.key}`} aria-labelledby={`tab-${current.key}`}>{current.render()}</div>}
-    </div>
+    </AnnouncedResults>
   );
 }

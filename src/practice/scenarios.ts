@@ -12,7 +12,7 @@
 //  - Every number is a practice number. Investor max bids use the same calculator as the real tool.
 
 import { maxSafeBid, BLANK_INPUTS, type BidInputs } from '../lib/bidCalc';
-import { CHECKLISTS, forCommercial, forLand, type BuyerChecklist } from '../lib/buyerChecklists';
+import { CHECKLISTS, detailForState, forCommercial, forLand, type BuyerChecklist } from '../lib/buyerChecklists';
 import { playbookByKey, type Playbook } from '../lib/playbooks';
 import { fmtMoney } from '../lib/status';
 import { incomeValue, PRACTICE_PROPERTIES, type PracticeProperty } from './properties';
@@ -211,7 +211,7 @@ function commercialTeam(p: PracticeProperty, sale: SaleKey): Task[] {
               label: certificate ? 'Ask what you can do during redemption' : 'Ask what taking over looks like',
               send: `Hi Drew, if I buy ${p.address}, can you manage it? There are tenants.`,
               reply: certificate
-                ? `Yes, but during the redemption period you'd hold a certificate of sale, not the deed. ${sale === 'sheriff' ? 'After a sheriff’s sale, a buyer can collect rents meanwhile, but they’re subtracted from what a redeemer pays (NRS 21.250).' : 'After an IRS sale, what you can do about rent and possession depends on state law.'} Let’s plan it with your attorney, and take over fully once you have the deed. (Simulated reply.)`
+                ? `Yes, but during the redemption period you'd hold a certificate of sale, not the deed. ${sale === 'sheriff' ? 'After a sheriff’s sale, a buyer can collect rents meanwhile, but rent collected, or that the buyer was entitled to collect, is subtracted from what a redeemer pays (NRS 21.250).' : 'After an IRS sale, what you can do about rent and possession depends on state law.'} Let’s plan it with your attorney, and take over fully once you have the deed. (Simulated reply.)`
                 : residentialTenants(p)
                   ? 'Yes. Once you own it we send every tenant the notices your attorney says this kind of sale needs, telling them who the new owner is and where to pay rent, and we confirm each tenant’s lease and security deposit in writing. (Simulated reply.)'
                   : 'Yes. Once you own it we send every tenant a letter saying who the new owner is and where to pay rent, and ask each tenant to sign an estoppel certificate confirming their rent, deposit, lease term and any claims. Most commercial leases require them to sign one. Have an attorney review which leases survive this kind of sale. (Simulated reply.)',
@@ -253,15 +253,17 @@ function numbersInputs(p: PracticeProperty, o: { holdingMonths: number; titleLeg
   };
 }
 
-const numbersTask = (p: PracticeProperty, inputs: BidInputs, compareTo: { label: string; amount: number }, lesson: string, auction: boolean): Task => ({
+const numbersTask = (p: PracticeProperty, inputs: BidInputs, compareTo: { label: string; amount: number }, lesson: string, auction: boolean, waitMonths?: number, asIsNote?: string): Task => ({
   kind: 'numbers',
   id: 'numbers',
   title: auction ? 'Set your maximum bid' : 'Set your maximum offer',
-  intro: `Practice numbers, worked in order from the starting price to your profit, using the same calculator as the real tool. ${auction ? 'Auctions need cash, so nothing is financed at the sale.' : 'This purchase can be financed, so part of the price and repairs is borrowed.'}${tenantDeposits(p) && inputs.possession > 3_500 ? ` Taking possession includes ${money(tenantDeposits(p))} of tenant security deposits you’d take on.` : ''}`,
+  intro: `Practice numbers, worked in order from the starting price to your profit, using the same calculator as the real tool. ${auction ? 'Most auctions want full payment at the sale or soon after (the official notice gives the exact deadline), so nothing is financed at the sale.' : 'This purchase can be financed, so part of the price and repairs is borrowed.'}${tenantDeposits(p) && inputs.possession > 3_500 ? ` Taking possession includes ${money(tenantDeposits(p))} of tenant security deposits you’d take on.` : ''}`,
   inputs,
   compareTo,
   lesson,
   asIsValue: practiceAsIsValue(p.value, p.repairs),
+  ...(waitMonths ? { waitMonths } : {}),
+  ...(asIsNote ? { asIsNote } : {}),
 });
 
 const bidDecision = (maxBid: number, compare: { label: string; amount: number }, auction: boolean): Task => {
@@ -314,6 +316,8 @@ const auctionWin = (n: Numbers, extra: string): Task[] => [
 
 interface Numbers {
   inputs: BidInputs;
+  /** Months of redemption wait before you can sell (a certificate of sale first). */
+  waitMonths?: number;
   maxBid: number;
   compare: { label: string; amount: number };
   win: number; // the price the practice buyer pays, when they go ahead
@@ -419,7 +423,7 @@ const TAX: Flow = {
       id: 'registration',
       title: 'Registration worksheet (practice)',
       from: 'You',
-      purpose: 'Decide these before you fill in the Treasurer’s real Trustee Auction Registration Form.',
+      purpose: 'Decide these before you fill in the Treasurer’s real Trustee Auction Registration Form (Clark County’s name for its tax-sale bidder registration; it isn’t a foreclosure trustee’s sale).',
       lines: [
         { label: 'Name on the deed', value: 'Exactly the bidder name you register, which must be an individual’s name. To hold it in an LLC or trust, record a new deed afterwards.' },
         { label: 'Deposit', value: '$5,000 in certified funds, by the registration deadline (about a week before the auction). Credited if you win.' },
@@ -453,7 +457,7 @@ const TAX: Flow = {
       id: 'after-tax',
       title: 'After you win',
       body: [
-        'The Treasurer records a quitclaim deed to the name on your registration form within 30 days and mails it to you.',
+        'Once any special improvement district (SID) payoff is settled, the Treasurer records a quitclaim deed to the name on your registration form (Clark County: within about 30 days) and mails it to you.',
         'There is no redemption, but anyone claiming the land (usually the former owner) can sue to recover it for 2 years after the deed is delivered (NRS 361.600), and title insurance may be unavailable meanwhile.',
         p.occupancy === 'Vacant' ? 'Secure the property and insure it.' : 'If anyone lives there, plan possession with an attorney. The county won’t help.',
       ],
@@ -472,7 +476,7 @@ const TAX: Flow = {
   ],
 };
 
-const sidPrice = (p: PracticeProperty) => (p.hasBuilding ? (commercial(p) ? 18_500 : 2_400) : 1_300);
+export const sidPrice = (p: PracticeProperty) => (p.hasBuilding ? (commercial(p) ? 18_500 : 2_400) : 1_300);
 
 const SID: Flow = {
   key: 'sid',
@@ -502,7 +506,7 @@ const SID: Flow = {
       id: 'know-the-land',
       title: 'Know the land anyway',
       body: [
-        'The Assessor has parcel details but not liens; search the Recorder too. Most certificates are redeemed, but know what the land is in case you end up owning it.',
+        'The Assessor has parcel details but not liens; search the Recorder too. Most certificates are redeemed,* but know what the land is in case you end up owning it.',
         'A certificate is only a lien. You have no right to enter, mow, cut trees or use the property.',
       ],
     },
@@ -525,7 +529,7 @@ const SID: Flow = {
       lines: [
         { label: 'Government photo ID', value: 'Showing your current mailing address.' },
         { label: 'Arrive early', value: 'Registration is about an hour before the sale. Late arrivals can’t take part. One registration per person; you must be 18 or older.' },
-        { label: 'Money for the next morning', value: `Practice certificate price: ${money(sidPrice(p))}. Cash, cashier’s check or money order, by 10:00 a.m. the next business day.` },
+        { label: 'Money for the next business day', value: `Practice certificate price: ${money(sidPrice(p))}. Cash, cashier’s check or money order, by 10:00 a.m. the next business day.` },
         { label: 'W-9', value: 'For the interest you’ll earn.' },
       ],
       note: 'Confirm the details in each sale’s notice.',
@@ -557,7 +561,7 @@ const SID: Flow = {
         id: 'redemption',
         title: 'Waiting for redemption',
         body: [
-          `Most owners pay. For practice, the owner redeems after ${months} months: you receive ${money(price)} plus 1% a month simple interest, ${money(price * 0.01 * months)}, usually 30–60 days after they redeem.`,
+          `Most owners pay.* For practice, the owner redeems after ${months} months: you receive ${money(price)} plus 1% a month simple interest, ${money(price * 0.01 * months)}, usually 30–60 days after they redeem.`,
           'If later property taxes go unpaid, you may pay them and add them to the certificate by giving the Treasurer written notice and receipts.',
         ],
       },
@@ -598,7 +602,7 @@ const FORECLOSURE: Flow = {
         { label: `First deed of trust, ${money(roundTo(p.value * 0.7, 1000))}`, value: 'This is the loan being foreclosed. Its own sale wipes it out.' },
         { label: `Second deed of trust, ${money(roundTo(p.value * 0.08, 1000))}`, value: 'Recorded after the first: wiped out in most cases.' },
         { label: `Unpaid property taxes, ${money(roundTo(p.value * 0.01, 100))}`, value: 'Stay with the property.' },
-        ...(p.hoaMonthly ? [{ label: 'HOA lien for unpaid dues', value: `Up to 9 months of dues (${money(p.hoaMonthly * 9)} here, plus certain charges) can stay: the HOA super-priority.` }] : []),
+        ...(p.hoaMonthly ? [{ label: 'HOA lien for unpaid dues', value: `Up to 9 months of dues (${money(p.hoaMonthly * 9)} here, plus some upkeep charges and capped collection costs) can stay: the HOA super-priority.` }] : []),
         ...(businessTenants(p) ? [{ label: 'Recorded lease (Suite A)', value: 'Signed after the first deed of trust. A business lease like this can be wiped out unless there’s a non-disturbance agreement; have an attorney confirm.' }] : []),
         ...(residentialTenants(p) ? [{ label: 'Tenants (not recorded)', value: `Residential leases and security deposits usually aren’t recorded. The practice numbers budget ${money(tenantDeposits(p))} for deposits you’d take on.` }] : []),
       ],
@@ -697,7 +701,7 @@ const HOA: Flow = {
   own: () => ({ correct: 'A certificate of sale, then a deed after the 60-day redemption period, and possibly still subject to the first mortgage', wrong: ['The home free of the mortgage, right away', 'A lien certificate earning 1% a month'] }),
   numbers: (p) => {
     const first = roundTo(p.value * 0.72, 1000);
-    return auctionNumbers(p, { label: 'Opening bid', amount: roundTo((p.hoaMonthly ?? 0) * 18 + 3_000, 100) }, { holdingMonths: 7, titleLegal: 2_800, survivingLiens: first });
+    return { ...auctionNumbers(p, { label: 'Opening bid', amount: roundTo((p.hoaMonthly ?? 0) * 18 + 3_000, 100) }, { holdingMonths: 8, titleLegal: 2_800, survivingLiens: first }), waitMonths: 2 };
   },
   research: (p, n) => [
     {
@@ -708,8 +712,8 @@ const HOA: Flow = {
       purpose: 'Whether the first mortgage survives the HOA sale.',
       lines: [
         { label: 'HOA lien being foreclosed', value: 'Wiped out by its own sale.' },
-        { label: `First deed of trust to Example Bank, ${money(n!.inputs.survivingLiens)}`, value: 'Survives if the lender paid the HOA’s priority amount at least 5 days before the sale, validly offered it and was refused, or if Fannie Mae or Freddie Mac owned the loan.' },
-        { label: 'Recorder: payment of the priority amount', value: 'FOUND: the lender’s payment of the super-priority amount was recorded 10 days before the sale.' },
+        { label: `First deed of trust to Example Bank, ${money(n!.inputs.survivingLiens)}`, value: 'Survives if the lender paid the HOA’s super-priority amount at least 5 days before the sale, validly offered it and was refused*, or if Fannie Mae or Freddie Mac owned the loan while they are under federal conservatorship, unless the FHFA consented (12 U.S.C. 4617(j)(3))*.' },
+        { label: 'Recorder: payment of the super-priority amount', value: 'FOUND: the lender’s payment of the super-priority amount was recorded 10 days before the sale.' },
       ],
       note: 'Practice document. In real life, get a title professional’s or attorney’s opinion before bidding.',
     },
@@ -720,7 +724,7 @@ const HOA: Flow = {
       question: 'The lender’s payment was recorded 10 days before the sale. What happens to the first mortgage?',
       choices: [
         { label: `It survives: I’d take the home subject to the ${money(n!.inputs.survivingLiens)} loan`, correct: true, feedback: 'Right. The lender paid at least 5 days before the sale, so the first deed of trust stays. Add it to your costs.' },
-        { label: 'It’s wiped out: HOA sales always wipe out the mortgage', correct: false, feedback: 'Not when the lender paid the priority amount at least 5 days before the sale (or validly offered it and was refused), or when Fannie Mae or Freddie Mac owned the loan. Here, the payment was recorded.' },
+        { label: 'It’s wiped out: HOA sales always wipe out the mortgage', correct: false, feedback: 'Not when the lender paid the super-priority amount at least 5 days before the sale (or validly offered it and was refused*), or when Fannie Mae or Freddie Mac owned the loan, while under federal conservatorship, unless the FHFA consented (12 U.S.C. 4617(j)(3))*. Here, the payment was recorded.' },
       ],
     },
     { kind: 'read', id: 'hoa-dues', title: 'The HOA itself', body: [`Dues here are ${money(p.hoaMonthly ?? 0)} a month. Ask the HOA’s foreclosure agent for the sale terms, and budget for dues from the day you own it.`] },
@@ -730,10 +734,10 @@ const HOA: Flow = {
       { label: 'Confirm the sale and terms', send: `Hello, I’m calling about the HOA foreclosure sale for ${p.address}. Is it still on, and what payment do you accept?`, reply: 'The sale is on as noticed. We need certified funds for the full bid; bring cashier’s checks. (Simulated reply.)' },
     ]),
     contact('attorney', PEOPLE.attorney, 'An opinion on the sale before you bid.', [
-      { label: 'Ask whether the mortgage survives', send: 'The Recorder shows the lender paid the HOA’s priority amount 10 days before the sale. Does the mortgage survive?', reply: 'Yes. When the lender pays the priority amount at least 5 days before the sale, the first deed of trust survives. Nevada HOA sales were heavily litigated after SFR Investments (2014), so I review every one before a client bids. (Simulated reply.)' },
+      { label: 'Ask whether the mortgage survives', send: 'The Recorder shows the lender paid the HOA’s super-priority amount 10 days before the sale. Does the mortgage survive?', reply: 'Yes. When the lender pays the super-priority amount at least 5 days before the sale, the first deed of trust survives. Nevada HOA sales were heavily litigated after SFR Investments (2014), so I review every one before a client bids. (Simulated reply.)' },
     ]),
     contact('title', PEOPLE.title, 'The Recorder check.', [
-      { label: 'Ask for a Recorder check', send: `Can you check whether the lender paid the HOA’s priority amount on ${p.apn}?`, reply: 'Yes. A payment of the super-priority amount has to be recorded at least 2 days before the sale. I found one, recorded 10 days before. (See the practice document in the research step.) (Simulated reply.)' },
+      { label: 'Ask for a Recorder check', send: `Can you check whether the lender paid the HOA’s super-priority amount on ${p.apn}?`, reply: 'Yes. A payment of the super-priority amount has to be recorded at least 2 days before the sale. I found one, recorded 10 days before. (See the practice document in the research step.) (Simulated reply.)' },
     ]),
   ],
   documents: () => [
@@ -771,7 +775,7 @@ const HOA: Flow = {
       title: 'If you had won: the 60-day wait',
       body: [
         'You’d get a certificate of sale first, and a deed after the redemption period.',
-        'For 60 days, the former owner, or a lender whose loan ranked below the HOA lien, can redeem by paying your price plus 1% a month, plus the taxes and assessments you paid and reasonable spending needed to maintain and repair the unit to the HOA’s standards (NRS 116.31166). Upgrades aren’t repaid.',
+        'For 60 days, the former owner, or a lender whose loan ranked below the HOA lien, can redeem by paying your price plus 1% a month, plus the taxes, assessments and payments on liens from before the sale that you paid, and reasonable spending needed to maintain and repair the unit to the HOA’s standards (NRS 116.31166). Upgrades aren’t repaid.',
       ],
     },
     mistakeQuiz('mistake', pb.mistakes[1]),
@@ -784,7 +788,7 @@ const SHERIFF: Flow = {
   checklist: 'sheriff',
   available: () => null,
   own: () => ({ correct: 'A certificate of sale for the debtor’s interest, with a deed after the redemption period', wrong: ['A deed right away, free of all liens', 'A lien certificate earning interest'] }),
-  numbers: (p) => auctionNumbers(p, { label: 'Opening bid (the creditor’s credit bid)', amount: roundTo(p.value * 0.2, 1000) }, { holdingMonths: 15, titleLegal: 1_500, survivingLiens: roundTo(p.value * 0.3, 1000) }),
+  numbers: (p) => ({ ...auctionNumbers(p, { label: 'Opening bid (the creditor’s credit bid)', amount: roundTo(p.value * 0.2, 1000) }, { holdingMonths: 18, titleLegal: 1_500, survivingLiens: roundTo(p.value * 0.3, 1000) }), waitMonths: 12 }),
   research: (p, n) => [
     {
       kind: 'document',
@@ -807,7 +811,7 @@ const SHERIFF: Flow = {
   ],
   team: (p) => [
     contact('attorney', PEOPLE.attorney, 'The redemption period and what you can do meanwhile.', [
-      { label: 'Ask about redemption', send: 'If I buy at the sheriff’s sale, what happens during the redemption period?', reply: 'For 1 year after the sale, the debtor, or a creditor with a later judgment or mortgage lien, can redeem by paying your price plus 1% a month, plus any taxes, assessments and payments on earlier liens you made, with interest (NRS 21.200–21.210). Those creditors can redeem from each other within 60 days of each redemption, so the deed can come later than a year (NRS 21.220). Rent you collect meanwhile is subtracted from what they pay. Repairs aren’t repaid, so don’t improve it until the redemption period is over. (Simulated reply.)' },
+      { label: 'Ask about redemption', send: 'If I buy at the sheriff’s sale, what happens during the redemption period?', reply: 'For 1 year after the sale, the debtor, or a creditor with a later judgment or mortgage lien, can redeem by paying your price plus 1% a month, plus any taxes, assessments and payments on earlier liens you made, with interest (NRS 21.200–21.210). If someone redeems, you’re repaid and out. If a creditor redeemed, other creditors can redeem from that creditor within 60 days; if the debtor redeems, the sale ends (NRS 21.220). If no one redeems, you get the sheriff’s deed after the year. Rent you collected, or were entitled to collect, meanwhile is subtracted from what they pay. Repairs aren’t repaid, so improving it before the redemption period is over puts that money at risk. (Simulated reply.)' },
     ]),
     contact('title', PEOPLE.title, 'What stays with the property.', [
       { label: 'Order a title search', send: `Please run a title search on ${p.apn} before the sheriff’s sale.`, reply: 'Will do. You get only the debtor’s interest, so I’ll list everything recorded before the judgment, and check for a declaration of homestead. (See the practice title search in the research step.) (Simulated reply.)' },
@@ -843,8 +847,8 @@ const SHERIFF: Flow = {
         ? 'A builder can start $20,000 of site work (grading and utility trenches) next week. Do it now?'
         : `A contractor can start a ${money(roundTo(Math.max(p.repairs, 20_000), 1000))} renovation next week. Do it now?`,
       choices: [
-        { label: 'No. Wait until the redemption period ends', correct: true, feedback: `Right. If someone redeems, you get your price plus 1% a month and the taxes and earlier-lien payments you made, but not what you spent on ${isLand(p) ? 'site work' : 'repairs'}.` },
-        { label: 'Yes. The sooner it’s fixed, the sooner I can sell', correct: false, feedback: `In the guide’s example, the debtor redeemed after eleven months and the buyer’s repair spending was lost. ${pb.mistakes[0].prevent}` },
+        { label: 'Start only if I can afford to lose that money if someone redeems', correct: true, feedback: `Right. If someone redeems, you get your price plus 1% a month and the taxes and earlier-lien payments you made, but not what you spent on ${isLand(p) ? 'site work' : 'repairs'}. Whether to start now depends on your situation, finances and how much risk you can take.` },
+        { label: 'Yes. A redeemer would pay it back anyway', correct: false, feedback: `No. In the guide’s example, the debtor redeemed after eleven months and the buyer’s repair spending was lost. ${pb.mistakes[0].prevent}` },
       ],
     },
   ],
@@ -856,7 +860,7 @@ const IRS: Flow = {
   checklist: 'sheriff',
   available: () => null,
   own: () => ({ correct: 'A certificate of sale for the taxpayer’s interest, then a deed after the 180-day redemption period', wrong: ['Free and clear title from the federal government', 'The property with the IRS paying off the mortgage'] }),
-  numbers: (p) => auctionNumbers(p, { label: 'Minimum bid', amount: roundTo(p.value * 0.15, 1000) }, { holdingMonths: 9, titleLegal: 1_500, survivingLiens: roundTo(p.value * 0.25, 1000) }),
+  numbers: (p) => ({ ...auctionNumbers(p, { label: 'Minimum bid', amount: roundTo(p.value * 0.15, 1000) }, { holdingMonths: 12, titleLegal: 1_500, survivingLiens: roundTo(p.value * 0.25, 1000) }), waitMonths: 6 }),
   research: (p, n) => [
     {
       kind: 'document',
@@ -1172,7 +1176,7 @@ const SHORT: Flow = {
       { label: 'Ask for pre-approval', send: 'I’m offering on a short sale I’ll live in. Can you pre-approve me?', reply: `Yes. Lenders on short sales want proof you can close. Practice pre-approval: a loan up to ${money(a!.loanAmount)} with ${a!.downPct}% down. Ask about a rate lock that can be extended, since approval can take months. (Simulated reply.)` },
     ]),
     contact('title', PEOPLE.title, 'Escrow.', [
-      { label: 'Ask how payments work', send: 'Who do I pay during a short sale?', reply: 'Everything goes through escrow and is disclosed to the lenders on the settlement statement. Never pay anyone outside escrow. (Simulated reply.)' },
+      { label: 'Ask how payments work', send: 'Who do I pay during a short sale?', reply: 'Everything goes through escrow and is disclosed to the lenders on the settlement statement. A payment outside escrow doesn’t appear on the closing statement the lenders approved, so it can void their approval.* (Simulated reply.)' },
     ]),
     contractorContact(p, false),
   ],
@@ -1192,7 +1196,7 @@ const SHORT: Flow = {
         question: 'Someone says they can get the second lender to agree faster for $2,000, paid to them directly. What do you do?',
         choices: [
           { label: 'Refuse. Every payment goes through escrow and is disclosed to the lenders', correct: true, feedback: 'Right. Paying a “negotiator” outside escrow is a common and serious mistake.' },
-          { label: 'Pay it: it’s cheaper than losing the deal', correct: false, feedback: 'Never pay side fees outside escrow. All payments go through escrow and are disclosed to the lender.' },
+          { label: 'Pay it: it’s cheaper than losing the deal', correct: false, feedback: 'A side fee paid outside escrow is hidden from the lender and can void the approval or be mortgage fraud.* All payments go through escrow and are disclosed to the lender.' },
         ],
       },
       { kind: 'event', id: 'close', title: 'Approval and closing', body: ['Both lenders approve and release their liens. Your inspection and appraisal are done, and you close through escrow with title insurance.'] },
@@ -1226,7 +1230,7 @@ export const COMMERCIAL_STEPS: Record<string, Record<string, { title: string; de
 export const LAND_STEPS: Record<string, Record<string, { title: string; detail: string }>> = {
   foreclosure: {
     'Look at the property': { title: 'Look at the lot', detail: 'Drive by. Look for dumping, stored items or anyone camping there, and confirm legal access.' },
-    'Set your maximum bid': { title: 'Set your maximum bid', detail: 'Include surviving debts, clean-up and holding costs. Use Analyze a deal (Fix and sell) to find your walk-away price.' },
+    'Set your maximum bid': { title: 'Set your maximum bid', detail: 'Include surviving debts, clean-up and holding costs. Use Analyze a deal (Fix and flip) to find your walk-away price.' },
     'After you win': { title: 'After you win', detail: 'Get the trustee’s deed recorded and insure the land against liability.' },
   },
   sheriff: {
@@ -1309,7 +1313,7 @@ export function buildScenario(sale: SaleKey, p: PracticeProperty): Scenario | nu
             title: 'Run the numbers',
             summary: 'Your maximum, set before the sale.',
             tasks: [
-              numbersTask(p, n.inputs, n.compare, sale === 'hoa' ? 'The surviving first mortgage is counted as a cost. That is what makes most HOA sales with a paid-up lender a pass.' : 'Everything is in there: repairs with a cushion, surviving liens, title and legal work, holding, selling costs and your target profit.', auction),
+              numbersTask(p, n.inputs, n.compare, sale === 'hoa' ? 'The surviving first mortgage is counted as a cost. That is what makes most HOA sales with a paid-up lender a pass.' : 'Everything is in there: repairs with a cushion, surviving liens, title and legal work, holding, selling costs and your target profit.', auction, n.waitMonths, sale === 'tax' ? 'Selling as-is this fast assumes a cash buyer who takes it without title insurance. Most buyers’ title companies will want a quiet title action first, or the 2 years after the deed to pass (NRS 361.600). Count those months before you rely on the as-is column.' : undefined),
               bidDecision(n.maxBid, n.compare, auction),
             ],
           },
@@ -1321,10 +1325,10 @@ export function buildScenario(sale: SaleKey, p: PracticeProperty): Scenario | nu
       key: 'prepare',
       title: 'Documents and money',
       summary: 'Everything ready before the sale.',
-      tasks: [{ kind: 'checklist', id: 'buyer-checklist', title: checklist.title, intro: checklist.intro, items: checklist.items }, ...flow.documents(p, n, a)],
+      tasks: [{ kind: 'checklist', id: 'buyer-checklist', title: checklist.title, intro: checklist.intro, items: checklist.items.map((it) => ({ text: it.text, detail: detailForState(it, 'NV') })) }, ...flow.documents(p, n, a)],
     },
     { key: 'sale', ...flow.saleDay(p, n, a) },
-    { key: 'after', title: 'After the sale', summary: 'Deed, waiting periods, possession and insurance.', tasks: flow.after(p, n, pb) },
+    { key: 'after', title: 'After the sale', summary: sale === 'sid' ? 'Waiting to be repaid, and what happens if the owner never pays.' : 'Deed, waiting periods, possession and insurance.', tasks: flow.after(p, n, pb) },
   ];
 
   return {

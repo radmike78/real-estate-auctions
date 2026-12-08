@@ -13,7 +13,7 @@ const ext = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
 /** Claiming surplus after a tax or trustee's sale, by state. Each line names its state so visitors see only theirs. */
 const SURPLUS: { topic: string; text: string; link?: { label: string; url: string } }[] = [
-  { topic: 'After a tax sale', text: 'In Nevada, the county first pays the taxes and costs and keeps $300 plus 10% of the next $10,000. Lienholders on record are paid next. You can claim the rest by filing a written claim with the county treasurer within 1 year after the treasurer’s deed is recorded. After that, unclaimed money goes to the county. Anyone who helps you can charge at most 10%, and the agreement has to be written and signed (NRS 361.610).', link: { label: 'Clark County Treasurer', url: 'https://www.clarkcountynv.gov/government/elected_officials/county_treasurer/faqs' } },
+  { topic: 'After a tax sale', text: 'In Nevada, the county first pays the taxes and costs and keeps the first $300 of the leftover (excess) money plus 10% of the next $10,000 of it. Whether the county may keep that fee after the U.S. Supreme Court’s 2023 ruling in Tyler v. Hennepin County is a legal question;* a legal aid office can tell you, at no cost if you qualify, whether you can claim it too. Lienholders on record are paid next. You can claim the rest by filing a written claim with the county treasurer within 1 year after the treasurer’s deed is recorded. After that, unclaimed money goes to the county. Anyone who helps you can charge at most 10%, and the agreement has to be written and signed (NRS 361.610).', link: { label: 'Clark County Treasurer', url: 'https://www.clarkcountynv.gov/government/elected_officials/county_treasurer/faqs' } },
   { topic: 'After a trustee’s sale', text: 'In Nevada, money left after paying the loan and junior liens goes to the former owner (NRS 40.462). If someone offers to find it for you, their agreement must be written, signed and notarized, and it can’t be made until 30 days after the sale. A fee over $2,500 is presumed unreasonable (NRS 40.463).', link: { label: 'NRS chapter 40', url: 'https://www.leg.state.nv.us/NRS/NRS-040.html' } },
   { topic: 'After a tax sale', text: 'In California, file a claim with the county within 1 year after the tax collector’s deed is recorded. Anyone who offers to claim it for you must show that you were told the amount, and that you can claim it yourself from the county at no cost (Revenue and Taxation Code 4675).', link: { label: 'Revenue and Taxation Code 4675', url: 'https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=RTC&sectionNum=4675' } },
   { topic: 'After a trustee’s sale', text: 'In California, the trustee must send notice of any surplus within 30 days after the trustee’s deed. It pays junior lienholders first, then the former owner (Civil Code 2924j and 2924k). Anyone paid to help you get this money counts as a foreclosure consultant under state law (Civil Code 2945.1).', link: { label: 'Civil Code 2924k', url: 'https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=2924k' } },
@@ -43,22 +43,22 @@ export default function HomeownerHelpPage() {
           ? <>On this page: free help, the deadlines in {stateName}, scams to watch for, tenants’ rights, and how to claim money left over after a sale.</>
           : <>This page covers Nevada, California, Arizona, Utah and Texas: free help, the deadlines in your state, scams to watch for, tenants’ rights, and how to claim money left over after a sale. Pick your state to see only its rules.</>}
       </p>
-      <p className="page-starter"><a className="btn" href="https://answers.hud.gov/housingcounseling/" {...ext}>Find a free HUD-approved housing counselor&nbsp;↗</a> <span className="muted">The best first call, in any state.</span></p>
+      <p className="page-starter"><a className="btn" href="https://answers.hud.gov/housingcounseling/" {...ext}>Find a free HUD-approved housing counselor&nbsp;↗</a> <span className="muted">The best first call.</span></p>
       {stateName && <p className="hh-showing"><strong>Showing {stateName} rules.</strong> Pick another state to see its rules instead.</p>}
       <StatePicker label="Where is the home?" />
 
       <section>
         <h2>Free, trustworthy help: start here</h2>
         <ul className="hh-lead">
-          <li><strong>Housing counselor: </strong>In every state, a HUD-approved counselor can help you talk to your servicer about a repayment plan, a loan modification or a short sale, usually for free. Call HUD’s line at {phoneLinks('(800) 569-4287')}, or search by ZIP code. <span className="hh-links"><a href="https://answers.hud.gov/housingcounseling/" {...ext}>Find a counselor (HUD)&nbsp;↗</a> <a href="https://www.consumerfinance.gov/find-a-housing-counselor/" {...ext}>CFPB counselor search&nbsp;↗</a></span></li>
+          <li><strong>Housing counselor: </strong>A HUD-approved counselor can help you talk to your servicer about a repayment plan, a loan modification or a short sale, usually for free. Call HUD’s line at {phoneLinks('(800) 569-4287')}, or search by ZIP code. <span className="hh-links"><a href="https://answers.hud.gov/housingcounseling/" {...ext}>Find a counselor (HUD)&nbsp;↗</a> <a href="https://www.consumerfinance.gov/find-a-housing-counselor/" {...ext}>CFPB counselor search&nbsp;↗</a></span></li>
         </ul>
         <ByState lines={HELP} />
       </section>
 
       <section>
-        <h2>Deadlines in your state: act early, while you have the most options</h2>
+        <h2>Deadlines in {stateName ?? 'your state'}: act early, while you have the most options</h2>
         <ul className="hh-lead">
-          <li><strong>Call early: </strong>In every state, call your lender or servicer as soon as you fall behind, and keep notes of every call.</li>
+          <li><strong>Call early: </strong>Call your lender or servicer as soon as you fall behind, and keep notes of every call.</li>
         </ul>
         <ByState lines={DEADLINES} />
       </section>
@@ -83,7 +83,7 @@ export default function HomeownerHelpPage() {
       <section>
         <h2>Watch out for foreclosure scams</h2>
         <ul className="hh-lead">
-          <li><strong>Fees in advance: </strong>Never pay anyone up front who promises to “save” your home. Counselors above are free.</li>
+          <li><strong>Fees in advance: </strong>Under federal law, most companies that offer to save your home can’t charge you until you’ve signed an agreement with your lender based on an offer they got for you (12 CFR 1015.5). Anyone asking for money first is a warning sign. The counselors above are free.</li>
           <li><strong>Your deed: </strong>Be very wary of anyone who asks you to sign your deed over to them to “save” your home; that is a common scam. A deed in lieu of foreclosure with your own lender is a different, legitimate option. Have a HUD-approved housing counselor or an attorney review any deed or agreement before you sign, and don’t sign papers you don’t understand.</li>
           <li><strong>Strangers who contact you: </strong>Be wary of anyone who reaches out because they saw your home in public records.</li>
         </ul>
@@ -98,9 +98,9 @@ export default function HomeownerHelpPage() {
 
       <section>
         <h2>If your home was sold: claim any money left over</h2>
-        <p>If your home sold at a tax sale or a foreclosure (trustee’s) sale for more than what was owed, the extra money, called surplus or excess proceeds, goes, in most cases, to lienholders in order of priority and then to you. You can usually claim it yourself, without paying a finder; some claims go through a court and have a filing fee. In 2023 the U.S. Supreme Court ruled that when a county keeps more than the tax debt, it takes property without just compensation (<a href="https://www.law.cornell.edu/supremecourt/text/22-166" {...ext}>Tyler v. Hennepin County&nbsp;↗</a>).</p>
+        <p>If your home sold at a tax sale or a foreclosure (trustee’s) sale for more than what was owed, in most cases the extra money (called surplus or excess proceeds) pays lienholders first, in order, and then the rest goes to you. You can usually claim it yourself, without paying a finder; some claims go through a court and have a filing fee. In 2023 the U.S. Supreme Court ruled that when a county keeps more than the tax debt, it takes property without just compensation (<a href="https://www.law.cornell.edu/supremecourt/text/22-166" {...ext}>Tyler v. Hennepin County&nbsp;↗</a>).</p>
         <ul>
-          <li><strong>“Finders”: </strong>People who find your name in sale records may offer to get the money for a share of it. Ask {state === 'TX' ? 'the clerk of the court that ordered the sale, or the trustee,' : state ? 'the county treasurer or the trustee' : 'the county treasurer (in Texas, the clerk of the court that ordered the sale) or the trustee'} first: you can usually claim directly without paying anyone a share, though some procedures, such as a court petition, have a filing fee. Read any agreement before you sign, and never sign one you don’t understand.</li>
+          <li><strong>“Finders”: </strong>People who find your name in sale records may offer to get the money for a share of it. Ask {state === 'TX' ? 'the clerk of the court that ordered the sale, or the trustee,' : state ? 'the county treasurer or the trustee' : 'the county treasurer (in Texas, the clerk of the court that ordered the sale) or the trustee'} first: you can usually claim directly without paying anyone a share, though some procedures, such as a court petition, have a filing fee. Read any agreement before you sign, and have a housing counselor or attorney explain anything you don’t understand first.</li>
           {SURPLUS.filter((x) => showFor(state, x.text)).map((x) => (
             <li key={x.text}><strong>{x.topic}: </strong><Cited text={dropStateLead(x.text, state)} plain={phoneLinks} /> {x.link && <a href={x.link.url} {...ext}>{x.link.label}&nbsp;↗</a>}</li>
           ))}

@@ -30,7 +30,7 @@ export const QUESTIONS: Question[] = [
   {
     key: 'cash',
     ask: 'How much cash could you put toward a first deal?',
-    help: 'Savings you can invest after keeping an emergency fund. Include closing and repair costs.',
+    help: 'Savings you could invest after setting aside an emergency fund. This cash has to cover the down payment or price, closing costs and repairs.',
     label: 'your budget',
     options: [
       { value: 'under10', text: 'Under $10,000', why: 'have under $10,000 to invest' },
@@ -76,9 +76,9 @@ export const QUESTIONS: Question[] = [
     ask: 'Repairs and tenants: how hands-on do you want to be?',
     label: 'how hands-on you are',
     options: [
-      { value: 'diy', text: 'I’ll handle a lot myself', why: 'will handle a lot yourself' },
-      { value: 'hire', text: 'I’ll hire contractors and a property manager', why: 'will hire contractors and a property manager' },
-      { value: 'none', text: 'I don’t want to deal with either', why: 'don’t want to deal with repairs or tenants' },
+      { value: 'diy', text: 'I’ll handle a lot myself', why: 'said you’d handle a lot yourself' },
+      { value: 'hire', text: 'I’ll hire contractors and a property manager', why: 'said you’d hire contractors and a property manager' },
+      { value: 'none', text: 'I don’t want to deal with either', why: 'said you don’t want to deal with repairs or tenants' },
     ],
   },
   {
@@ -170,7 +170,7 @@ export const STRATEGIES: Strategy[] = [
       { id: 'hh-lesson', text: 'Read the traditional financing lesson: FHA and VA loans for a home you’ll live in.', href: '#/learn/financing' },
       { id: 'hh-lender', text: 'Talk to a licensed loan officer about pre-approval for a 2–4 unit home you’ll live in.', href: '#/pros/lender', cashText: 'Paying cash: get proof of funds (a recent statement or a bank letter); a loan officer can still show you what an owner-occupant loan would change.' },
       { id: 'hh-reserves', text: 'Save for closing costs and reserves. An FHA loan on 3–4 units needs three months of payments left in savings after closing, and the rents must pass FHA’s self-sufficiency test.' },
-      { id: 'hh-rules', text: 'Learn your state’s landlord-tenant rules and any local rent rules.' },
+      { id: 'hh-rules', text: 'Learn your state’s landlord-tenant rules and any city, county or HOA rules.' },
       { id: 'hh-agent', text: 'Find a buyer’s agent who knows small multi-unit homes.', href: '#/pros/agent' },
       { id: 'hh-numbers', text: 'Run the numbers with the rent from the other units, including vacancy and repairs.', href: '#/analyze?plan=rent' },
       { id: 'hh-landlord', text: 'Get ready to be a landlord: screening, leases and repairs.', href: '#/learn/reading' },
@@ -192,7 +192,7 @@ export const STRATEGIES: Strategy[] = [
     },
     risk: {
       worst: 'Vacancy, a tenant who stops paying or a big repair leaves you paying the mortgage yourself. Evictions take a court case.',
-      atRisk: 'The down payment: at least 15% (one unit) to 25% (two to four units) on Fannie Mae investment loans, plus closing costs and reserves.',
+      atRisk: 'The down payment: at least 15% (one unit) to 25% (two to four units) on Fannie Mae investment loans,* plus closing costs and reserves.',
       ongoing: 'You owe every loan payment, tax and insurance bill even when a unit is empty or repairs run over. If you can’t pay, you can lose the property and the equity in it, so you can lose more than the cash you start with.',
       time: 'Months: pre-approval, a search and a closing, then finding a tenant.',
     },
@@ -291,7 +291,7 @@ export const STRATEGIES: Strategy[] = [
       { id: 'br-refi', text: 'Before you buy, ask a lender what they’ll lend on a cash-out refinance, how long you must own it first, and what they need from the appraisal.', href: '#/pros/lender' },
       { id: 'br-arv', text: 'Estimate the value after repairs from sold homes already in finished condition, and plan for an appraisal that comes in lower.' },
       { id: 'br-rehab', text: 'Get a written bid from a qualified contractor (licensed where required) and add a cushion for what you can’t see.', href: '#/pros/contractor' },
-      { id: 'br-rent', text: 'Run the rent calculator at the refinanced loan amount: the rental must still pay for itself.', href: '#/analyze?plan=rent' },
+      { id: 'br-rent', text: 'Run the rent calculator at the refinanced loan amount and check whether the rental still pays for itself; whether a thin margin is acceptable depends on your situation and risk tolerance.', href: '#/analyze?plan=rent' },
       { id: 'br-reserves', text: 'Keep cash in reserve in case the refinance takes longer or returns less than planned.' },
       { id: 'br-practice', text: 'Practice a purchase first.', href: '#/practice' },
     ],
@@ -299,7 +299,7 @@ export const STRATEGIES: Strategy[] = [
   {
     key: 'auction',
     title: 'Tax and foreclosure auctions',
-    what: 'Buy at county tax sales, trustee auctions or sheriff sales. Prices can be lower, but you usually pay cash, buy as-is and do all the research yourself.',
+    what: 'Buy at county tax sales, trustee (foreclosure) auctions, or sheriff, HOA or IRS sales. Prices can be lower, but you usually pay cash, buy as-is and do all the research yourself.',
     weights: {
       goal: { income: 0, growth: 1, quick: 3, handsoff: -3, learn: -1 },
       cash: { under10: -3, '10to50': -1, '50to150': 2, over150: 3 },
@@ -312,18 +312,18 @@ export const STRATEGIES: Strategy[] = [
     },
     risk: {
       worst: 'You pay cash for a property with liens that survive, damage you couldn’t see, or occupants, and there’s usually no refund.',
-      atRisk: 'The full price, often due in cash within a day or two, plus any deposit.',
+      atRisk: 'The full price, often due at the sale or soon after, plus any deposit. Your sale guide gives the exact deadline, and missing it can cost the deposit.',
       time: 'Learning a county’s process takes several sales. Some sales are held every month; some tax sales happen only once a year.',
     },
     checklist: [
       { id: 'au-lesson', text: 'Read the lesson on buying at forced sales in your state.', href: '#/learn/forced-sales' },
       { id: 'au-county', text: 'Find your county’s official sale pages: dates, deposit, payment deadline and what the deed promises.', href: '#/find-deals' },
-      { id: 'au-cash', text: 'Have the money ready: most auctions want cash or cashier’s checks within a day or two.' },
+      { id: 'au-cash', text: 'Have the money ready: most auctions want cash or cashier’s checks at the sale or soon after. Your sale guide gives the exact deadline.' },
       { id: 'au-research', text: 'Research every property: title, liens that survive, occupants and any bankruptcy.', href: '#/learn/tools' },
       { id: 'au-max', text: 'Set your maximum bid before the sale, so you know when the price stops fitting your numbers.', href: '#/analyze?plan=flip' },
       { id: 'au-redeem', text: 'Plan for any redemption period and for occupants, who have legal rights.' },
       { id: 'au-practice', text: 'Practice a purchase first.', href: '#/practice' },
-      { id: 'au-seller', text: 'Buy only from the official seller. Never contact homeowners facing foreclosure.' },
+      { id: 'au-seller', text: 'Buy only from the official seller. Don’t contact the owner or anyone living there; send every question to the seller named on the notice.' },
     ],
   },
   {
@@ -419,6 +419,10 @@ export interface Match {
   fits: string[];
   /** Answers that point away from it. */
   cautions: string[];
+  /** Answers that count a little against it (below 0, above the cautions' -2). */
+  weak?: string[];
+  /** Your goal is one this strategy serves best (goal weight 3 or more). */
+  goalFit?: boolean;
 }
 
 /** The answer as it reads after “you”: “have under $10,000 to invest”. */
@@ -473,12 +477,22 @@ export const joinReasons = (r: string[]) => (r.length < 2 ? r.join('') : `${r.sl
 export const notYetWhy = (answers: Answers): 'debt' | 'nofund' | 'under10' | null => (answers.ready === 'debt' ? 'debt' : answers.ready === 'nofund' ? 'nofund' : answers.cash === 'under10' ? 'under10' : null);
 const notYet = (answers: Answers, m: { strategy: Strategy }) => (m.strategy.key === 'practice' && notYetWhy(answers) ? 1 : 0);
 
+/** How far behind a goal-fitting strategy may score and still rank first (only one none of your answers rules out),
+ *  against another with a stated reason. */
+const GOAL_MARGIN = 3;
+const goalBonus = (m: { goalFit: boolean; cautions: string[] }) => (m.goalFit && m.cautions.length === 0 ? GOAL_MARGIN + 0.5 + REASON_EDGE : 0);
+/** A purchase strategy with a stated reason to fit you edges ahead of a close one with none (so the top card says why). */
+const REASON_EDGE = 1.5;
+const reasonBonus = (m: { strategy: { key: string }; fits: string[] }) => (m.strategy.key !== 'practice' && m.fits.length > 0 ? REASON_EDGE : 0);
+
 /** Strategies ranked for these answers, best first. */
 export function rank(answers: Answers): Match[] {
-  return STRATEGIES.map((s) => {
+  const list = STRATEGIES.map((s) => {
     let score = 0;
     const fits: string[] = [];
     const cautions: string[] = [];
+    const weak: string[] = [];
+    let goalFit = false;
     for (const q of QUESTIONS) {
       if (q.key === 'state') continue;
       const v = answers[q.key];
@@ -486,17 +500,34 @@ export function rank(answers: Answers): Match[] {
       score += w;
       if (v && w >= 3) fits.push(answerText(q, v));
       if (v && w <= -2) cautions.push(answerText(q, v));
+      else if (v && w < 0) weak.push(answerText(q, v));
+      if (q.key === 'goal' && w >= 3) goalFit = true;
     }
-    return { strategy: s, score, fits, cautions };
-  }).sort((a, b) => notYet(answers, b) - notYet(answers, a) || b.score - a.score);
+    // (A house hack needs a home loan: paying cash only, the budget isn't a reason it fits.)
+    if (s.key === 'househack' && answers.borrow === 'cash' && answers.cash) { const q = QUESTIONS.find((x) => x.key === 'cash'); if (q) { const t = answerText(q, answers.cash); const k = fits.indexOf(t); if (k >= 0) fits.splice(k, 1); } }
+    // (Rent income while living in the property is the house hack's own goal.)
+    if (s.key === 'househack' && answers.goal === 'income' && answers.borrow === 'live') goalFit = true;
+    return { strategy: s, score, fits, cautions, weak, goalFit };
+  // (A strategy that fits the reader's goal ranks ahead of one that doesn't, unless the other scores clearly higher.)
+  });
+  // (When a purchase strategy none of your answers hold back exists, the held-back ones rank after it.)
+  const cleanExists = list.some((m) => m.strategy.key !== 'practice' && m.cautions.length === 0);
+  const heldBack = (m: Match) => (m.strategy.key !== 'practice' && cleanExists && m.cautions.length > 0 ? 1 : 0);
+  return list.sort((a, b) => notYet(answers, b) - notYet(answers, a) || heldBack(a) - heldBack(b) || (b.score + Math.max(goalBonus(b), reasonBonus(b))) - (a.score + Math.max(goalBonus(a), reasonBonus(a))) || b.score - a.score);
 }
 
 /** A state-specific note for a strategy, when the rules differ. */
-export function stateNote(key: StrategyKey, state?: string): string | null {
+export function stateNote(key: StrategyKey, state?: string, county?: string | null): string | null {
   const st = state as StateCode | undefined;
-  if (key === 'auction' && st === 'AZ') return 'Arizona counties sell tax liens, not the property: you earn interest until the owner pays, and can seek a deed only after three years. Or, if you or the owner ask and the property is likely to sell for more than $2,500 above what’s owed, the court must order an auction instead, and you’re paid in cash (A.R.S. 42-18204). Separately, the county board of supervisors auctions land the state already took by tax deed (A.R.S. 42-18301 to 42-18303). Competition often bids the rate far below the 16% cap, so expect modest interest, not a property. Trustee auctions sell the property itself.';
+  // Our Nevada sale guides are written for Clark County; SID lien sales are held by other counties and cities too
+  // (Washoe County, for one), each under its own rules.
+  if (st === 'NV' && county && county !== 'Clark' && key === 'auction') return 'Our step-by-step tax sale guide is written for Clark County (its treasurer, deposit and deadlines); trustee sales follow state law everywhere in Nevada. In your county, check the treasurer and sheriff for their own sale rules, deposits and deadlines. Counties and cities with special improvement districts may also sell special improvement district (SID) lien certificates: you earn interest until the owner pays; if it’s never paid, you can ask for a deed after the redemption period and a formal notice, which takes more steps and costs. To follow that path, choose Lien certificates under “How you’ll buy” in My plan.';
+  if (st === 'NV' && county && county !== 'Clark' && key === 'passive') return 'Another way to invest without owning a building: some Nevada counties and cities sell special improvement district (SID) lien certificates (NRS 271). Our step-by-step guide is written for Clark County; other sales, such as Washoe County’s, set their own rules. You earn interest until the owner pays; it can take years, and if it’s never paid, getting the property takes more steps and costs. Choose Lien certificates under “How you’ll buy” in My plan.';
+  if (key === 'auction' && st === 'AZ') return 'Arizona counties sell tax liens, not the property: you earn interest until the owner pays, and can seek a deed only after three years. Or, if you or the owner ask and the property is likely to sell for more than $2,500 above what’s owed, the court must order an auction instead, and you’re paid in cash (A.R.S. 42-18204). Separately, the county board of supervisors auctions land the state already took by tax deed (A.R.S. 42-18301 to 42-18303). Competition often bids the rate far below the 16% cap, so expect modest interest, not a property.* Trustee auctions sell the property itself.';
   if (key === 'auction' && st === 'CA') return 'California trustee-sale winning bids on homes of one to four units aren’t final right away: eligible bidders have 15 days after the sale to say they’ll bid, and up to 45 days to make that bid (Civil Code 2924m).';
-  if (key === 'auction' && st === 'NV') return 'Our step-by-step guides cover each kind of sale in Clark County, Nevada.';
+  if (key === 'auction' && st === 'NV') return 'Our step-by-step guides cover each kind of sale in Nevada, with Clark County’s details for tax sales and SID lien certificates. ' + (county === 'Clark' ? 'Clark County also sells' : 'Clark and Washoe counties, and some cities, also sell') + ' special improvement district (SID) lien certificates: you earn interest until the owner pays; if it’s never paid, you can ask for a deed after the redemption period and a formal notice, which takes more steps and costs. To follow that path, choose Lien certificates under “How you’ll buy” in My plan.';
+  if (key === 'passive' && st === 'NV') return 'Another way to invest without owning a building: ' + (county === 'Clark' ? 'Clark County sells' : 'Clark and Washoe counties, and some cities, sell') + ' special improvement district (SID) lien certificates. You earn interest until the owner pays; it can take years, and if it’s never paid, getting the property takes more steps and costs. Choose Lien certificates under “How you’ll buy” in My plan to follow that path.';
+  if (key === 'passive' && st === 'AZ') return 'Another way to invest without owning a building: Arizona counties sell tax lien certificates. You earn interest until the owner pays; it can take years, or need a court case if it’s never paid. Choose Lien certificates under “How you’ll buy” in My plan to follow that path.';
   if (key === 'auction' && st === 'UT') return 'Utah counties hold their tax sale each May or June, four years after the taxes went delinquent.';
   if (key === 'auction' && st === 'TX') return 'Texas counties don’t sell tax liens. A sheriff or constable sells the property itself, usually on the first Tuesday of the month. The owner can still buy it back (redeem it) by paying your price and costs plus a premium. For a homestead, agricultural land or a mineral interest, the owner has 2 years: a 25% premium in the first year, 50% in the second. For other property, the owner has 180 days and a premium of up to 25% (Tax Code 34.21). Trustee auctions after a mortgage foreclosure have no buy-back right; a property tax loan foreclosure does (Tax Code 32.06(k), (k-1)).';
   if (key === 'rental' && st === 'TX') return 'A rental gets no homestead exemption, so its property tax bill is often much higher than an owner-occupant’s. Check the full tax rate for the address before you run the numbers.';

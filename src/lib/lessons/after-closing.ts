@@ -5,11 +5,11 @@ export const afterClosing: Lesson = {
   minutes: 13,
   intro: 'Most real estate education stops at closing, but that’s when the work starts. This lesson walks you through the first weeks of owning a rental and how to find and screen tenants within fair housing law. Then it covers your state’s rules on deposits, entry, rent increases, short-term rentals and unpaid rent, the records your taxes need, and the tax when you sell.',
   takeaways: [
-    'What to do in the first weeks after you buy.',
+    'What to do in the first weeks after you buy, including what to tell a tenant who stays.',
     'How to screen tenants without breaking fair housing law.',
     'Your state’s limits on security deposits and the deadline to return them.',
     'How much notice you must give before entering, and any limits on raising rent.',
-    'Whether your state, city or county lets you rent a home by the night.',
+    'Whether the state, city or county lets you rent a home by the night.',
     'The notice your state requires when rent is unpaid, and why you never lock a tenant out yourself.',
     'The records a rental needs, and how the profit is taxed when you sell.',
   ],
@@ -20,6 +20,8 @@ export const afterClosing: Lesson = {
         { list: [
           'Arrange coverage for when you take on the property’s risk under your purchase agreement. Tell the insurer your actual occupancy and use; a long-term rental, home sharing, short-term rental, vacancy or renovation may need a different policy or endorsement.',
           'Once you have legal possession, change or rekey the locks and put utilities you’ll pay in your name. If a tenant stays, don’t change their unit’s locks: their lease continues.',
+          'In Nevada, after you buy a rented home in a voluntary sale (a listed sale, and likely a bank-owned or short sale*), give each tenant a notice within 30 days; put it in writing so you have a record. It says who to pay rent to, that the lease continues unless you and the tenant agree to change or end it, the security deposit you hold, and that not paying rent or breaking the lease can lead to eviction (NRS 118A.349).',
+          'In Nevada, after a trustee’s sale or judicial foreclosure of a home with up to 4 units, a different notice of the change of ownership applies: who to pay rent to, that the lease continues through the notice period, and that not paying rent or breaking the lease can lead to eviction. A month-to-month tenant keeps their lease rights for at least 60 days after getting it (NRS 40.255(2)-(4)). Federal law (the Protecting Tenants at Foreclosure Act) gives bona fide tenants at least 90 days’ notice and generally lets a lease run to its end unless you’ll live there; that’s longer, so plan on it.* After an HOA, sheriff’s, IRS or tax sale, ask an attorney what notice applies.*',
           'Open a separate bank account for the property, and keep every receipt from buying it and from repairs.',
           'Finish the repairs a tenant needs before you advertise: safety items first.',
           'Set aside a cash reserve for repairs and vacancies before you count any profit.',
@@ -70,7 +72,7 @@ export const afterClosing: Lesson = {
       heading: 'Entering the unit and raising the rent',
       blocks: [
         { list: [
-          'In Nevada, give at least 24 hours’ notice before entering, and enter only at reasonable times during normal business hours, except in an emergency or when the tenant clearly agrees to shorter notice or other hours (NRS 118A.330). There’s no statewide rent control.',
+          'In Nevada, give at least 24 hours’ notice before entering, and enter only at reasonable times during normal business hours, except in an emergency or when the tenant clearly agrees to shorter notice or other hours (NRS 118A.330). There’s no statewide rent control, but to raise the rent you must give the tenant written notice at least 60 days before the first higher payment (30 days for a tenancy shorter than a month) (NRS 118A.300). A lease for a set term usually fixes the rent until it ends.*',
           'In California, give reasonable written notice before entering. The law assumes 24 hours is reasonable (Civil Code 1954). The Tenant Protection Act limits most rent increases in 12 months to 5% plus inflation, never more than 10%. It also says that after a tenant has lived there 12 months, you need a just cause to end the tenancy (if another adult joined the lease within the first 24 months, once all tenants reach 12 months or any tenant reaches 24). Some properties are exempt. Both rules run until January 1, 2030 (Civil Code 1947.12 and 1946.2). Some cities have stricter rules.',
           'In Arizona, give at least two days’ notice before entering, except in an emergency (A.R.S. 33-1343). State law doesn’t let cities or towns control rents (A.R.S. 33-1329).',
           'In Utah, unless the rental agreement says otherwise, give at least 24 hours’ notice before you enter (Utah Code 57-22-4(2)). The Utah courts’ self-help center explains the rest of Utah’s landlord-tenant law.',
@@ -99,7 +101,7 @@ export const afterClosing: Lesson = {
           table: {
             head: ['State', 'What state law says', 'Local rules to check (examples)'],
             rows: [
-              ['Nevada', 'In Clark County, Nevada, a short-term rental needs a county or city license plus a state business license. State law requires at least 660 feet between short-term rentals and 2,500 feet from a resort hotel. A home in an HOA can’t get a license unless the HOA’s documents expressly allow it. Renting without a license can bring a fine of $1,000 to $10,000 for each violation (NRS 244.353545).', 'Unincorporated Clark County: 1,000 feet between rentals, a cap of 1% of the homes in each area, and each owner may hold an interest in only one license. The county has proposed stricter rules, so check the current ordinance. City of Las Vegas: for new permits, the owner must live in the home during every guest stay, and the home can have no more than three bedrooms.*'],
+              ['Nevada', 'In Clark County, Nevada, a short-term rental needs a county or city license plus a state business license. State law has the county require at least 660 feet between short-term rentals (except units in a multifamily building) and 2,500 feet from a resort hotel (NRS 244.353545). A home in an HOA can’t get a license unless the HOA’s documents expressly allow it. Renting without a license can bring a fine of $1,000 to $10,000 for each violation (NRS 244.353545). Outside Clark County, each county and city sets its own short-term rental rules (Washoe County, Reno and Carson City, for example): check with the county or city before you buy.*', 'Unincorporated Clark County: 1,000 feet between rentals, a countywide cap of 1% of the housing units in the unincorporated county, and each owner may hold an interest in only one license. Under rules in effect since November 17, 2026, the county takes applications year-round by appointment, with no more random drawings (appointments begin January 5, 2027). Read the county’s current page before you apply. City of Las Vegas: for new permits, the owner must live in the home during every guest stay, and the home can have no more than three bedrooms (counting the owner’s).*'],
               ['California', 'California has no single statewide rule. Each city sets its own.', 'City of Los Angeles: you can rent short-term only in your primary residence, where you live more than six months a year. The limit is 120 days a year unless the city approves more. You must register and show the registration number on every listing. Other California cities differ, so check with the city first.'],
               ['Arizona', 'Arizona cities, towns and counties can’t ban short-term rentals. They can require a local permit (the fee can’t be more than $250 or the cost of issuing it, whichever is less), a state transaction privilege tax (TPT) license and $500,000 of liability insurance, or listing only through a booking platform that provides equal or greater coverage (A.R.S. 9-500.39 and 11-269.17).', 'An Arizona HOA can ban rentals in its declaration (A.R.S. 33-1806.01). Read the HOA documents, and ask the city or town about its permit.'],
               ['Utah', 'A Utah city can require a business license or permit for a short-term rental, which Utah defines as fewer than 30 days in a row. It can’t punish you only for listing a rental online, but it can use the listing as evidence along with other information (Utah Code 10-8-85.4).*', 'Check the city’s zoning and license rules. In Utah, a short-term rental also loses the 45% residential property tax exemption, which can raise the tax a lot (Utah Code 59-2-102 and 59-2-103).'],
@@ -118,7 +120,7 @@ export const afterClosing: Lesson = {
           table: {
             head: ['State', 'Notice for unpaid rent', 'What to know'],
             rows: [
-              ['Nevada', '7 judicial days (court days) to pay or leave (NRS 40.2512 and 40.253)', 'Clark County says an eviction can take anywhere from 10 to 180 days.*'],
+              ['Nevada', '7 judicial days (court days) to pay or leave (NRS 40.2512 and 40.253)', 'Clark County says an eviction can take anywhere from 10 to 180 days.'],
               ['California', '3 days, not counting Saturdays, Sundays and court holidays (Code of Civil Procedure 1161)', 'Then you file an unlawful detainer case in court. Since January 1, 2025, the tenant has 10 days, not counting weekends and court holidays, to answer it (CCP 1167).'],
               ['Arizona', '5 days after written notice (A.R.S. 33-1368)', 'Then you file a special detainer case. If the tenant pays all past-due rent and a reasonable late fee from the written lease before you file, the lease continues.'],
               ['Utah', '3 business days to pay or leave (Utah Code 78B-6-802)', 'Then you file an unlawful detainer case in court.'],
@@ -164,7 +166,7 @@ export const afterClosing: Lesson = {
           'Compare your actual income and costs with what you planned.',
           'Shop your insurance and check your property tax bill.',
           'Walk the property, and replace big items before they fail.',
-          'Check rent against similar homes, within your state’s limits.',
+          'Check rent against similar homes, and follow the notice rules for raising it.',
           'Decide whether to keep it, refinance or sell, with your advisors.',
         ] },
       ],
@@ -173,14 +175,14 @@ export const afterClosing: Lesson = {
   terms: [
     { term: 'Security deposit', meaning: 'Money a tenant pays up front to cover unpaid rent or damage, returned with an itemized list of any deductions.' },
     { term: 'Fair housing', meaning: 'Laws that ban discrimination in renting and selling housing.' },
-    { term: 'Just cause', meaning: 'A reason the law accepts for ending a tenancy, such as unpaid rent.' },
+    { term: 'Just cause', meaning: 'In California, a reason the law accepts for ending a tenancy, such as unpaid rent (Civil Code 1946.2).' },
     { term: 'Depreciation', meaning: 'A yearly tax deduction for the wear on a building, spread over its set recovery period.' },
     { term: 'Schedule E', meaning: 'The IRS form where most landlords report rental income and expenses.' },
     { term: 'Short-term rental', meaning: 'A home rented by the night or week, usually for fewer than 30 days in a row. Many cities and counties require a license.' },
     { term: 'Unlawful detainer', meaning: 'The court case a landlord files to get possession back from a tenant. In Arizona it’s called a special detainer. In Texas it’s an eviction (forcible detainer) suit.' },
     { term: 'Depreciation recapture', meaning: 'Tax on the part of your gain that comes from depreciation you took. For a rental building it’s taxed at up to 25%.' },
   ],
-  tryIt: { label: 'Analyze a deal: Keep and rent', href: '#/analyze?plan=rent' },
+  tryIt: { label: 'Analyze a deal: Buy and hold', href: '#/analyze?plan=rent' },
   sources: [
     { label: 'Texas Department of Insurance: matching coverage to rental use', url: 'https://tdi.texas.gov/tips/home-sharing.html' },
     { label: 'HUD: Fair Housing Act overview', url: 'https://www.hud.gov/helping-americans/fair-housing-act-overview' },
@@ -197,7 +199,7 @@ export const afterClosing: Lesson = {
     { label: 'Utah courts: refunding deposits', url: 'https://www.utcourts.gov/en/self-help/case-categories/housing/landlord/refunding-deposits.html' },
     { label: 'Nevada: NRS 244.353545 (short-term rentals in Clark County)', url: 'https://www.leg.state.nv.us/nrs/nrs-244.html' },
     { label: 'Clark County (NV): short-term rental FAQ (unincorporated county)', url: 'https://www.clarkcountynv.gov/adobe/assets/urn:aaid:aem:8e756291-fe2f-4e6f-9fe5-f3ea3acc52a5/original/as/str-faqs.pdf' },
-    { label: 'Clark County (NV): proposed short-term rental amendments', url: 'https://www.clarkcountynv.gov/adobe/assets/urn:aaid:aem:d77079bd-28c5-47cf-84cc-fc6ab6f10a24/original/as/ordintro-str-amendments-20261020.pdf' },
+    { label: 'Clark County (NV): short-term rental licensing, what’s changing and how to apply (revised 11/16/2026)', url: 'https://www.clarkcountynv.gov/adobe/assets/urn:aaid:aem:0e8a2cec-de9d-4e02-9c40-d1a03d0de5a1/original/as/str-whats-changing-how-to-apply-112026.pdf' },
     { label: 'City of Las Vegas (NV): can my home become a short-term rental?', url: 'https://files.lasvegasnevada.gov/business-licensing/Short-Term_Rental-One_Page_Overview.pdf' },
     { label: 'Los Angeles City Planning (CA): home-sharing FAQs', url: 'https://planning.lacity.gov/odocument/b246d6cc-41b8-4bb9-a28e-2c3046205420/Fact_Sheet.pdf' },
     { label: 'Arizona: A.R.S. 9-500.39 (city short-term rental limits)', url: 'https://www.azleg.gov/ars/9/00500-39.htm' },

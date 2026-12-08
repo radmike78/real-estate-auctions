@@ -7,7 +7,8 @@ import { useEffect, useState } from 'react';
 import { QUESTIONS } from './decide';
 import { CHAPTERS, loadJourney } from '../practice/dealJourney';
 import { trackAction } from './track';
-import { creditStep } from './roadmapState';
+import { creditStep, routeSet, setRentalCaseCheck } from './roadmapState';
+import { getMyArea } from './myArea';
 import { getMyState } from './myState';
 import { loadCase } from '../practice/caseProgress';
 import { caseFor, caseResume } from '../practice/rentalCase';
@@ -24,6 +25,7 @@ export function practicePart2Done(): boolean {
     return false;
   }
 }
+setRentalCaseCheck(practicePart2Done);
 
 export type Mode = 'guided' | 'explore';
 
@@ -144,5 +146,8 @@ export function syncRoadmapCredits() {
   if (currentProgress().decided) creditStep('strategy');
   if (readLessons().includes('red-flags')) creditStep('avoid');
   if (practicePart2Done()) creditStep('practice');
+  // A county with a chosen route is that step's own work. (Investable cash isn't ticked for you: a half-filled
+  // worksheet can show a number; the step shows the worksheet's figure for you to mark done.)
+  try { if (getMyArea()?.county && routeSet()) creditStep('market'); } catch { /* storage unavailable */ }
   try { if ((JSON.parse(localStorage.getItem('deedowl.goal.v1') ?? '""') as string).trim().length >= 12) creditStep('goal'); } catch { /* unreadable goal: nothing to credit */ }
 }

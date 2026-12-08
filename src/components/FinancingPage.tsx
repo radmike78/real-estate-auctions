@@ -12,13 +12,15 @@ import { stateByCode } from '../lib/regions';
 import { advertisingOpen, useSiteFeatures } from '../lib/siteFeatures';
 import { IconGavel, IconHome, IconHouses, IconPercent, IconTools } from './Icons';
 import { FINANCING_ADVICE, FINANCING_FACTORS, FINANCING_POSITION } from '../lib/financingGuidance';
+import NarrowDown from './NarrowDown';
+import { financingConfig } from '../lib/narrow';
 
 const OPTIONS: [string, string, ReactNode][] = [
-  ['Buying a home to live in', 'Conventional, FHA, VA and USDA loans from loan officers, banks and credit unions. FHA 203k and HomeStyle loans cover repairs too.', <IconHome />],
-  ['Buying at auction', 'Most auctions need cash or certified funds within hours or days. Depending on your situation, options may include savings, home equity, or a hard-money or bridge loan arranged before the sale. Compare the risks and confirm funds will be available by the seller’s deadline.', <IconGavel />],
-  ['Fix and flip', 'Short-term fix-and-flip, bridge and hard-money loans lend against the property and the renovation plan. Costs are higher, and terms are short.', <IconTools />],
-  ['Rental investors', 'DSCR loans qualify on the rent a property earns rather than personal income. Portfolio loans from banks are another option.', <IconHouses />],
-  ['Credit challenges', 'FHA and non-QM loans can work with lower scores or recent credit problems. Some non-QM and private lenders work with ITIN borrowers, usually at higher rates. Compare several offers.', <IconPercent />],
+  ['Buying a home to live in', 'Conventional (not government-backed), FHA (low down payment, government-insured), VA (for eligible veterans) and USDA (some rural areas) loans from loan officers, banks and credit unions. FHA 203k and Fannie Mae HomeStyle loans include repair money in the loan.', <IconHome />],
+  ['Buying at auction', 'Most auctions want full payment in cash or certified funds at the sale or soon after; your sale guide and the official notice give the exact deadline. Depending on your situation, options may include savings, home equity, or a hard-money loan (a short-term loan from a private lender, based mostly on the property, at higher rates and fees) or a bridge loan (a short loan that covers you until you sell or refinance) arranged before the sale. Compare the risks and confirm funds will be available by the seller’s deadline.', <IconGavel />],
+  ['Fix and flip', 'Short-term fix-and-flip, bridge and hard-money loans (see above) lend against the property and the renovation plan. Costs are higher, and terms are short.', <IconTools />],
+  ['Rental investors', 'DSCR loans (debt-service coverage ratio: the rent compared with the loan payment) qualify on the rent a property earns rather than your paycheck. Portfolio loans, which a bank keeps instead of selling, are another option.', <IconHouses />],
+  ['Credit challenges', 'FHA and non-QM loans (loans outside the standard mortgage rules, usually at higher rates) can work with lower scores or recent credit problems. Some non-QM and private lenders work with ITIN borrowers (a tax ID for people without a Social Security number). Compare several offers.', <IconPercent />],
 ];
 
 export default function FinancingPage({ initialLocation = '' }: { initialLocation?: string }) {
@@ -46,6 +48,8 @@ export default function FinancingPage({ initialLocation = '' }: { initialLocatio
         </div>
       )}
 
+      <NarrowDown config={financingConfig()} intro="Answer one quick question and we’ll point you to the part of this page to read first. Everything else stays below." />
+
       <section aria-labelledby="fin-decision-head">
         <h2 id="fin-decision-head">Choose financing for your situation</h2>
         <p>{FINANCING_POSITION}</p>
@@ -54,8 +58,8 @@ export default function FinancingPage({ initialLocation = '' }: { initialLocatio
         <a href="#/learn/financing">Compare financing methods in the lesson&nbsp;→</a>
       </section>
 
-      <h2 className="section-title">Which loan fits?</h2>
-      <section className="options-grid fin-options" aria-label="Financing options">
+      <h2 id="fin-options-head" className="section-title">Which loan fits?</h2>
+      <section id="fin-options" className="options-grid fin-options" aria-label="Financing options">
         {OPTIONS.map(([t, d, icon], i) => (
           <div key={t} className={`option-card fin-tone-${i}`}>
             <span className="fin-icon" aria-hidden>{icon}</span>
@@ -65,7 +69,7 @@ export default function FinancingPage({ initialLocation = '' }: { initialLocatio
         ))}
       </section>
 
-      <section aria-labelledby="fin-call-head">
+      <section id="fin-call" aria-labelledby="fin-call-head">
         <h2 id="fin-call-head">Before you call a lender</h2>
         <div className="roadmap-cols">
           <div>
@@ -82,7 +86,7 @@ export default function FinancingPage({ initialLocation = '' }: { initialLocatio
             <ul className="fin-ready">
               <li><strong>Any loan: </strong>{PRO_SCRIPTS.lender.bring!.map((x, i) => (i && !/^[A-Z](?:[A-Z]|-)/.test(x) ? x.charAt(0).toLowerCase() + x.slice(1) : x)).join('; ')}.</li>
               <li><strong>For a DSCR loan (approved on the rent): </strong>the lease or the appraiser’s rent estimate, your LLC papers if it borrows, and statements showing the down payment and reserves.</li>
-              <li><strong>For a hard-money loan (a flip or a repair): </strong>the purchase contract, a scope of work with contractor bids, the after-repair value with comparable sales, your experience, and how you’ll repay it.</li>
+              <li><strong>For a hard-money loan (a flip or a repair): </strong>the purchase contract, a scope of work with contractor bids, the after-repair value (what it should sell for once fixed) with comparable sales, your experience, and how you’ll repay it.</li>
             </ul>
             <p><a className="btn btn-secondary" href="#/learn/financing">Compare ways to pay&nbsp;→</a></p>
           </div>

@@ -1,3 +1,4 @@
+import { ASTERISK_NOTE } from './disclaimers';
 import { readConfirmed } from './calcConfirmation';
 import { workStorage as localStorage } from './workStorage';
 // The deal packet: one page per property you're analyzing that pulls together everything a decision needs and says
@@ -5,16 +6,19 @@ import { workStorage as localStorage } from './workStorage';
 // your goal, buy box and team). This file adds the few things nothing else stores: whether it fits your buy box and
 // why, the deal's key dates, your questions to professionals and their answers, your earnest money, and the reason
 // for your decision with any conditions still open. Kept only in this browser, like the rest.
-import { kindLabel, SALE_KINDS, type Deal } from './analyze';
-import { costsAtBid, maxSafeBid, offerInputs, totalMonths, proposedPriceOf, resultAtPrice, requiredProfit, sanitizeInputs, stressCases, unenteredCosts, BLANK_INPUTS, DRAW_NOTE, type BidInputs } from './bidCalc';
-import { cleanBuyBox, EMPTY_BUY_BOX, type BuyBox } from './toolkit';
+import { kindLabel, loadDeals, onDealChanged, SALE_KINDS, type Deal } from './analyze';
+import { loadOwned } from './owned';
+import { costsAtBid, maxSafeBid, offerInputs, redemptionOutcome, ruleOf, totalMonths, proposedPriceOf, resultAtPrice, requiredProfit, sanitizeInputs, stressCases, unenteredCosts, BLANK_INPUTS, DRAW_NOTE, type BidInputs } from './bidCalc';
+import { offeredRedemptionRules, redemptionChoicesFor } from './stateCosts';
+import { cleanBuyBox, EMPTY_BUY_BOX, LIEN_STRATEGY, type BuyBox } from './toolkit';
 import { areasFor, GATES, loadLog } from './evidence';
-import { commercialAtPrice, commercialMaxBid, COMMERCIAL_DEFAULTS, rentAtPrice, rentStress, RENT_DEFAULTS, LIEN_DEFAULTS, lienYield, sanitizeNumbers, withoutOldValueExample, type CommercialInputs, type LienInputs, type RentInputs } from './holdCalc';
+import { commercialAtPrice, commercialMaxBid, COMMERCIAL_DEFAULTS, rentAtPrice, rentStress, RENT_DEFAULTS, LIEN_DEFAULTS, lienYield, sanitizeNumbers, withoutOldValueExample, refiOnExampleValue, refiValueWords, withPlanCash, dscrText, capText, noRealisticPrice, noRealisticAdvice, cashAndPropertyWeak, fhaMonthlyMi, type CommercialInputs, type LienInputs, type RentInputs } from './holdCalc';
 import { cleanGoal, GOAL_KEY, investorProfile } from './myPlan';
 import { PLAYBOOKS } from './playbooks';
 import { proGuideByKey, type ProKey } from './proGuide';
 import { countyName } from './regions';
-import { dealNextTask, stageLabel, stageOf } from './dealStage';
+import { dealProgress } from './roadmapState';
+import { withEffectiveWindows, sidClosedNote, sidLastOpen, lienPayLater, lienRowUnsure, washoeOpenDay, nvLienDue, irsPayLater, irsPaidLate, irsMonthEnd, lawWindowEnd, deedDateMissing, noDeedDate, windowBeforeDeed, deedRecordedOn, officialRow, officialFirst, alsoDueText, siteSidFirst, sidFutureOpen, sidUnasked, sidAnswered, DEED_ROWS, wayOf, NO_SID_ROW, soldOf, lawRedemptionEnd, withEffectiveEnd, redemptionEnd as redemptionEndFor, redeemedDeal, redemptionOver, dayOf, readerDay, SEALED_ROW, sidBeforePay, treasurerGave, taxPayState, sidFirst, saleOverFor, sealedDay, nvNow, dealNextTask, nvPayDays, paidAtWin, paymentPassed, sellerName, sellerShort, sealedBid, stageLabel, stageOf, afterSale, remindable, behindStage, finishedDeal, prettyDay, redemptionEndFrom, DEED_AFTER_WAIT, redemptionPast, beforeDeed, paidIn, saleOver, liveIn, sidState, forCalendar, notYet, earlyDeedEnd, EARNEST_BACK, recordParts, certificateFirst, REDEEMED_ROW, redeemedIn, contingencyFirst, beforeWhat, firstFullMonth, redeemingNow, TITLE_REVIEWED, INSURED_ROW, WALKTHROUGH_ROW, SID_AFFIDAVIT_SENT } from './dealStage';
 
 export type Fit = '' | 'fits' | 'no' | 'more';
 export const FIT_LABEL: Record<Exclude<Fit, ''>, string> = { fits: 'Fits my buy box', no: 'Doesn’t fit', more: 'Need more evidence' };
@@ -26,6 +30,16 @@ export interface PacketDate {
   who: string;
   /** Confirmed handled; older entries stay open until the user reviews them. */
   resolved?: boolean;
+  /** A row the reader added with “Add a date”: their own reminder, whatever its name, unless they said which of the sale's own dates it is (as). */
+  own?: boolean;
+  /** The sale's own date a reader's row stands for, chosen by the reader (“This is the sale's Sale day”). */
+  as?: string;
+  /** as was set because the reader typed the date's exact name (not by pressing “Yes”): it lasts while the name still reads as that date. */
+  asAuto?: boolean;
+  /** The reader said it's their own reminder (“It’s my own reminder instead”): its name isn't matched again. */
+  notAs?: boolean;
+  /** The roadmap step that ticked this row ("~step": it was already handled when the step was marked). */
+  step?: string;
 }
 
 export interface PacketQA {
@@ -51,12 +65,217 @@ export interface PacketData {
   depositCredit?: number;
   decisionWhy: string;
   conditions: string;
+  /** The sale was postponed: its date (and the registration and payment dates) were cleared for the new ones. */
+  postponedSale?: boolean;
+  /** A sealed-bid sale: the sale date the bid deadline was filled in from (the deadline follows it while unchanged). */
+  sealedFor?: string;
 }
 
 export const EMPTY_PACKET: PacketData = { fit: '', fitWhy: '', dates: [], qa: [], earnest: 0, decisionWhy: '', conditions: '' };
 
 /** A count of dates cannot establish that all applicable deadlines have been reviewed. */
-export const calendarComplete = (p: PacketData, stage: string) => p.calendarReviewedFor === stage && p.dates.length > 0 && p.dates.every((d) => !!d.when && !!d.what.trim() && !!d.who.trim());
+/** A date that applies only if something happens (its name says “(if …)”): it can stay undated. */
+const ifOnly = (what: string) => /\(if /.test(what);
+/** A packet row is this date, even renamed by the reader: its name starts with the date's own (without any “(if …)”). */
+/** Other names a closing row goes by in Nevada (close of escrow, COE, settlement). */
+const CLOSING_ALIAS = /^(close of escrow|coe|settlement)(\s*($|[(:–—-]|\d)|\s+(on|at|date|day)\b)/i;
+const closingAlias = (rowWhat: string, name: string) => /^closing$/i.test(dateBase(name)) && CLOSING_ALIAS.test(rowWhat.trim());
+const curly = (s: string) => s.replace(/'/g, '’');
+// (A one-word event name, such as Closing or Registration, matches any row that starts with it, except a reader's own
+//  task named after it: "Closing costs: ask title" or "Registration of my LLC" is the reader's date, not the sale's.)
+const OWN_TASK = /^(closing\s*:?\s*(costs?|statements?|disclosures?|documents?|docs|funds|fees?|package|binder|checklist|walk-?through)|(bidder )?registration\s*:?\s*(of|for (my|our))|bidder registration\s+of)\b/i;
+/** A date row, or just its name. */
+export type RowRef = string | { what: string; own?: boolean; as?: string; notAs?: boolean };
+/** The name a row is matched by: its own name, or for a row the reader added, the sale's date they said it is (none: it's their own reminder). */
+// (A row the reader added is always their own reminder: the sale's dates come only from the site's rows, which the
+//  reader edits; "Add the usual dates that are missing" adds any the packet lacks.)
+const matchText = (r: RowRef): string | null => (typeof r === 'string' ? r : r.own ? null : r.what);
+// (A row the reader added is the sale's own event only when named exactly as it: the name, optionally "deadline",
+//  "date", "day" or "due", then nothing, a date, or a dated note in parentheses. "Sale day prep", "Payment deadline for HOA dues" and
+//  "Closing day walk-through" are the reader's own reminders.)
+// (A row the reader added stays their own reminder until they say which of the sale's dates it is. The page offers
+//  that choice when the name reads like one: it starts with the date's name, or the site's full name with its note,
+//  and every word after only says when ("Sale day Wednesday 10am", "Closing scheduled Dec 5"). "Sale day prep" or
+//  "Payment deadline for HOA dues" gets no offer.)
+const WHEN_WORDS = new Set('deadline date day days due moved postponed rescheduled new changed extended to at by on from of est estimated expected tentative approx approximately about if required needed applicable business calendar am pm a m p noon st nd rd th the and or scheduled set pt pst pdt hours hour week weeks after before sale deed monday tuesday wednesday thursday friday saturday sunday mon tue tues wed thu thur thurs fri sat sun tbd instrument inst doc number no'.split(' '));
+// (The notes the site's own date names carry, copied by a reader: "(dates count from here)", "(check the notice)".)
+const SITE_NOTE = /\((if|only|from the|check the|dates count|worked out|affidavit filed|unpaid lien|it can replace)\b[^)]*\)/g;
+const MONTH_WORD = /^(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*$/;
+/** A name that reads like the sale's own date (offered as “This is the sale's …”, never applied on its own). */
+export const ownNamed = (what: string, name: string) => {
+  const t = curly(what.trim()).toLowerCase();
+  const base = curly(dateBase(name)).toLowerCase();
+  const heads = [curly(name).toLowerCase(), base, ...(/\sday$/.test(base) ? [base.replace(/day$/, 'date')] : [])];
+  const head = heads.find((h) => t.startsWith(h) && !/[a-z]/.test(t.charAt(h.length)));
+  return head !== undefined && (t.slice(head.length).replace(SITE_NOTE, ' ').match(/[a-z]+/g) ?? []).every((w) => WHEN_WORDS.has(w) || MONTH_WORD.test(w));
+};
+const eventWord = (rowWhat: string, word: RegExp) => { const t = curly(rowWhat.trim()); return word.test(t) && !OWN_TASK.test(t); };
+/** A row that is the sale's registration (renamed or not, "Registration deadline", "Bidder registration online"). */
+export const registrationRow = (row: RowRef) => { const w = matchText(row); return w !== null && eventWord(w, /^(bidder )?registration\b/i); };
+const closingRow = (rowWhat: string) => closingAlias(rowWhat, 'Closing') || eventWord(rowWhat, /^closing\b/i);
+export const sameDate = (row: RowRef, name: string) => {
+  const rowWhat = matchText(row);
+  if (rowWhat === null) return false;
+  if (/^(bidder )?registration$/i.test(dateBase(name))) return registrationRow(rowWhat);
+  if (/^closing$/i.test(dateBase(name))) return closingRow(rowWhat);
+  return closingAlias(rowWhat, name) || curly(rowWhat.trim().toLowerCase()).startsWith(curly(dateBase(name).toLowerCase()));
+};
+/** A date's name without its trailing note in parentheses ("Bidder registration (if required)" -> "Bidder registration"). */
+const dateBase = (name: string) => name.replace(/\s*\([^)]*\)$/, '');
+/** A row that is this event itself, not another date that starts with its words ("Closing Disclosure received" isn't
+ *  "Closing"): after the name, only the end, a note in parentheses, a colon or dash, a date or "on"/"at". */
+export const sameEvent = (row: RowRef, name: string) => {
+  const rowWhat = matchText(row);
+  if (rowWhat === null) return false;
+  // (The site's closing row, renamed: any name that starts with Closing except a task named after it.)
+  if (/^closing$/i.test(dateBase(name))) return closingRow(rowWhat);
+  if (closingAlias(rowWhat, name)) return true;
+  const base = dateBase(name).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`^${base}(\\s*($|[(:–—-]|\\d)|\\s+(on|at|date|day)\\b)`, 'i').test(rowWhat.trim());
+};
+
+/** A date row filled in: its date and who handles it, or (a date that applies only if something happens) left undated. */
+export const dateRowComplete = (d: { when: string; what: string; who: string; resolved?: boolean }) => !!d.what.trim() && (!!d.resolved || (!!d.when && (!!d.who.trim() || /^(offer accepted|acceptance|contract signed)/i.test(d.what.trim()))) || (!d.when && ifOnly(d.what)));
+/** Dates counted from a later event (a deed recorded, a period's end): they can stay undated until that event. */
+const LATER = ['Redemption money collected', 'Challenge window ends', 'Recovery-suit window ends', 'Redemption period ends', 'Deed delivered (if no one redeemed)', 'Certificate expires', 'Earliest you may act (unpaid lien)', 'Rescission window ends', 'Intent-to-bid window ends', 'Eligible bid deadline (45 days)'];
+/** The rows this stage's calendar needs filled in: before the sale, only the dates before it; after, all but those
+ *  counted from a later event (they can wait for it). */
+/** An open row that is a copy of a date already handled on the same day (the reader added it again): it's done too. */
+/** Two SID payoff rows that name the same payee (not blank), ignoring case and spacing. */
+/** An SID row's payee, as typed (blank when it names none: empty, or the reader themself, "Me", "You, with…"). */
+export const sidPayee = (r: PacketDate): string => {
+  const w = (r.who ?? '').trim().replace(/\s+/g, ' ');
+  if (w && !/^(me|you)\b/i.test(w)) return w;
+  if (!r.own || !sidNamed(r.what) || ownNamed(r.what, 'SID payoff') || ownNamed(r.what, 'SID payment') || ownNamed(r.what, 'SID certificate payoff')) return '';
+  // (A payee in the reminder's own words, only where it plainly names one: “SID payoff to City of Las Vegas”, “… for parcel
+  //  12 to Clark County”, or a city, county, town or district after a dash, a colon or in parentheses. Anything else names
+  //  none, and the row's note asks the reader to type the payee in “Who handles it”.)
+  const t = r.what.replace(/\s+/g, ' ').trim().replace(/^(?:SID (?:certificate )?pay(?:off|ment)|(?:pay|paid)(?: the)? SID(?: (?:certificate )?pay(?:off|ment))?)\b/i, '');
+  const local = /\b(city|county|town|district)\b/i;
+  const inParens = (t.match(/\(([^)]*)\)/g) ?? []).map((x) => x.slice(1, -1).trim()).find((x) => local.test(x)) ?? '';
+  const rest = t.replace(/\s*\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  const viaWord = rest.match(/\bto\s+(.+?)\s*$/i)?.[1] ?? rest.match(/\bfor\s+(?!(the )?parcel\b)(.+?)\s*$/i)?.[2] ?? '';
+  const viaSep = /^[-:–—]\s*/.test(rest) && local.test(rest) ? rest.replace(/^[-:–—]\s*/, '') : /^([Tt]he\s+)?(([Cc]ity|[Tt]own|[Cc]ounty) of\s+[A-Z]|[A-Z][\w’'.-]*(\s+[A-Z][\w’'.-]*){0,2}\s+([Cc]ounty|[Dd]istrict)\b)/.test(rest) ? rest : '';
+  const named = (viaWord || viaSep || inParens).replace(/\s+(\d{1,2}\/\d{1,2}(\/\d{2,4})?|\d{4}-\d{2}-\d{2}|(mon|tues?|wed(nes)?|thu(rs)?|fri|sat(ur)?|sun)(day)?\b\.?|(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?\s+\d{1,2})\b.*$/i, '').replace(/\s+(on|by|due|before|after|via|with|per|at|in)\b.*$/i, '').replace(/\s*[,;–—-]\s.*$/, '').replace(/[.,:;]+$/, '').trim();
+  /* (a payee is a city, county or district: capitalized or named as one; never the Treasurer, a date or words like “to be made”) */
+  return !named || /^(me|you)\b/i.test(named) || /\btreasurer\b/i.test(named) || /^((jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\d)/i.test(named) || !(local.test(named) || /^(the\s+)?[A-Z][a-z]/.test(named)) ? '' : named;
+};
+/** The words after an own SID reminder's “SID payoff” / “Pay SID” prefix, when they're a capitalized name (“SID payoff Henderson” → “Henderson”); '' otherwise. */
+export const sidTail = (what: string): string => { const t = what.replace(/\s+/g, ' ').trim().replace(/^(?:SID (?:certificate )?pay(?:off|ment)|(?:pay|paid)(?: the)? SID(?: (?:certificate )?pay(?:off|ment))?)\b\s*[-:–—]?\s*/i, '').replace(/^(to|for)\s+/i, '').trim(); return /^[A-Z][a-z]+(\s+[A-Z][a-z]+){0,3}$/.test(t) && !/treasurer/i.test(t) ? t : ''; };
+/** Two SID rows name the same payee: compared without case, a leading “the”, “city of” / “town of”, or a trailing “county” (“the City of Henderson” = “Henderson”). */
+export const sidSamePayee = (a: PacketDate, b: PacketDate): boolean => { const w = (r: PacketDate) => sidPayee(r).toLowerCase().replace(/^the\s+/, '').replace(/^(city|town) of\s+/, '').replace(/,?\s+(nv|nevada)$/, '').replace(/\s+county$/, '').replace(/[.,]+$/, '').trim(); return !!w(a) && w(a) === w(b); };
+/** A reader's row named as an SID payoff, by the site's name or its short form (“SID payoff …”). */
+export const sidNamed = (w: string): boolean => sameDate(w, 'SID certificate payoff') || /^\s*(SID (certificate )?pay(off|ment)|(pay|paid)( the)? SID)\b/i.test(w);
+/** The sale's SID payoff row a reader's own SID reminder belongs to: an open one naming the same payee (or, for a
+ *  reminder naming none, the only open one), else the blank placeholder that names no payee (-1: none; the reminder becomes a row of its own). */
+export const sidSiteFor = (p: PacketData, x: PacketDate): number => {
+  const sid = (y: PacketDate) => y !== x && !y.own && !y.resolved && sameDate(y.what, 'SID certificate payoff');
+  const a = p.dates.findIndex((y) => sid(y) && sidSamePayee(x, y));
+  if (a >= 0) return a;
+  // (A reminder that names no payee, next to the sale's only open SID row: that's the one it's about.)
+  const open = p.dates.flatMap((y, k) => (sid(y) ? [k] : []));
+  // (Only when the sale has just that one SID row: next to a paid one, a no-payee reminder may be about either.)
+  if (!sidPayee(x) && open.length === 1 && p.dates.filter((y) => y !== x && !y.own && sameDate(y.what, 'SID certificate payoff')).length === 1) return open[0];
+  const blank = p.dates.findIndex((y) => sid(y) && !y.when && !sidPayee(y));
+  if (blank >= 0) return blank;
+  // (A named reminder next to the sale's one open SID row that names no payee (“Me”, after “Yes … I'll pay it by …”): that row.)
+  const unnamed = p.dates.flatMap((y, k) => (sid(y) && !sidPayee(y) ? [k] : []));
+  return !!x.when && unnamed.length === 1 && open.length === 1 ? unnamed[0] : -1;
+};
+export const handledCopy = (p: PacketData, x: PacketDate): boolean => {
+  // (A reader's undated SID payoff reminder to a payee the sale's row marks paid, with no open row to that payee: that payoff, done.)
+  // (A reminder marked the reader's own (opted out, or any after the deed) is never one of the sale's payoffs.)
+  if (!x.resolved && !x.when && x.own && !x.notAs && sidNamed(x.what) && !!sidPayee(x)) { const to = (y: PacketDate) => y !== x && !y.own && sameDate(y.what, 'SID certificate payoff') && sidSamePayee(x, y); if (p.dates.some((y) => to(y) && !!y.resolved) && !p.dates.some((y) => to(y) && !y.resolved)) return true; }
+  if (x.resolved || !x.when) return false;
+  // (Only rows that count as one of the sale's dates, by their full name: a reader's own reminder is never a copy.)
+  const nb = (w: string) => curly(w.trim().replace(/\s+/g, ' ').toLowerCase());
+  const key = (r: PacketDate) => (r.own ? '' : r.what);
+  // (An SID payoff is never a copy: a parcel can owe two, to different districts, due the same day.)
+  // (A reader's reminder that repeats a handled site row exactly, same name and day, is a duplicate reminder.)
+  // (…or, for a recording, deed or window row, one that repeats a handled site row's name on any day: that's done.)
+  // (…or an SID payoff to a payee the sale's row already marks paid, and no open row to that payee: "I paid" dates
+  //  that row the day it's marked, so the reader's planned day may differ.)
+  if (x.own && !x.notAs && sidNamed(x.what)) { const to = (y: PacketDate) => y !== x && !y.own && sameDate(y.what, 'SID certificate payoff') && sidSamePayee(x, y); if (p.dates.some((y) => to(y) && !!y.resolved) && !p.dates.some((y) => to(y) && !y.resolved)) return true; /* (a reminder to a payee no sale row names, next to the sale's only SID row, paid and naming no payee (“Me”): that payment) */ { const sale = p.dates.filter((y) => y !== x && !y.own && sameDate(y.what, 'SID certificate payoff')); /* (only the reader's one SID payoff reminder, dated by the 20-day deadline: two reminders are two payoffs, and a later one isn't that on-time payment) */ const mine = p.dates.filter((y) => !!y.own && !y.notAs && sidNamed(y.what) && !!sidPayee(y)); const dl = sidDeadline(p); /* (a plan next to its own ticked receipt, same payee, paid by the deadline: that payment) */ if (sidPayee(x) && p.dates.some((y) => y !== x && !(y.what === x.what && y.when === x.when && (y.who ?? '') === (x.who ?? '')) && !!y.own && !!y.resolved && !!y.when && sidNamed(y.what) && sidSamePayee(x, y) && (!dl || y.when <= dl))) return true; if (sidPayee(x) && sale.length === 1 && !!sale[0].resolved && !sidPayee(sale[0]) && mine.every((y) => y === x || sidSamePayee(y, x)) && !/\band\b|&/i.test(sidPayee(x)) && (!dl || !x.when || x.when <= dl)) return true; } /* (a reminder naming no payee, once every one of the sale's SID rows is paid) */ const all = p.dates.filter((y) => y !== x && !y.own && sameDate(y.what, 'SID certificate payoff')); if (!sidPayee(x) && all.length >= 1 && all.every((y) => !!y.resolved)) return true; }
+  if (x.own) return !!x.when && p.dates.some((y) => y !== x && !y.own && !!y.resolved && nb(y.what) === nb(x.what) && (y.when === x.when || [...RECORDED_ROWS, 'Deed delivered (if no one redeemed)', 'Challenge window ends', 'Recovery-suit window ends'].some((r) => sameDate(y.what, r))));
+  if (!key(x) || sameDate(key(x), 'SID certificate payoff')) return false;
+  return p.dates.some((y) => y !== x && !!y.resolved && y.when === x.when && !!key(y) && nb(key(x)) === nb(key(y)));
+};
+/** A blank, open row with a twin that counts as the same date and is dated: the twin stands for it. */
+const coveredBlank = (p: PacketData, x: PacketDate) => !x.when && !x.resolved && !x.own && p.dates.some((y) => y !== x && !!y.when && !!y.own && sameDate(y, x.what));
+export const calendarRows = (p0: PacketData, stage: string) => {
+  const p = { ...p0, dates: p0.dates.filter((x) => !coveredBlank(p0, x)) };
+  if (['researching', 'offer'].includes(stage)) return p.dates.filter((x) => !afterSale(x) && !CONTRACT_ROWS.some((n) => sameDate(x, n)) && !(registrationRow(x) && saleOver(p, new Date())));
+  // A short sale's dates count from the lender's approval: until it's dated, it and the rows after it can wait.
+  const approvalRow = p.dates.find((x) => sameDate(x, 'Approval notice received'));
+  const waiting = !!approvalRow && !approvalRow.when;
+  const pastBidding = ['contract', 'closed', 'owned'].includes(stage);
+  return p.dates.filter((x) => !(pastBidding && (registrationRow(x) || (sameDate(x, 'Sale day') && !!x.when)))).filter((x, _i, rows) => x.when || !(LATER.some((n) => sameDate(x, n)) || (stage === 'contract' && RECORDED_ROWS.some((n) => sameDate(x, n))) || registrationRow(x) || (waiting && rows.indexOf(x) >= rows.indexOf(approvalRow!))));
+};
+/** A row the calendar review lets wait for a later event (filling it in later needs no new review). */
+export const laterRow = (what: RowRef) => LATER.some((n) => sameDate(what, n)) || RECORDED_ROWS.some((n) => sameDate(what, n)) || sameDate(what, 'Redemption money collected');
+/** The recording rows at a win: the record task is how they get done (they can stay undated until then). */
+/** A Nevada tax sale's SID payoff deadline: 20 days after the sale (NRS 361.595(6)); '' without a sale day. */
+export const sidDeadline = (p: PacketData): string => {
+  const sd = p.dates.find((x) => sameDate(x, 'Sale day') && x.when)?.when;
+  if (!sd) return '';
+  const t = new Date(`${sd}T12:00:00`); t.setDate(t.getDate() + 20);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+};
+/** Reminders count an SID payoff dated after its 20-day deadline against the deadline instead. */
+export const capSid = (p: PacketData, d: Pick<Deal, 'kind' | 'state'>): PacketData => {
+  const dl = d.state === 'NV' && d.kind === 'taxSale' ? sidDeadline(p) : '';
+  return dl && p.dates.some((x) => sameDate(x, 'SID certificate payoff') && x.when > dl) ? { ...p, dates: p.dates.map((x) => (sameDate(x, 'SID certificate payoff') && x.when > dl ? { ...x, when: dl } : x)) } : p;
+};
+/** An offer's contract dates: they start once the offer is accepted (no calendar needed before then). */
+export const CONTRACT_ROWS = ['Offer accepted', 'Acceptance', 'Contract signed', 'Earnest money', 'Earnest Money Deposit', 'Inspection period ends', 'Option period ends', 'Seller’s disclosure', 'Seller Disclosure', 'Defect cancellation', 'HOA resale package', 'Appraisal deadline', 'Loan approval deadline', 'Closing', 'Lienholder approval', 'Approval notice received', 'Feasibility', 'Title and survey', 'Due Diligence', 'Financing & Appraisal', 'Settlement Deadline'];
+/** The rows a postponed sale clears for its new dates: the sale day, registration and the payment deadline. */
+export const clearsOnPostpone = (what: RowRef) => sameDate(what, 'Sale day') || sameDate(what, 'Sealed bid and full payment due') || registrationRow(what) || sameDate(what, 'Payment deadline');
+/** The most dates a packet keeps. */
+export const MAX_DATES = 60;
+/** A Nevada trustee sale's 90-day limit (NRS 107.080(6)) still ahead of the challenge window's own end, and of today. */
+/** A Nevada trustee sale's 90-day limit for anyone not properly notified (NRS 107.080(6)): 90 days after the sale; '' without a sale day. */
+export const sale90 = (p: PacketData): string => {
+  const sd = p.dates.find((x) => sameDate(x, 'Sale day') && x.when)?.when;
+  if (!sd) return '';
+  const t = new Date(`${sd}T12:00:00`); t.setDate(t.getDate() + 90);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+};
+/** The ended challenge window's next step and answer: once the 90-day limit is over too, name its end instead of asking whether it still runs. */
+export const challengeEnded = (p: PacketData, now: Date, then: string, tick?: string): { then: string; tick?: string } => {
+  const ahead = challenge90Ahead(p, now);
+  if (ahead) return { then: `ask your title company or attorney whether any suit was filed, and whether everyone entitled to notice was properly notified*. Anyone who wasn’t can still sue until ${prettyDay(ahead)}, 90 days after the sale (NRS 107.080(6)). Until you know, move the end to that date`, tick: 'My attorney or title company confirmed proper notice and no suit*: mark it handled' };
+  const s90 = sale90(p);
+  return s90 ? { then: `ask your title company or attorney whether any suit was filed in time. The 90-day limit for anyone not properly notified (NRS 107.080(6)) ended ${prettyDay(s90)}. If none was filed, mark it handled`, tick: 'No suit was filed: mark it handled' } : { then: then.replace('If it does, move the end date; if not, mark it handled', 'If none was filed, mark it handled'), tick };
+};
+export const challenge90Ahead = (p: PacketData, now: Date): string => {
+  const s90 = sale90(p);
+  if (!s90) return '';
+  // (A Nevada trustee sale's 90-day limit counts in Nevada's day.)
+  const today = nvNow(now).day;
+  return s90 > (p.dates.find((x) => sameDate(x, 'Challenge window ends'))?.when ?? '') && s90 >= today ? s90 : '';
+};
+export const RECORDED_ROWS = ['Deed recorded', 'Deed or certificate recorded', 'Treasurer’s deed recorded', 'Certificate of sale recorded', 'Certificate of sale received'];
+/** Windows that end on their own (no one acted in time): past their date, they ended; they weren't missed. */
+const WINDOWS: { name: string; what: string; then: (kind?: string) => string; tick?: string; ask?: string; cancel?: boolean }[] = [
+  { name: 'Seller’s disclosure form due', what: 'the seller’s disclosure deadline', tick: 'It arrived: mark it handled', ask: 'an answer on whether the seller’s disclosure form arrived, noted in its deal packet', then: () => 'did the seller’s disclosure form arrive? If it didn’t and your sale requires one, you can cancel at any time before closing without penalty (NRS 113.150(1)). Whether yours requires one (a bank’s resale, for example) is a question for your agent or attorney;* cancel in writing' },
+  { name: 'HOA resale package: cancel by', what: 'your right to cancel over the HOA resale package', tick: 'I didn’t cancel: mark it handled', ask: 'your answer on whether you cancelled, noted in its deal packet', cancel: true, then: () => 'if you cancelled in writing in time, mark the deal passed; if not, mark it handled' },
+  { name: 'Defect cancellation deadline', what: 'your right to cancel over a disclosed defect', tick: 'I didn’t cancel: mark it handled', ask: 'your answer on whether you cancelled, noted in its deal packet', cancel: true, then: () => 'if you cancelled in writing in time, mark the deal passed; if not, mark it handled' },
+  { name: 'Redemption period ends', what: 'the redemption period', tick: 'No one redeemed: mark it handled',
+    then: (k) => `ask ${sellerShort(k)} in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed` },
+  { name: 'Challenge window ends', what: 'the challenge window', tick: 'No suit was filed, and the 90-day limit doesn’t apply*: mark it handled', then: () => 'ask your title company or attorney whether any suit was filed, and whether the 90-day limit for anyone not properly notified (NRS 107.080(6)) still runs. If it does, move the end date; if not, mark it handled' },
+  { name: 'Recovery-suit window ends', what: 'the recovery-suit window', tick: 'No suit or counterclaim was filed: mark it handled', then: () => 'ask your title company or attorney whether any suit or counterclaim to recover the property was filed. If not, mark it handled' },
+  { name: 'Earliest you may act (unpaid lien)', what: 'the wait before you may act on an unpaid lien', tick: 'Still unpaid, and I’ve asked my attorney: mark it handled', then: () => 'if it’s still unpaid, ask your attorney about your next step, or mark it handled' },
+];
+/** A window past its date: `text` for a sentence ("the challenge window ended 3 days ago"), `short` for a list. */
+export const windowEnded = (what: RowRef, daysAgo: number, kind?: string): { text: string; short: string; then: string; tick?: string; ask?: string; cancel?: boolean } | null => {
+  const w = WINDOWS.find((x) => sameDate(what, x.name));
+  const ago = `ended ${daysAgo} day${daysAgo === 1 ? '' : 's'} ago`;
+  // (A Nevada tax deed's 2 years run from its delivery, which may come after the recording the date is counted from.)
+  if (w && sameDate(what, 'Recovery-suit window ends')) return { text: `${w.what} likely ${ago}`, short: `likely ${ago}`, then: 'ask your title company or attorney when it ended (the 2 years run from the deed’s delivery: the Treasurer records the deed, then delivers it to you, so ask the Treasurer when it was delivered*) and whether any suit or counterclaim to recover the property was filed. If none was, mark it handled', tick: w.tick };
+  return w ? { text: `${w.what} ${ago}`, short: ago, then: w.then(kind), tick: w.tick, ask: w.ask, cancel: w.cancel } : null;
+};
+export const calendarReady = (p: PacketData, stage: string) => p.dates.length > 0 && calendarRows(p, stage).every(dateRowComplete);
+export const calendarComplete = (p: PacketData, stage: string) => p.calendarReviewedFor === stage && calendarReady(p, stage);
 
 const KEY = 'deedowl.dealPacket.v1';
 export const PACKET_KEY = KEY;
@@ -68,10 +287,13 @@ const obj = (x: unknown) => (x && typeof x === 'object' && !Array.isArray(x) ? (
 export function cleanPacket(v: unknown): PacketData {
   const o = obj(v);
   const fit = (['fits', 'no', 'more'] as const).find((f) => f === o.fit) ?? '';
-  const dates = (Array.isArray(o.dates) ? o.dates : []).slice(0, 30).map((d) => {
+  const dates = (Array.isArray(o.dates) ? o.dates : []).slice(0, MAX_DATES + 40).map((d) => {
     const r = obj(d);
     const when = str(r.when, 10);
-    return { when: DATE.test(when) ? when : '', what: str(r.what, 200), who: str(r.who, 120), ...(r.resolved === true ? { resolved: true } : {}) };
+    // (A void recorded before the row was renamed keeps counting.)
+    /* (a tidied SID row carries the reader's whole name inside its own: room for both) */ const what0 = str(r.what, typeof r.what === 'string' && r.what.startsWith('SID certificate payoff (your note: ') ? 380 : 200);
+    const what = /^Treasurer: the sale is void/.test(what0) ? 'The sale is void (the Treasurer said so)' : what0;
+    return { when: DATE.test(when) ? when : '', what, who: str(r.who, 120), ...(r.resolved === true ? { resolved: true } : {}), ...(r.own === true ? { own: true, ...(r.notAs === true ? { notAs: true } : {}), ...(typeof r.as === 'string' && r.as.trim() ? { as: str(r.as, 120), ...(r.asAuto === true ? { asAuto: true } : {}) } : {}) } : {}), ...(typeof r.step === 'string' && /^~?[a-z-]{1,24}$/.test(r.step) ? { step: r.step } : {}) };
   });
   const qa = (Array.isArray(o.qa) ? o.qa : []).slice(0, 40).map((d) => {
     const r = obj(d);
@@ -80,7 +302,7 @@ export function cleanPacket(v: unknown): PacketData {
   });
   const earnest = typeof o.earnest === 'number' && Number.isFinite(o.earnest) && o.earnest > 0 ? Math.min(o.earnest, 1e9) : 0;
   const amount = (n: unknown) => typeof n === 'number' && Number.isFinite(n) && n > 0 ? Math.min(n, 1e9) : 0;
-  return { fit, fitWhy: str(o.fitWhy, 600), dates, qa, earnest, ...(amount(o.optionFee) ? { optionFee: amount(o.optionFee) } : {}), ...(amount(o.depositCredit) ? { depositCredit: amount(o.depositCredit) } : {}), ...(str(o.calendarReviewedFor, 30) ? { calendarReviewedFor: str(o.calendarReviewedFor, 30) } : {}), decisionWhy: str(o.decisionWhy, 1000), conditions: str(o.conditions, 1000) };
+  return { fit, fitWhy: str(o.fitWhy, 600), dates, qa, earnest, ...(amount(o.optionFee) ? { optionFee: amount(o.optionFee) } : {}), ...(amount(o.depositCredit) ? { depositCredit: amount(o.depositCredit) } : {}), ...(str(o.calendarReviewedFor, 30) ? { calendarReviewedFor: str(o.calendarReviewedFor, 30) } : {}), ...(o.postponedSale === true ? { postponedSale: true } : {}), ...(typeof o.sealedFor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.sealedFor) ? { sealedFor: o.sealedFor } : {}), decisionWhy: str(o.decisionWhy, 1000), conditions: str(o.conditions, 1000) };
 }
 
 function loadAll(): Record<string, unknown> {
@@ -91,8 +313,73 @@ function loadAll(): Record<string, unknown> {
   }
 }
 
-export const loadPacket = (dealId: string): PacketData => cleanPacket(loadAll()[dealId]);
+/** A Nevada tax sale keeps every SID payoff on the sale's own rows. A reader's own date named as an SID payoff
+ *  (“SID payoff to City of Henderson”, “Pay SID Las Vegas”) is made one of those rows here, by fixed rules, so no step
+ *  has to guess what a hand-typed reminder means:
+ *   - the reader's words are always kept, in the row's name: “SID certificate payoff (your note: …)”, and the row can
+ *     be turned back into their own reminder (sidUntidy);
+ *   - its payee is “Who handles it” when that names a city, county, town or district, else the payee its name plainly
+ *     gives; a name the rules can't read names none, and is never put on a row that names a payee;
+ *   - a reminder that is only the bare name (“SID payoff”), undated and unticked, adds nothing and is dropped when the
+ *     sale already has an SID row; otherwise a reminder fills the open undated row to its payee, else the blank row
+ *     that names none, else becomes a row of its own. Nothing is merged across payees.
+ *  Rows the reader marked “my own reminder” (notAs) are left alone. */
+export const SID_NOTE = /^SID certificate payoff \(your note: ([^)]*)\)$/;
+export type SidMove = { from: string; how: 'row' | 'filled' | 'dropped' };
+export const sidTidy = (dates: PacketDate[], today: string = new Date().toLocaleDateString('en-CA')): { dates: PacketDate[]; moved: SidMove[]; map: number[] } => {
+  const isOwnSid = (x: PacketDate) => !!x.own && !x.notAs && (sidNamed(x.what) || (!!x.as && sameDate(x.as, 'SID certificate payoff')));
+  if (!dates.some(isOwnSid)) return { dates, moved: [], map: dates.map((_, k) => k) };
+  const out = dates.map((x, k) => ({ row: { ...x }, id: k }));
+  const moved: SidMove[] = [];
+  const gone = new Map<number, number>(); // (a merged row's old index → the old index of the row it went to)
+  const muni = (w: string) => { const t = w.trim().replace(/\s+/g, ' '); return t && /\b(city|county|town|district)\b/i.test(t) && !/\btreasurer\b/i.test(t) ? t : ''; };
+  const same = (payee: string, y: PacketDate) => sidSamePayee({ when: '', what: '', who: payee }, { when: '', what: '', who: y.who ?? '' });
+  const BARE = /^\s*(SID (certificate )?pay(off|ment)|(pay|paid)( the)? SID( (certificate )?pay(off|ment))?)\s*$/i;
+  for (let guard = 0; guard < 200; guard++) {
+    const i = out.findIndex((o) => isOwnSid(o.row));
+    if (i < 0) break;
+    const x = out[i].row;
+    const bare = BARE.test(x.what) || sameDate(x.what, 'SID certificate payoff');
+    /* (Who names the payee when it reads as a place: a city, county, town or district, a payee another SID row here already names, or a plain place name; a person or firm, like “My attorney”, is kept as a note) */
+    const w0 = (x.who ?? '').trim().replace(/\s+/g, ' ');
+    const known = !!w0 && !/^(me|you)\b/i.test(w0) && out.some((o, k) => k !== i && !o.row.own && sameDate(o.row.what, 'SID certificate payoff') && same(w0, o.row));
+    /* (…a plain name only when the reminder's own name says it too) */ const place = /^[A-Z][a-z]+( [A-Z][a-z]+){0,3}$/.test(w0) && x.what.toLowerCase().includes(w0.toLowerCase()) ? w0 : '';
+    const payee = muni(w0) || (known ? w0 : '') || sidPayee({ ...x, who: '', own: true }) || sidTail(x.what) || place;
+    const who = payee;
+    const by = w0 && !/^(me|you)\b/i.test(w0) && !(payee && (payee === w0 || same(payee, { when: '', what: '', who: w0 }))) ? w0.replace(/[()]/g, '').slice(0, 120) : '';
+    const words = `${x.what.replace(/[()]/g, (c) => (c === '(' ? '[' : ']')).replace(/\s+/g, ' ').trim().slice(0, 200)}${by ? `; handled by ${by}` : ''}`;
+    const name = `SID certificate payoff (your note: ${words})`;
+    const paid = !!x.resolved && (!x.when || x.when <= today);
+    const sale = out.flatMap((o, k) => (k !== i && !o.row.own && sameDate(o.row.what, 'SID certificate payoff') ? [k] : []));
+    const mine = payee ? sale.filter((k) => same(payee, out[k].row)) : [];
+    const blank = sale.find((k) => !out[k].row.resolved && !out[k].row.when && !sidPayee(out[k].row));
+    const drop = () => { moved.push({ from: x.what, how: 'dropped' }); out.splice(i, 1); };
+    const into = (k: number) => { moved.push({ from: x.what, how: 'filled' }); gone.set(out[i].id, out[k].id); out[k].row = { ...out[k].row, what: name, when: x.when || out[k].row.when, who: sidPayee(out[k].row) ? out[k].row.who : who || out[k].row.who, ...(paid ? { resolved: true } : {}) }; out.splice(i, 1); };
+    const own = () => { moved.push({ from: x.what, how: 'row' }); out[i].row = { when: x.when, what: name, who, ...(paid ? { resolved: true } : {}), ...(x.step ? { step: x.step } : {}) }; };
+    // (Only ever onto a row with no day and no tick: the open row to its payee, or the blank one. A dated or paid row
+    //  is never changed: a second date to the same payee stays a row of its own, and a note on both says so.)
+    const empty = payee ? mine.find((k) => !out[k].row.resolved && !out[k].row.when && !SID_NOTE.test(out[k].row.what)) : undefined;
+    if (bare && !payee && !by && !x.when && !x.resolved && sale.length) drop();
+    else if (empty !== undefined) into(empty);
+    else if (blank !== undefined && !SID_NOTE.test(out[blank].row.what)) into(blank);
+    else own();
+  }
+  const at = new Map(out.map((o, k) => [o.id, k]));
+  return { dates: out.map((o) => o.row), moved, map: dates.map((_, k) => at.get(k) ?? at.get(gone.get(k) ?? -1) ?? -1) };
+};
+/** A tidied SID row, back to the reader's own reminder with the words they typed (their choice: it isn't matched again). */
+export const sidUntidy = (x: PacketDate): PacketDate => { const m = x.what.match(SID_NOTE); if (!m) return x; const [what, by] = m[1].split('; handled by '); return { when: x.when, what: what.replace(/\[/g, '(').replace(/\]/g, ')'), who: by ?? x.who ?? '', ...(x.resolved ? { resolved: true } : {}), own: true, notAs: true }; };
+/** The packet as stored, with no tidying (the Key dates editor, while a row is being typed). */
+export const loadPacketRaw = (dealId: string): PacketData => cleanPacket(loadAll()[dealId]);
+/** Whether this packet belongs to a Nevada tax sale (the only sale with SID payoff rows). */
+export const sidTidyFor = (dealId: string): boolean => { const id = dealId.replace(/^analyzed:/, ''); const d = loadDeals().find((x) => x.id === id); /* (after the deed, an “SID …” reminder is more likely the yearly assessment than the sale's payoff: left as the reader's own) */ return !!d && d.state === 'NV' && d.kind === 'taxSale' && !['closed', 'owned', 'passed'].includes(d.stage ?? ''); };
+export const sidAfterFor = (dealId: string): boolean => { const id = dealId.replace(/^analyzed:/, ''); const d = loadDeals().find((x) => x.id === id); return !!d && d.state === 'NV' && d.kind === 'taxSale' && ['closed', 'owned', 'passed'].includes(d.stage ?? ''); };
+export const loadPacket = (dealId: string): PacketData => { const p = loadPacketRaw(dealId); if (!p.dates.some((x) => !!x.own && !x.notAs)) return p; /* (a Nevada tax sale after the deed, or passed: an “SID …” reminder is the reader's own, and no step reads it as the sale's payoff) */ if (sidAfterFor(dealId)) return p.dates.some((x) => !!x.own && !x.notAs && !x.as && sidNamed(x.what)) ? { ...p, dates: p.dates.map((x) => (!!x.own && !x.notAs && !x.as && sidNamed(x.what) ? { ...x, notAs: true } : x)) } : p; if (!sidTidyFor(dealId)) return p; const t = sidTidy(p.dates); return t.moved.length ? { ...p, dates: t.dates } : p; };
 
+/** Runs after each save (dealStage settles roadmap steps' date rows there). A hoisted function holds the hook, so
+ * registering works while the two modules are still loading each other. */
+type SaveHook = { hook?: (dealId: string) => void };
+export function onPacketSaved(f: (dealId: string) => void) { (onPacketSaved as unknown as SaveHook).hook = f; }
 export function savePacket(dealId: string, p: PacketData) {
   try {
     const all = loadAll();
@@ -101,6 +388,7 @@ export function savePacket(dealId: string, p: PacketData) {
   } catch {
     /* storage unavailable: the packet lasts for this visit */
   }
+  try { (onPacketSaved as unknown as SaveHook).hook?.(dealId); } catch { /* a settle that fails leaves the save as it was */ }
 }
 
 export function removePacket(dealId: string) {
@@ -163,27 +451,253 @@ const txLoanDates = (short: boolean): DateGuide[] => [
 
 const names = (xs: string[]): DateGuide[] => xs.map((what) => ({ what }));
 
+/** A sale with no owner redemption, in words: Nevada's and Utah's trustee sales are confirmed by statute; others
+ *  carry an asterisk. */
+export function noRedemptionWords(d: Pick<Deal, 'state' | 'kind'>): string {
+  if (d.state === 'NV' && d.kind === 'trustee') return 'Nevada trustee sales are made “without equity or right of redemption” (NRS 107.080(5)).';
+  // Utah Code 57-1-28(3) (le.utah.gov): the trustee's deed conveys the title "without right of redemption".
+  if (d.state === 'UT' && d.kind === 'trustee') return 'Utah trustee sales convey the title “without right of redemption” (Utah Code 57-1-28(3)).';
+  // A.R.S. 33-811(E) (azleg.gov): the trustee's deed conveys title "absolute without right of redemption".
+  if (d.state === 'AZ' && d.kind === 'trustee') return 'Arizona trustee sales convey the title “absolute without right of redemption” (A.R.S. 33-811(E)).';
+  if (d.state === 'TX' && d.kind === 'trustee') return 'A Texas mortgage foreclosure has no redemption.*';
+  return 'This kind of sale doesn’t usually carry a right of redemption.*';
+}
+
+/** The same, short, for a line in My deals. */
+export function noRedemptionShort(d: Pick<Deal, 'state' | 'kind'>): string {
+  if (d.kind === 'trustee' && (d.state === 'NV' || d.state === 'UT' || d.state === 'AZ')) return `${d.state === 'NV' ? 'Nevada' : d.state === 'UT' ? 'Utah' : 'Arizona'} trustee sales carry no right of redemption`;
+  if (d.kind === 'trustee' && d.state === 'TX') return 'a Texas mortgage foreclosure has no redemption*';
+  return 'this kind of sale doesn’t usually carry a right of redemption*';
+}
+
+/**
+ * Who can redeem after this deal's sale, for the wait in its Fix and sell numbers, as Fix and sell names it: the United
+ * States after a sale that wiped out a junior federal lien, else the owner. Null when the wait is your own what-if on a
+ * sale with no owner redemption (a Nevada trustee sale, for one: NRS 107.080(5) sells "without equity or right of
+ * redemption").
+ */
+/** A redeemed property: its purchase numbers are kept as a record, but no longer apply. */
+const REDEEMED_NOTE = 'This property was redeemed: you’re repaid your price plus what the law adds, and you don’t get the property. Your purchase numbers stay in Analyze as a record.';
+/** A lien certificate the owner paid off. */
+const PAID_OFF_NOTE = 'The owner paid off this lien: you’re repaid what you paid plus the interest the law adds. Your purchase numbers stay in Analyze as a record.';
+const redeemedNote = (d: Deal) => (d.kind === 'lien' ? PAID_OFF_NOTE : REDEEMED_NOTE);
+
+export function redemptionWho(d: Pick<Deal, 'state' | 'kind'> & { id?: string }, i: BidInputs): string | null {
+  const rule = redemptionRule(d, i);
+  if (rule === 'usFederal' || rule === 'usCourt') return 'the United States';
+  // (After an HOA, sheriff or IRS sale, a junior lienholder can redeem too, not only the owner: NRS 116.31166(3), 21.200; 26 U.S.C. 6337(b)(1).)
+  if (rule === 'hoa' || rule === 'sheriff' || rule === 'irs') return 'someone';
+  // A sale that usually carries no redemption (the rule it starts from is "none": a trustee's mortgage foreclosure, a
+  // Texas execution sale) makes a typed wait your what-if; the special rules it also offers (Texas property tax loans)
+  // apply only when picked.
+  return rule === 'custom' && redemptionChoicesFor(d.state, d.kind).start === 'none' ? null : 'the owner';
+}
+
+/** The redemption rule this deal's Fix and sell numbers follow: the one picked from the menu while its numbers still
+ *  match, else the rule those numbers match, else "custom" (your own numbers). */
+export function redemptionRule(d: Pick<Deal, 'state' | 'kind'> & { id?: string }, i: BidInputs): string {
+  const offered = offeredRedemptionRules(d.state, d.kind);
+  const pre = `rulePick_${d.state}_${d.kind}_`;
+  const pick = d.id ? [...readConfirmed(`fsf.bid.analyzed-${d.id}.v1`)].find((x) => x.startsWith(pre)) : undefined;
+  const pr = pick ? offered[pick.slice(pre.length)] : undefined;
+  // (A rule picked from the menu counts while the numbers are still that rule's, as in Fix and sell.)
+  const rule = pr && pr.months === i.redemptionMonths && pr.ratePct === i.redemptionRatePct && pr.daily === (i.redemptionDaily ?? 0) && pr.flat === (i.redemptionFlat ?? 0) ? pick!.slice(pre.length) : ruleOf(i, offered);
+  return rule;
+}
+
+/** The shortest owner redemption period the law sets for this kind of sale (in its menu), in months; 0 when there is none,
+ *  or when the menu also offers "No redemption" (a California or Arizona court sale, an IRS sale: the law may set none). */
+export function shortestRedemptionMonths(d: Pick<Deal, 'state' | 'kind'>): number {
+  if (redemptionChoicesFor(d.state, d.kind).keys.includes('none')) return 0;
+  const ms = Object.entries(offeredRedemptionRules(d.state, d.kind)).filter(([k, r]) => !['none', 'usFederal', 'usCourt'].includes(k) && r.months > 0).map(([, r]) => r.months);
+  return ms.length ? Math.min(...ms) : 0;
+}
+
+/** Your wait, as shown (to a tenth of a month), is under the shortest period the law sets for this sale (0: none). */
+export const shorterThanLaw = (months: number, shortest: number): boolean => shortest > 0 && Math.round(months * 10) / 10 < shortest;
+
+/** Your wait in words: "a 3-month redemption wait", or "no redemption wait" for one that shows as 0. */
+export const waitWords = (months: number): string => (months > 0 ? `a ${months}-month redemption wait` : 'no redemption wait');
+
+/** The shortest period, in its rule's own words, with months where those are days or years ("180 days (about 6
+ *  months)"); "" when there is none (as shortestRedemptionMonths). */
+export function shortestRedemptionWords(d: Pick<Deal, 'state' | 'kind'>, inParens = false): string {
+  const m = shortestRedemptionMonths(d);
+  if (!m) return '';
+  const r = Object.entries(offeredRedemptionRules(d.state, d.kind)).find(([k, x]) => !['none', 'usFederal', 'usCourt'].includes(k) && x.months === m)?.[1];
+  // (The period in a rule's label: "Tax sale, other property: 180 days, up to +25%…" gives "180 days".)
+  const said = r?.label.split(': ')[1]?.split(', ')[0]?.trim() ?? '';
+  return !said ? monthsWord(m) : /month/.test(said) ? said : inParens ? `${said}, about ${monthsWord(m)}` : `${said} (about ${monthsWord(m)})`;
+}
+
+/** "N months", or "1 month". */
+export const monthsWord = (n: number): string => `${n} month${n === 1 ? '' : 's'}`;
+
+/** The redemption rule this deal's saved Fix and sell numbers follow, or null with none saved. */
+function savedRule(d: Pick<Deal, 'state' | 'kind'> & { id?: string; plan?: Deal['plan'] }): string | null {
+  if (!d.id || d.plan !== 'flip') return null;
+  const raw = read(`fsf.bid.analyzed-${d.id}.v1`);
+  if (!raw || typeof raw !== 'object') return null;
+  const i = sanitizeInputs(raw, BLANK_INPUTS);
+  const rule = redemptionRule(d, i);
+  // "No redemption" you didn't choose (no wait typed, not confirmed, not picked) isn't set yet: Fix and sell starts
+  // from the rule you last picked for this kind of sale, else the sale's own, as it does when it opens.
+  const choices = redemptionChoicesFor(d.state, d.kind);
+  const typed = readConfirmed(`fsf.bid.analyzed-${d.id}.v1`);
+  const pickedHere = choices.keys.find((k) => typed.has(`rulePick_${d.state}_${d.kind}_${k}`));
+  if (rule === 'none' && !i.redemptionChecked && !typed.has(`rulePick_${d.state}_${d.kind}_custom`) && (pickedHere ? pickedHere !== 'none' : choices.start !== 'none')) return pickedHere ?? choices.start;
+  return rule;
+}
+
+/** An IRS sale with "No redemption" picked in Fix and sell (a court-ordered sale can allow none): a deed, not a certificate first. */
+export const irsWithoutRedemption = (d: Pick<Deal, 'state' | 'kind'> & { id?: string; plan?: Deal['plan'] }): boolean => d.kind === 'irs' && savedRule({ ...d, plan: 'flip' }) === 'none';
+
+/** A redemption wait typed in Fix and sell for this deal (a what-if its price is built on). */
+function typedWait(d: Pick<Deal, 'state' | 'kind'> & { id?: string; plan?: Deal['plan'] }): boolean {
+  if (!d.id || d.plan !== 'flip') return false;
+  const raw = read(`fsf.bid.analyzed-${d.id}.v1`);
+  if (!raw || typeof raw !== 'object') return false;
+  const i = sanitizeInputs(raw, BLANK_INPUTS);
+  // Only a wait someone can actually redeem in (not your what-if on a sale with no right of redemption).
+  return Math.round(i.redemptionMonths * 10) > 0 && redemptionWho(d, i) !== null;
+}
+
+/** What to do about it, the same in Analyze and the packet. */
+export const RENT_WAIT_ADVICE = 'These numbers start the rent right away: count that time’s holding costs, with no rent, in your budget (for example under Possession costs)';
+
+/** Before the deed, a redemption period with no rent you can count on (a certificate of sale first): its words, or null. */
+export function rentWaitNote(state: string | null | undefined, kind: string | null | undefined, dealId?: string): string | null {
+  // (An IRS sale with "No redemption" picked: none.)
+  if (kind === 'irs' && dealId && state && irsWithoutRedemption({ state: state as Deal['state'], kind: 'irs', id: dealId })) return null;
+  // (Already over, on a win: no wait left to budget for.)
+  if (dealId && ['contract', 'closed', 'owned'].includes(loadDeals().find((x) => x.id === dealId)?.stage ?? '') && SALE_KINDS.some((k) => k.key === kind) && redemptionPast({ kind: kind as Deal['kind'], state: (state || undefined) as Deal['state'], id: dealId })) return null;
+  if (state === 'NV' && kind === 'court') return 'After a Nevada sheriff’s sale the owner, or a creditor with a later judgment or mortgage lien, can redeem for 1 year, and whoever lives there may generally keep using the property until then (NRS 21.200, 21.210, 21.240)*. If a tenant rents it, you’re entitled to that rent during the year, but it’s subtracted from what you’re repaid if someone redeems (NRS 21.250).';
+  if (state === 'NV' && kind === 'hoa') return 'After a Nevada HOA sale the former owner, or a lender whose recorded loan ranked below the HOA’s lien, can redeem for 60 days, and you get the deed only after that (NRS 116.31166).';
+  if (kind === 'irs') return 'After an IRS sale the owner, or anyone with an interest in the property or a lien on it, can redeem for 180 days, and you get the deed only after that (26 U.S.C. 6337(b), 6338).';
+  return null;
+}
+
+/** A bank-owned home: its seller may say it's exempt as a sale by foreclosure (NRS 113.130(2)(a)); then the trustee and
+ *  lender give written notice of the defects they know of instead (113.130(4)). Whether a resale qualifies is a legal call. */
+const reoDisclosure = (g: DateGuide): DateGuide => g.what !== 'Seller’s disclosure form due' ? g : {
+  ...g,
+  when: 'At least 10 days before closing, if the law requires one. Nevada’s exemption covers the trustee’s foreclosure sale itself; a bank’s later resale generally isn’t exempt, though some banks say it is.* Ask for the form in your offer, and ask your agent what you can do if the bank refuses.',
+  missed: 'If a required form doesn’t arrive at least 10 days before closing, you can cancel at any time before closing without penalty (NRS 113.150(1)). Whether the bank’s sale requires one is a legal question:* confirm with your agent or attorney, and cancel in writing.',
+  why: 'NRS 113.130(2)(a) and (4), 113.150(1)',
+};
+
+/** Nevada's own deadlines on a home bought by offer (NRS 113.130, 113.150, 116.4109, leg.state.nv.us). */
+const NV_OFFER_DATES: DateGuide[] = [
+  { what: 'Seller’s disclosure form due', when: 'At least 10 days before closing (not required for some sales, such as a builder’s first sale, certain sales for an owner who has died or can’t act for themselves, or a sale between relatives; ask your agent).*', who: 'The seller or the seller’s agent', todo: 'Read it as soon as it arrives.', missed: 'If it doesn’t arrive at least 10 days before closing, you can cancel at any time before closing without penalty (NRS 113.150(1)); cancel in writing, so there’s a record.', why: 'NRS 113.130 and 113.150(1)' },
+  { what: 'Defect cancellation deadline (if a defect is disclosed)', when: '4 working days after you’re told in writing of a defect whose repair your contract doesn’t already limit.', who: 'You', todo: 'To cancel, put it in writing, have it notarized, and serve it on escrow (or on the seller or the seller’s agent if there’s no escrow).', missed: 'You can close and accept the defect as disclosed.', why: 'NRS 113.150(2) and (3)' },
+  { what: 'HOA resale package: cancel by (if in an HOA)', when: 'Midnight of the 5th calendar day after you receive it (no package is required on a sale by a government agency, such as HUD or VA, or a court-ordered sale).', who: 'You', todo: 'Write down the day it arrives; to cancel, give written notice.', missed: 'The right to cancel under that law ends.', why: 'NRS 116.4109(2) and 116.4101(2)' },
+];
+
 /** The dates most deals of this kind need on the calendar, each with how it works where we have it (Texas contracts). */
-export function dateGuide(d: Pick<Deal, 'kind' | 'state'>): DateGuide[] {
+export function dateGuide(d: Pick<Deal, 'kind' | 'state'> & { plan?: Deal['plan']; id?: string; county?: string }): DateGuide[] {
   const tx = d.state === 'TX';
-  if (d.kind === 'short') return [...names(['Contract signed']), ...(tx ? TX_DEPOSIT_DATES : []), ...names(['Lienholder approval deadline (from the short sale addendum)', 'Approval notice received (dates count from here)']), ...(tx ? [TX_SHORT_OPTION_END, txDisclosureDate(true), txHoaDate(true), TX_TITLE_DATE, txWaterDate(true), txAppraisalDate(true), ...txLoanDates(true)] : names(['Inspection period ends', 'Loan approval deadline'])), ...names(['Closing'])];
+  // A commercial building isn't bought on a home contract (Texas: TREC's one-to-four-family form), so no home-form dates.
+  if (d.plan === 'commercial' && isOffer(d)) return [
+    ...names(['Contract signed', 'Earnest money due', 'Feasibility (due-diligence) period ends', 'Title and survey objections due', ...(d.kind === 'short' ? ['Lienholder approval deadline (from the short sale addendum)'] : []), 'Loan approval deadline', 'Closing']),
+  ];
+  // Utah's state-approved purchase contract (REPC, section 24) has its own named deadlines.
+  if (isOffer(d) && d.state === 'UT') return names([...(d.kind === 'short' ? ['Lienholder approval deadline (from the short sale addendum)'] : []), 'Acceptance (Day 0)', 'Earnest Money Deposit due (4 calendar days after Acceptance, unless the contract says otherwise)', 'Seller Disclosure Deadline', 'Due Diligence Deadline', 'Financing & Appraisal Deadline', 'Settlement Deadline', ...(d.kind === 'reo' ? ['Any dates the bank’s addendum changes (it can replace the REPC’s)'] : [])]);
+  if (d.kind === 'short') return [...names(['Contract signed']), ...(tx ? TX_DEPOSIT_DATES : names(['Earnest money due'])), ...names(['Lienholder approval deadline (from the short sale addendum)', 'Approval notice received (dates count from here)']), ...(d.state === 'NV' ? NV_OFFER_DATES : []), ...(tx ? [TX_SHORT_OPTION_END, txDisclosureDate(true), txHoaDate(true), TX_TITLE_DATE, txWaterDate(true), txAppraisalDate(true), ...txLoanDates(true)] : names(['Inspection period ends', 'Loan approval deadline'])), ...names(['Closing'])];
+  // Nevada (leg.state.nv.us): the seller's disclosure form at least 10 days before conveyance (NRS 113.130(1)); rescission
+  // if it isn't served (113.150(1)), or within 4 working days, notarized, after a disclosed defect (113.150(2)-(3)); and 5
+  // calendar days to cancel after an HOA's resale package arrives (116.4109(2)).
+  if (isOffer(d) && d.state === 'NV') return [...names(['Offer accepted (Day 0)', 'Earnest money due', 'Inspection period ends']),
+    ...(d.kind === 'reo' ? NV_OFFER_DATES.map(reoDisclosure) : NV_OFFER_DATES),
+    ...names(['Appraisal deadline', 'Loan approval deadline', 'Closing'])];
   if (isOffer(d)) return [...names(['Offer accepted (Day 0)']), ...(tx ? TX_DEPOSIT_DATES : names(['Earnest money due'])), ...(tx ? [TX_OPTION_END, txDisclosureDate(false), txHoaDate(false), TX_TITLE_DATE, txWaterDate(false), txAppraisalDate(false), ...txLoanDates(false)] : names(['Inspection period ends', 'Appraisal deadline', 'Loan approval deadline'])), ...names(['Closing'])];
+  // Nevada tax sale (leg.state.nv.us): the Treasurer gives a quitclaim deed and records it at the purchaser's expense (NRS
+  // 361.595(5), (7)); no action to recover the land lies unless brought within 2 years after its delivery (361.600).
+  // (Eureka County: a sealed-bid sale; the bid and full payment are due the day before, Eureka County Treasurer.)
+  const eurekaSealed: DateGuide[] = d.county === 'Eureka' ? [{ what: 'Sealed bid and full payment due', when: 'Delivered to the Treasurer’s office by the deadline in the notice, usually 4 p.m. the day before the sale date; the office is open Monday to Thursday except holidays, so if it’s closed that day the deadline may be earlier*: one bid per parcel on the county’s form, with full payment enclosed.', who: 'You', todo: 'Send it by USPS, FedEx or UPS early enough to arrive in time, or hand-deliver it, with a money order, a cashier’s check or a card (2.5% card fee); emails and faxes aren’t accepted. Put each bid in its own envelope, marked with the parcel number (APN): if one envelope holds more than one bid, the county rejects all of them. A card is charged when your bid wins; keep the full amount plus the fee available until then, because a declined card gives the parcel to the next-highest bidder.', missed: 'A late bid isn’t accepted.', why: 'Eureka County Treasurer sealed-bid sale terms' }] : [];
+  if (d.kind === 'taxSale' && d.state === 'NV') return [...eurekaSealed, ...names(d.county === 'Eureka' ? ['Sale day'] : ['Bidder registration deadline', 'Sale day', 'Payment deadline']),
+    { what: 'SID certificate payoff (if the Treasurer has an SID affidavit for the parcel)', when: 'Within 20 days after the sale, if a city or county gave the Treasurer an affidavit, by 3 business days before the sale, that the parcel has an unpaid special improvement district (SID) certificate of sale. Before you bid, ask the Treasurer whether an SID affidavit is on file for the parcel; if you won, confirm it with the Treasurer after the sale.', who: 'You, with that city or county', todo: 'Pay what’s owed on the certificate, get a receipt, and ask the city or county to send the Treasurer its affidavit that you paid; the Treasurer can’t issue your deed until it has it.', missed: 'The tax sale is void, and the Treasurer may keep up to 10% of what you paid.', why: 'NRS 361.595(6)' },
+    { what: 'Treasurer’s deed recorded', when: `The county treasurer records the quitclaim deed at your expense after you pay and any SID payoff is settled (NRS 361.595(6), (7)).${d.county === 'Eureka' ? ' Eureka County says it records and mails the quitclaim deed within 30 days of the sale.' : ''}`, who: 'The county treasurer', todo: 'Get a recorded copy, and insure the property right away.', missed: 'Ask the Treasurer when it will be recorded.', why: 'NRS 361.595(5), (6) and (7)' },
+    { what: 'Recovery-suit window ends', when: '2 years after the Treasurer’s deed is delivered to you.', who: 'The former owner, or anyone claiming the land', todo: 'Ask your title company when it will insure the title; a quiet title action may let you sell sooner.', missed: 'After it, no one can sue under that law to take the property back from you*.', why: 'NRS 361.600' }];
+  // Nevada (NRS 271.595, leg.state.nv.us): redemption within 2 years with a home or other significant permanent
+  // improvement, else 120 days, after the certificate of sale (1); a deed only after notice, given after that period, and
+  // 60 days with no redemption (3)-(4); the certificate expires 3 years after the period ends (6), with no deed after (7).
+  if (d.kind === 'lien' && d.state === 'NV') return [...names(['Registration (check the notice)', 'Sale day']),
+    { what: 'Payment deadline', when: d.county === 'Clark' ? 'By 10:00 a.m. Nevada time the business day after the sale (Clark County Treasurer; its office is open Monday to Thursday, so after a Thursday sale that may be the next Monday*). If the winner doesn’t pay, the Treasurer offers the parcel to the first alternate, who pays by 2:00 p.m., then to the second, by 5:00 p.m., unless it sets other times (Clark County Treasurer FAQ). A city’s sale may set its own terms: check its notice*.' : 'Before 10 a.m. Nevada time the day after the sale (NRS 271.560). The notice of sale may give the exact time and form of payment*.', who: 'You, with the city or county treasurer that held the sale', todo: 'Pay the amount due in the form the notice requires, and keep the receipt.', missed: 'The parcel is offered again, or goes to the city or county, and the certificate isn’t yours.', why: d.county === 'Clark' ? 'NRS 271.560; Clark County Treasurer' : 'NRS 271.560' },
+    { what: 'Earliest you may act (unpaid lien)', when: 'When the redemption period ends: 2 years after the certificate of sale if there was a home or other significant permanent improvement on the property, as the county or city decides, otherwise 120 days (ask the Treasurer which applies). A deed can follow only after the notice the law requires, given after that, and 60 days with no redemption.', who: 'You, with your attorney', todo: 'Ask your attorney how to demand the deed: the law sets the notice and how it’s given.', missed: 'Nothing happens on its own: watch the date the certificate expires.', why: 'NRS 271.595(1), (3) and (4)' },
+    { what: 'Certificate expires', when: '3 years after the redemption period ends (longer only while a court order or stay prevents a deed).', who: 'You, with the treasurer who sold the certificate', todo: 'If the lien isn’t paid, demand the deed from that treasurer before then.', missed: 'The certificate is void, and no deed can be issued to you.', why: 'NRS 271.595(6) and (7)' }];
   if (d.kind === 'lien') return names(['Bidder registration deadline', 'Sale day', 'Payment deadline', 'Earliest date you may act on an unpaid lien']);
-  const out = ['Bidder registration deadline', 'Sale day', 'Payment deadline', 'Deed or certificate recorded'];
+  // California homes of one to four units: a win isn't final until eligible bidders' windows close (Civil Code 2924m).
+  // Texas: within 15 days the lender or trustee may rescind a sale for the reasons Property Code 51.016(b) lists (statutory
+  // requirements not met, default cured before the sale, a bankruptcy stay in effect, and others).
+  // Nevada: a sale that didn't substantially follow the law can be voided by a suit filed within 30 days after the trustee's
+  // deed is recorded (90 days after the sale for someone who didn't get proper notice); after that, the failure doesn't
+  // affect a bona fide purchaser (NRS 107.080(5)-(7)).
+  if (d.kind === 'trustee' && d.state === 'NV') return [
+    { what: 'Bidder registration (if required)', when: 'Ask the trustee before the sale; each trustee sets its own terms.', who: 'You, with the trustee', todo: 'Confirm how to bid and pay (usually cashier’s checks for the full bid at the sale).', missed: 'You may not be able to bid.' },
+    ...names(['Sale day', 'Payment deadline']),
+    { what: 'Deed recorded', when: 'The trustee records the deed within 30 days after the sale, or gives it to you within 20 days; then you must record it within 10 days of receiving it.', who: 'The trustee, or you if the trustee gives you the deed', todo: 'Ask the trustee which it will do. If you record it, post a copy on the property within 5 days after recording (your title company or attorney can arrange it).', missed: 'You can be liable for up to $500 plus damages and attorney’s fees, and the challenge window below starts only once the deed is recorded.', why: 'NRS 107.080(10) to (12)' },
+    { what: 'Challenge window ends', when: '30 days after the trustee’s deed is recorded (90 days after the sale for someone who didn’t get proper notice).', who: 'The former owner, or anyone entitled to notice of the sale', todo: 'Record your deed right away. Repairs or new contracts before the window passes put that money at risk if someone sues; ask your title company whether it will insure before then and your attorney when to start.*', missed: 'After it, a failure to follow the law in the sale no longer affects the rights of a buyer who paid fair value without knowing of the problem (a “bona fide purchaser”).*', why: 'NRS 107.080(5)-(7)' },
+    ...names([...(typedWait(d) ? ['Redemption period ends'] : [])])];
+  if (d.kind === 'trustee' && d.state === 'TX') return [
+    { what: 'Bidder registration (if required)', when: 'Ask the trustee before the sale.', who: 'You, with the trustee', todo: 'Confirm how to bid and pay (the price is due without delay when your bid is accepted).', missed: 'You may not be able to bid.' },
+    ...names(['Sale day', 'Payment deadline']),
+    { what: 'Rescission window ends', when: 'For a home of 1 to 4 units, a condo or a co-op unit: within 15 days after the sale.', who: 'The lender (mortgagee), the trustee or a substitute trustee', todo: 'Repairs or new contracts before it passes put that money at risk if the sale is undone. The reasons the law lists include: the sale’s legal requirements weren’t met, the default was cured before the sale, or a bankruptcy stay was in effect.', missed: 'A notice mailed and recorded by day 15 counts even if it reaches you later; after that, the sale can’t be rescinded under that law.*', why: 'Property Code 51.016' },
+    ...names(['Deed recorded', ...(typedWait(d) ? ['Redemption period ends'] : [])])];
+  if (d.kind === 'trustee' && d.state === 'CA') return [{ what: 'Bidder registration (if required)', when: 'Ask the trustee before the sale; each trustee sets its own terms.', who: 'You, with the trustee', todo: 'Confirm how to bid and pay.', missed: 'You may not be able to bid.' }, ...names(['Sale day', 'Payment deadline']),
+    { what: 'Intent-to-bid window ends', when: 'For a home of 1–4 units: 15 days after the sale.', who: 'Eligible bidders (such as tenants and some buyers who will live there)', todo: 'Watch for a notice that one of them intends to bid; until then your win isn’t final.', missed: 'If none gives notice in time, your win stands, unless an exception applies.*', why: 'Civil Code 2924m, in effect until January 1, 2031' },
+    { what: 'Eligible bid deadline (45 days)', when: 'For a home of 1–4 units: 45 days after the sale, if one gave notice of intent.', who: 'The eligible bidder who gave notice', todo: 'Plan for the chance that a higher eligible bid replaces yours.', missed: 'If no qualifying bid arrives in time, your win stands.', why: 'Civil Code 2924m, in effect until January 1, 2031' },
+    ...names(['Deed recorded', ...(typedWait(d) ? ['Redemption period ends'] : [])])];
+  // (A trustee's sale lists registration only if the trustee requires one: the statutes set no registration step.)
+  if (d.kind === 'trustee') return [{ what: 'Bidder registration (if required)', when: 'Ask the trustee before the sale; each trustee sets its own terms.', who: 'You, with the trustee', todo: 'Confirm how to bid and pay.', missed: 'You may not be able to bid.' }, ...names(['Sale day', 'Payment deadline', 'Deed recorded', ...(typedWait(d) ? ['Redemption period ends'] : [])])];
+  const certFirst = d.kind === 'irs' ? savedRule({ ...d, plan: 'flip' }) !== 'none' : d.state === 'NV' && (d.kind === 'hoa' || d.kind === 'court');
+  const out = [(d.state === 'NV' && (d.kind === 'hoa' || d.kind === 'court')) || d.kind === 'irs' ? 'Bidder registration (if required)' : 'Bidder registration deadline', 'Sale day', 'Payment deadline', d.kind === 'irs' && certFirst ? 'Certificate of sale received' : certFirst ? 'Certificate of sale recorded' : 'Deed or certificate recorded'];
+  const nvCert = d.kind === 'irs' && certFirst
+    ? { what: 'Certificate of sale received', when: 'When you pay the full price.', who: 'The IRS', todo: 'Keep it safe: you hand it in for the deed.', missed: 'Ask the IRS office named on the notice of sale.', why: '26 U.S.C. 6338(a)' }
+    : d.state === 'NV' && (d.kind === 'hoa' || d.kind === 'court')
+    ? { what: 'Certificate of sale recorded', when: 'After the sale.', who: d.kind === 'hoa' ? 'The person who conducted the sale (the HOA’s agent)' : 'The sheriff', todo: 'Get a recorded copy, and insure the property right away.', missed: d.kind === 'hoa' ? 'Ask the HOA’s agent who ran the sale when it will be recorded.' : 'Ask the sheriff’s civil office when it will be recorded.', why: d.kind === 'hoa' ? 'NRS 116.31166(2)' : 'NRS 21.190' }
+    : null;
   // Owners can't redeem after a Nevada, California, Utah or Arizona tax sale (redemption ends before the sale), or after a
   // Texas execution sale; a Texas tax sale has its own redemption period (Tax Code 34.21).
-  if ((['hoa', 'irs', 'court'].includes(d.kind) || (d.kind === 'taxSale' && d.state === 'TX')) && !(d.state === 'TX' && d.kind === 'court')) out.push('Redemption period ends');
-  return names(out);
+  if ((['hoa', 'irs', 'court'].includes(d.kind) || (d.kind === 'taxSale' && d.state === 'TX')) && redemptionChoicesFor(d.state, d.kind).start !== 'none' && savedRule(d.kind === 'irs' ? { ...d, plan: 'flip' } : d) !== 'none') out.push('Redemption period ends');
+  // A redemption wait typed in Fix and sell (a what-if the price is built on) puts its end on the calendar too.
+  else if (typedWait(d)) out.push('Redemption period ends');
+  // Then the deed, if no one redeemed (NRS 116.31166(7); NRS 21.220(4); 26 U.S.C. 6338(b)).
+  if (certFirst && out.includes('Redemption period ends')) out.push('Deed delivered (if no one redeemed)');
+  const deedRow = certFirst ? { what: 'Deed delivered (if no one redeemed)', when: `After the redemption period, if no one redeemed${d.kind === 'irs' ? ': hand in the certificate of sale for the deed' : ''}.`, who: d.kind === 'hoa' ? 'The person who conducted the sale (the HOA’s agent)' : d.kind === 'irs' ? 'The IRS' : 'The sheriff', todo: 'Record the deed. Remodeling or selling before a title company will insure puts that money at risk; ask your title company and attorney when to start. If it was redeemed instead, you’re repaid your price plus what the law adds: use the redemption button in Your next action (“It was redeemed” or “Someone redeemed it”), then “I was repaid” once you have it.', missed: d.kind === 'hoa' ? 'Ask the HOA’s agent who ran the sale when the deed will be delivered.' : d.kind === 'irs' ? 'Ask the IRS sale officer when the deed will be delivered.' : 'Ask the sheriff’s civil office when the deed will be delivered.', why: d.kind === 'hoa' ? 'NRS 116.31166(5) and (7)' : d.kind === 'irs' ? '26 U.S.C. 6338(b)' : 'NRS 21.220(4) and (5)' } : null;
+  // When the owner's period starts, where the rule says (not under a United States redemption, which has its own).
+  const ownerRule = !['usCourt', 'usFederal'].includes(savedRule(d) ?? '');
+  // Nevada (leg.state.nv.us): an HOA sale's owner or a junior lienholder may redeem within 60 days (NRS 116.31166(3)), a
+  // sheriff's sale's judgment debtor or a later lienholder within 1 year (NRS 21.200, 21.210); a certificate of sale first.
+  const nvEnds = d.state === 'NV' && (d.kind === 'hoa' || d.kind === 'court')
+    ? { what: 'Redemption period ends', when: d.kind === 'hoa' ? '60 days after the sale.' : '1 year after the sale.', who: d.kind === 'hoa' ? 'The former owner, or a lender whose recorded loan ranked below the HOA’s lien' : 'The former owner (the judgment debtor), or a creditor with a later judgment or mortgage lien', todo: d.kind === 'hoa' ? 'Secure, insure and maintain the property; remodeling before it ends puts that money at risk if someone redeems. Keep receipts for taxes, assessments, payments on earlier liens and upkeep you pay.' : 'Secure, insure and maintain the property; remodeling before it ends puts that money at risk if someone redeems. Keep receipts for taxes, assessments and payments on earlier liens you make: a redemption repays those with interest, but not repairs or upkeep.', missed: 'After it ends, no one can redeem under that law, and the deed can follow if no one redeemed.*', why: d.kind === 'hoa' ? 'NRS 116.31166(2) and (3)' : 'NRS 21.200 and 21.210' }
+    : null;
+  // An IRS sale: 180 days for the owner or anyone with an interest in it (26 U.S.C. 6337(b)).
+  const irsEnds = d.kind === 'irs' ? { what: 'Redemption period ends', when: '180 days after the sale.', who: 'The owner, or anyone with an interest in the property or a lien on it', todo: 'Secure, insure and maintain the property; remodeling before it ends puts that money at risk. A redemption repays your price plus 20% a year, compounded daily, not taxes or upkeep you pay.', missed: 'After it ends, it can’t be redeemed under that law, and the deed can follow.*', why: '26 U.S.C. 6337(b)(1) and (2)' } : null;
+  const ends = nvEnds ?? irsEnds ?? (d.state === 'UT' && d.kind === 'court' && ownerRule
+    ? { what: 'Redemption period ends', when: '180 days after the sale.', who: 'The owner, or others the rule lets redeem', todo: 'Secure, insure and maintain the property; remodeling before it ends puts that money at risk if someone redeems.', missed: 'After it ends, the owner can no longer redeem under that rule.*', why: 'Utah Rule of Civil Procedure 69C' }
+    : d.state === 'TX' && d.kind === 'taxSale' && ownerRule
+      ? { what: 'Redemption period ends', when: '180 days, or 2 years for the owner’s home (homestead), land designated for agricultural use or a mineral interest, counted from the day your deed is recorded, not from sale day.', who: 'The former owner', todo: 'Secure, insure and maintain the property; remodeling before it ends puts that money at risk if someone redeems.', missed: 'After it ends, the owner can no longer redeem under that law.*', why: 'Tax Code 34.21' }
+      : null);
+  const hoaReg = d.state === 'NV' && d.kind === 'hoa' ? { what: 'Bidder registration (if required)', when: 'Ask the HOA’s foreclosure agent before the sale; each sets its own terms.', who: 'You, with the HOA’s foreclosure agent', todo: 'Confirm how to bid and pay.', missed: 'You may not be able to bid.' }
+    : d.state === 'NV' && d.kind === 'court' ? { what: 'Bidder registration (if required)', when: 'Ask the sheriff’s civil office before the sale.', who: 'You, with the sheriff’s civil office', todo: 'Confirm how to bid and pay.', missed: 'You may not be able to bid.' } : null;
+  return names(out).map((g) => (hoaReg && g.what === hoaReg.what ? hoaReg : ends && g.what === 'Redemption period ends' ? ends : nvCert && g.what === nvCert.what ? nvCert : deedRow && g.what === deedRow.what ? deedRow : g));
 }
 
 /** The names of the dates most deals of this kind need on the calendar, to start the list from. */
+/** The usual dates for this sale missing from its packet (removed, or added to the site since it was started), past the stage's own: the rows "Add the usual dates that are missing" adds back. */
+export function missingUsualDates(deal: Deal, p: PacketData): string[] {
+  const behind = wayOf(deal) === 'offer' && ['researching', 'offer'].includes(stageOf(deal)) ? [] : behindStage(deal, finishedDeal(deal) ? 'closed' : stageOf(deal));
+  const redeemed = p.dates.some((x) => sameDate(x, REDEEMED_ROW));
+  return p.dates.length ? suggestedDates(deal).filter((w) => !p.dates.some((x) => sameDate(x, w)) && (!behind.some((b) => sameDate(w, b)) || (wayOf(deal) !== 'offer' && (sameDate(w, 'Sale day') || RECORDED_ROWS.some((r) => sameDate(w, r)) || sameDate(w, DEED_AFTER_WAIT)))) && !(redeemed && sameDate(w, DEED_AFTER_WAIT)) && !(sidState(deal) === 'void' && (RECORDED_ROWS.some((r) => sameDate(w, r)) || sameDate(w, 'Recovery-suit window ends') || sameDate(w, 'SID certificate payoff'))) && !(sameDate(w, 'SID certificate payoff') && p.dates.some((x) => sameDate(x, NO_SID_ROW)))) : [];
+}
+
 export function suggestedDates(d: Pick<Deal, 'kind' | 'state'>): string[] {
   return dateGuide(d).map((g) => g.what);
 }
 
 /** One plain line per detailed date, for the text download. */
 export function dateGuideLines(d: Pick<Deal, 'kind' | 'state'>): string[] {
-  return dateGuide(d).filter((g) => g.when).map((g) => `${g.what}: ${g.when} Who: ${g.who}. To do: ${g.todo} If missed: ${g.missed} (${g.why})`);
+  return dateGuide(d).filter((g) => g.when).map((g) => `${g.what}: ${g.when} Who: ${g.who}. To do: ${g.todo} If missed: ${g.missed}${g.why ? ` (${g.why})` : ''}`);
 }
 
 function read(key: string): unknown {
@@ -197,13 +711,155 @@ function read(key: string): unknown {
 const money = (n: number) => `${n < 0 ? '−' : ''}$${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
 
 /** Which price a Fix and sell result is figured at: the one you entered, or the listing's own. */
-const priceName = (source: 'yours' | 'listed', offer: boolean, cap = false) => {
-  const n = source === 'yours' ? (offer ? 'your offer' : 'your bid') : offer ? 'the asking price' : 'the opening bid';
+/** The name of a price that's no longer a plan: agreed (offer under contract), won (an auction's winning bid) or paid. */
+export const fixedPriceName = (d: Deal): string | null => {
+  const st = stageOf(d);
+  if (['listing', 'reo', 'short'].includes(d.kind)) return st === 'contract' ? 'the agreed price' : ['closed', 'owned'].includes(st) ? 'the price you paid' : null;
+  return ['contract', 'closed', 'owned'].includes(st) ? 'your winning bid' : null;
+};
+
+/** Where a fixed price stands: agreed (under contract), owed (an auction won, payment maybe still due) or paid. */
+export const pricePhase = (d: Deal): 'agreed' | 'owed' | 'paid' | null => {
+  const st = stageOf(d);
+  // A lien certificate is picked, not bid on, and its price is the amount owed: none of these words fit it.
+  if (d.kind === 'lien') return null;
+  if (['closed', 'owned'].includes(st)) return 'paid';
+  // A won bid already marked paid is paid, not owed; so is any Eureka win (the full payment went in with the sealed bid).
+  return st === 'contract' ? (['listing', 'reo', 'short'].includes(d.kind) ? 'agreed' : paidAtWin(d) || sealedBid(d) ? 'paid' : 'owed') : null;
+};
+
+/** What to do when a fixed price needs more cash than you have (no advice on what to offer or bid: that's settled). */
+export const CASH_SHORT_AFTER: Record<'agreed' | 'owed' | 'paid', string> = {
+  agreed: 'If you’re borrowing, talk to your lender before you close. If the cash isn’t there, ask your agent or attorney what your contract’s contingencies allow, before their deadlines.*',
+  owed: 'This counts the repairs and holding costs, not only the bid. If you haven’t paid the bid yet, it’s due in full by the sale’s payment deadline, and a loan usually comes only after you own it.* If you can’t cover the bid, contact the official seller and an attorney now. For the repair and holding money, compare a loan with a lender or change the plan: each person’s situation decides which fits.',
+  paid: 'You’ve already paid the price, so this is a check, not a limit. If you used a loan, enter it in the calculator so the cash is right, make sure the repair and holding money still ahead is in hand, and update your savings in My plan so your next deal starts from what’s left.',
+};
+
+/** Where a fixed price's advice is shown: the kind of sale and state (what a winner who doesn't pay faces), and whether
+ * the deed is still ahead (a redemption period: no renting or selling yet). */
+export type SettledContext = { kind?: string; state?: string; county?: string; noDeed?: boolean; /** A won bid's payment deadline that passed unpaid (its date). */ payOverdue?: string; /** The packet already said the deadline passed, on the line above. */ overdueSaid?: boolean; /** The payment and penalty are said elsewhere on the screen (the result at your price): don't repeat them. */ quiet?: boolean };
+
+/** The context for a deal. */
+export const settledCtx = (d: Deal): SettledContext => ({ kind: d.kind, state: d.state, county: d.county, noDeed: !!beforeDeed(d), payOverdue: pricePhase(d) === 'owed' ? paymentPassed(d) || undefined : undefined });
+
+/** What a Nevada winner who doesn't pay the bid faces, by kind of sale. */
+export const defaultWords = (c: SettledContext = {}): string => {
+  if (c.state !== 'NV') return '';
+  if (c.kind === 'trustee') return 'A winner who doesn’t pay can be held liable for any loss when the property is sold again (NRS 107.083).';
+  if (c.kind === 'court') return 'A winner who doesn’t pay can be held liable for any loss when the property is sold again (NRS 21.160).';
+  if (c.kind === 'irs') return 'If full payment was required and you didn’t pay it then, the IRS sells the property again right away. If the IRS let you pay part of the price later and you don’t pay it, it can sue for it with 6% interest, or cancel the sale and keep what you paid (26 U.S.C. 6335(e)(3)).';
+  // Eureka's sealed-bid sale takes the full payment with the bid: no deposit to lose.
+  if (c.kind === 'taxSale' && c.county === 'Eureka') return 'If your sealed bid’s payment wasn’t accepted, ask the Treasurer what happens next.*';
+  if (c.kind === 'taxSale' && c.county === 'Clark') return 'At a Clark County tax sale, a winner who doesn’t pay loses the registration deposit and is banned from future auctions (Clark County Treasurer).';
+  if (c.kind === 'taxSale') return 'The Treasurer’s sale terms say what happens if you don’t pay; you may lose your deposit and be barred from later sales.*';
+  if (c.kind === 'hoa') return 'The foreclosure agent’s terms say what happens if you don’t pay.*';
+  return '';
+};
+
+const withDefault = (t: string, c?: SettledContext) => { const w = defaultWords(c); return w ? `${t} ${w}` : t; };
+
+/** A won bid short of cash: when the bid alone is more than the cash, say so first (it's the urgent part), then what not
+ * paying costs at this kind of sale. */
+/** A won bid or picked certificate whose payment deadline passed unpaid: what to do, said once (the packet's intro and its download). */
+export const overdueIntro = (d: Deal): string => {
+  // Only while picked or won and not yet paid (never at Researching, Passed or after).
+  const when = (d.kind === 'lien' ? stageOf(d) === 'contract' && !paidAtWin(d) : pricePhase(d) === 'owed') ? paymentPassed(d) : '';
+  if (!when) return '';
+  return d.kind === 'lien'
+    ? (d.state === 'NV'
+      ? `You were picked, and the payment deadline (${prettyDay(when)}) has passed. If you paid, mark it handled in Key dates. If you didn’t pay, the parcel is offered again or goes to the city or county (NRS 271.560), so the certificate isn’t yours: mark the deal passed${d.county === 'Clark' ? '. If you were an alternate and it went to someone else, mark the deal passed too' : ''}. Ask ${sellerName(d.kind, d.state)} if you’re unsure.`
+      : `You were picked, and the payment deadline (${prettyDay(when)}) has passed: mark it handled in Key dates if you paid, or ask ${sellerName(d.kind, d.state)} now whether the certificate is still yours.`)
+    : `You won the bid, and the payment deadline (${prettyDay(when)}) has passed: mark it handled in Key dates if you paid, or contact ${sellerName(d.kind, d.state)} and an attorney now.`;
+};
+
+/** When the won bid is due: still ahead, passed (with its date), or already said as passed on the line above. */
+const dueWords = (c?: SettledContext): string => (c?.overdueSaid ? 'Its payment deadline has passed (above).'
+  : c?.payOverdue ? `If you haven’t paid it, the sale’s payment deadline (${prettyDay(c.payOverdue)}) has passed: contact ${sellerName(c.kind, c.state)} and an attorney now.`
+  : `If you haven’t paid it yet, it’s due in full by the sale’s payment deadline: contact ${sellerName(c?.kind, c?.state)} and an attorney now.`);
+
+/** CASH_SHORT_AFTER.owed, with the deadline said as passed once it has. */
+const owedCash = (c?: SettledContext): string => (c?.overdueSaid || c?.payOverdue
+  ? `This counts the repairs and holding costs, not only the bid. ${dueWords(c)} For the repair and holding money, compare a loan with a lender or change the plan: each person’s situation decides which fits.`
+  : CASH_SHORT_AFTER.owed.replace('contact the official seller', `contact ${sellerName(c?.kind, c?.state)}`));
+
+export const owedWords = (bidDue: number, limit: number, limitWord: string, c?: SettledContext): string => withDefault(bidDue > 0 && limit > 0 && bidDue > limit
+  ? `Your winning bid of ${money(bidDue)} alone is ${money(bidDue - limit)} more than ${limitWord}. ${dueWords(c)}`
+  : owedCash(c), c);
+
+/** The cash advice at a fixed price, with what not paying costs when a won bid may still be owed. */
+export const cashShortAfter = (phase: 'agreed' | 'owed' | 'paid', c?: SettledContext): string => (phase === 'owed' ? (c?.quiet ? 'The cash at your winning bid, and when it’s due, is shown with your result.' : withDefault(owedCash(c), c)) : CASH_SHORT_AFTER[phase]);
+
+export const OPTIONS = 'talk to your advisors about your options (such as keeping, renting or selling it): each person’s situation decides which fits.';
+
+/** What to do when no price works at a price already agreed, won or paid (no walking away from a won bid). */
+export const NO_PRICE_AFTER: Record<'agreed' | 'owed' | 'paid', string> = {
+  agreed: 'If the numbers no longer work, ask your agent or attorney what your contract’s contingencies allow, before their deadlines.*',
+  owed: `If you haven’t paid the bid yet, it’s still due by the sale’s payment deadline. Check the numbers against evidence, then ${OPTIONS}`,
+  paid: `Check the numbers against evidence, then ${OPTIONS}`,
+};
+
+/** NO_PRICE_AFTER for this sale: what not paying costs, and no renting or selling before the deed. */
+/** One wording for checking the numbers after a win or purchase, and for what to wait for before the deed. */
+export const checkAdvice = (what: string, noDeed = false): string => (noDeed
+  ? `Check ${what} against evidence. Until the redemption period ends and the deed is yours, ask your attorney before renting, selling or remodeling; once it’s yours, ${OPTIONS}`
+  : `Check ${what} against evidence, then ${OPTIONS}`);
+
+export const noPriceAfter = (phase: 'agreed' | 'owed' | 'paid', c?: SettledContext): string => {
+  if (phase === 'agreed') return NO_PRICE_AFTER.agreed;
+  const check = checkAdvice('the numbers', c?.noDeed);
+  return phase === 'owed' && !c?.quiet ? `${withDefault(c?.payOverdue || c?.overdueSaid ? dueWords(c) : 'If you haven’t paid the bid yet, it’s still due by the sale’s payment deadline.', c)} ${check}` : check;
+};
+
+/** Pre-sale words (walk away, skip it, no bid fits, the walk-away price) reworded once the price is agreed, won or paid. */
+export function settledWords(t: string, phase: 'agreed' | 'owed' | 'paid' | null | undefined, c?: SettledContext): string {
+  if (!phase) return t;
+  let s = t
+    .replace(/Bring more cash(?:, plan a loan with a lender|, line up financing with a lender before the sale \(an auction wants the full amount by its payment deadline\))?, or skip this one\./g, cashShortAfter(phase, c))
+    .replace(/Walk away or change your plan\.|Skip this one or change your plan\./g, noPriceAfter(phase, c))
+    .replace(/,? or skip this one\./g, '.')
+    .replace(/No realistic (?:bid|offer) fits/g, 'No realistic price fits')
+    .replace(/No (?:bid|offer) (fits|works)/g, 'No price $1');
+  if (phase !== 'agreed') s = s
+    .replace(/What-if, at your walk-away price of (\$[\d,]+) \(the most you could have paid, not your price\)/g, 'What-if, at the most this plan could have paid ($1, not your price)')
+    .replace(/Walk-away price, set by/g, 'The most this plan could have paid, set by')
+    .replace(/\bwalk-away price, set by/g, 'the most this plan could have paid, set by')
+    .replace(/Highest price for (an?|our example) ([\d.]+)% return on cost: /g, 'The most this plan could have paid, for $1 $2% return on cost: ')
+    .replace(/\bhighest price (\$[\d,]+)/g, 'the most this plan could have paid, $1')
+    .replace(/\bwalk-away price (\$[\d,]+)/g, 'the most this plan could have paid, $1')
+    .replace(/(the most this plan could have paid, \$[\d,]+), the most you could have paid and still meet/g, '$1, which would still have met')
+    .replace(/(the most this plan could have paid, \$[\d,]+), the most your cash covers/g, '$1, set by what your cash covers')
+    // (One name for the cash once the price is fixed, and no 'fits' for a price already won or paid.)
+    .replace(/No realistic price fits the cash you entered/g, 'Your cash is short')
+    .replace(/No price fits the cash you entered/g, 'Your cash is short')
+
+  return s;
+}
+
+/** A passed deal's cash part as a record: what was planned, with no advice for a sale you passed on. */
+function passedCash(cash: string[], d: Deal): string[] {
+  const lines = cash.map((t) => t
+    .replace(/ ?(?:Skip this one|Skip it), or [^.]*\./g, '')
+    .replace(/^On sale day, at /, 'Planned for sale day, at ')
+    .replace(/^By the (IRS notice|terms in the sheriff|deadline in the Treasurer)/, 'Planned by the $1')
+    .replace(/^By 5:00 p\.m\. the day after the sale, at /, 'Planned by 5:00 p.m. the day after the sale, at ')
+    .replace(/^With your sealed bid, by the notice’s deadline \(usually 4 p\.m\. the day before the sale\*\), at /, 'Planned with your sealed bid, at ')
+    .replace(/ on sale day;/g, ' planned for sale day;')
+    .replace(/ by the (IRS notice’s terms|sheriff’s notice terms|Treasurer’s notice deadline);/g, ' planned by the $1;')
+    .replace(/ by 5:00 p\.m\. the day after the sale;/g, ' planned by 5:00 p.m. the day after the sale;')
+    .replace(/with your sealed bid, before the sale/g, 'planned with your sealed bid')
+    .replace(/,? or skip this one\./g, '.')
+    .trim()).filter((t) => t && !/^Run .* in Analyze/.test(t) && !/^That walk-away price needs/.test(t));
+  // (A losing sealed bid's refund is in the stage hint above, so it isn't repeated here.)
+  return [sidState(d) === 'void' ? `Kept as a record from the void sale of ${d.name}.` : `Kept as a record from before you passed on ${d.name}.`, ...lines.map((t) => (sealedBid(d) && paidAtWin(d) ? t.replace(/^Planned with your sealed bid/, 'Sent with your sealed bid') : t))];
+}
+
+const priceName = (source: 'yours' | 'listed', offer: boolean, cap = false, d?: Deal) => {
+  const n = source === 'yours' ? (d && fixedPriceName(d)) || (offer ? 'your offer' : 'your bid') : offer ? 'the asking price' : 'the opening bid';
   return cap ? n[0].toUpperCase() + n.slice(1) : n;
 };
 
 /** The plan's own calculator in Analyze, by name. */
-export const STRATEGY_LABEL: Record<Deal['plan'], string> = { rent: 'Keep and rent', flip: 'Fix and sell', commercial: 'Commercial income', lien: 'Lien certificate' };
+export const STRATEGY_LABEL: Record<Deal['plan'], string> = { rent: 'Buy and hold', flip: 'Fix and flip', commercial: 'Commercial income', lien: 'Lien certificate' };
 
 /**
  * The numbers saved for this deal, from the calculator of the strategy it's saved with (its plan) only. Numbers left
@@ -215,7 +871,9 @@ export const STRATEGY_LABEL: Record<Deal['plan'], string> = { rent: 'Keep and re
 const lienKey = (d: Deal) => `fsf.calc.lien.${d.id}${d.state === 'AZ' ? '-az' : ''}.v1`;
 
 const GUIDE_FOR: Partial<Record<Deal['kind'], string>> = { trustee: 'foreclosure', taxSale: 'tax', court: 'sheriff', hoa: 'hoa', irs: 'irs', reo: 'reo', short: 'short' };
-const LISTING_ROLES: ProKey[] = ['agent', 'lender', 'inspector', 'title', 'insurance', 'property_manager'];
+const LISTING_ROLES: ProKey[] = ['agent', 'lender', 'inspector', 'title', 'attorney', 'insurance', 'property_manager'];
+/** A commercial building bought by offer (through a broker, or from a bank): no home inspector; environmental, appraisal and tax help. */
+export const COMMERCIAL_OFFER_ROLES: ProKey[] = ['agent', 'lender', 'attorney', 'title', 'environmental', 'appraiser', 'insurance', 'cpa', 'property_manager'];
 
 /**
  * The professionals this kind of sale usually needs (the team Your team shows for it), without a lender when your plan
@@ -227,17 +885,29 @@ export function guideKeyFor(d: Pick<Deal, 'kind' | 'state'>): string {
   return d.kind === 'lien' ? (d.state === 'NV' ? 'sid' : 'aztaxlien') : GUIDE_FOR[d.kind] ? `${pre}${GUIDE_FOR[d.kind]}` : '';
 }
 
-export function teamRolesFor(d: Deal): ProKey[] {
-  const key = guideKeyFor(d);
-  const book = key ? PLAYBOOKS.find((p) => p.key === key) : undefined;
-  const roles = book ? [...new Set(book.team.map((t) => t.pro).filter((k): k is ProKey => !!k))] : LISTING_ROLES;
-  const cash = investorProfile().loan === 'cash';
-  return roles.filter((k) => !(cash && (k === 'lender' || k === 'private_lender')));
+/** A professional's name for this deal: a commercial building bought by offer has a commercial broker, as Your team says. */
+export function roleTitleFor(d: Pick<Deal, 'plan' | 'kind'>, k: ProKey): string {
+  if (k === 'agent' && d.plan === 'commercial' && isOffer(d as Deal)) return 'Commercial real estate broker';
+  return proGuideByKey(k)?.title ?? k;
 }
 
+export function teamRolesFor(d: Deal): ProKey[] {
+  // A commercial deal bought by offer: the commercial-offer team (the commercial sale guides are built for auctions).
+  const key = d.plan === 'commercial' && isOffer(d) ? '' : guideKeyFor(d);
+  const book = key ? PLAYBOOKS.find((p) => p.key === key) : undefined;
+  const roles = book ? [...new Set(book.team.map((t) => t.pro).filter((k): k is ProKey => !!k))] : d.plan === 'commercial' && isOffer(d) ? COMMERCIAL_OFFER_ROLES : LISTING_ROLES;
+  const cash = investorProfile().loan === 'cash';
+  // A rental gets a property manager to compare (a home you'll live in has none).
+  const all = d.plan === 'rent' && !roles.includes('property_manager') ? [...roles, 'property_manager' as ProKey] : d.plan === 'flip' ? [...roles.filter((k) => k !== 'property_manager'), ...(roles.includes('contractor') ? [] : ['contractor' as ProKey])] : roles;
+  return all.filter((k) => !(cash && (k === 'lender' || k === 'private_lender')) && !(k === 'property_manager' && liveIn(d)));
+}
+
+/** A home you'll live in: no rent is counted unless the reader typed one (the calculator shows 0 too). */
+export const homeRent = <T extends { monthlyRent: number }>(d: Deal, v: T, typed: ReadonlySet<string>): T => (liveIn(d) && !typed.has('monthlyRent') ? { ...v, monthlyRent: 0 } : v);
 export function ownNumbers(d: Deal): boolean {
   const offerKey = isOffer(d) ? '-offer' : '';
-  if (d.plan === 'rent') return readConfirmed(`fsf.calc.rent.${d.id}${offerKey}.v1`).has('monthlyRent');
+  // (A home you'll live in counts no rent unless one is typed: its price is enough.)
+  if (d.plan === 'rent') { const t = readConfirmed(`fsf.calc.rent.${d.id}${offerKey}.v1`); return t.has('monthlyRent') || (liveIn(d) && t.has('atPrice')); }
   if (d.plan === 'flip') {
     // The resale value and the repairs (a walk-away price with repairs never entered counts nothing to fix).
     const key = `fsf.bid.analyzed-${d.id}.v1`;
@@ -261,16 +931,34 @@ export function savedNumbers(d: Deal) {
   const offer = isOffer(d);
   // Example numbers aren't the property's numbers: nothing is reported until its own are typed.
   const own = ownNumbers(d);
-  let rent: { price: number; monthly: number; cashIn: number; allIn: number; repairs: number; possession: number; retained: number; refi: boolean; noLoan: boolean; cashOnCash: number | null; target: number; stress: { label: string; monthly: number }[] } | null = null;
+  let rent: {
+    /** No rent typed (a home): your own upkeep isn't in these numbers. */ noRent?: boolean;
+    /** FHA mortgage insurance a month, not counted (0: none). */
+    mi: number; /** A loan over 80% of the price with no mortgage insurance counted (an investor's). */ miLeftOut?: boolean; /** An investor's offer loan over 85% of the price (under 15% down). */ loanHigh?: boolean; price: number; monthly: number; cashIn: number; allIn: number; repairs: number; possession: number; retained: number; refi: boolean; noLoan: boolean; exampleValue: boolean; refiValue: number; cashLimit: number; cashTyped: boolean; cashOnCash: number | null; target: number; /** The return target was typed (else it's our example). */ targetTyped?: boolean; /** Under the minimum income coverage at this price (investors). */ coverageShort?: boolean; minDscr?: number; dscrTyped?: boolean; stress: { label: string; monthly: number }[] } | null = null;
   let bid: {
     maxBid: number; cashOnDay: number; cashTotal: number; cashPeak: number; exitValue: number; none: boolean; target: number;
+    /** No bid works only because of the cash entered: the deal itself works up to `profitBid`. */
+    cashBlocked: boolean; profitBid: number;
+    /** A profit target was typed (else it's our starting 15%). */
+    targetTyped: boolean;
+    /** Dollar target left at $0: no target yet (the walk-away is break-even). */
+    noTarget: boolean;
     /** A loan pays part of the price or repairs (repair draws aren't modeled, so the cash figures assume the loan pays as costs come due). */
     financed: boolean;
     unentered: string[];
+    /** A cash limit entered in Fix and sell (0: none). */
+    cashLimit: number;
+    /** What sets the walk-away price (your cash, or your profit target). */
+    limitedBy: string;
+    /** You typed the cash limit (a typed 0: no limit). */
+    cashTyped: boolean;
     /** The result at your own price (your offer or bid, or else the asking price or opening bid); null when none is entered. */
     at: { price: number; source: 'yours' | 'listed'; profit: number; cashOnDay: number; cashPeak: number; cashLeft: number } | null;
+    /** The redemption wait the walk-away price was built on, and what a redemption at its end returns against what you'd
+     *  have spent, at your price (else the walk-away price), as Fix and sell shows it; null with no wait. */
+    redeem?: { months: number; price: number; repaid: number; spent: number; net: number; who: string | null; source: 'yours' | 'walk'; /** Your own wait is under every period the law sets for this sale: the shortest (else 0). */ shortest?: number } | null;
     /** Each downside case: the walk-away price, and the profit at your own price (null when no price is entered). */
-    stress: { label: string; maxBid: number; profit: number | null }[];
+    stress: { label: string; maxBid: number; profit: number | null; /** The most the deal itself allows in this case, leaving cash aside. */ profitBid?: number }[];
   } | null = null;
   let commercial: {
     maxBid: number; noi: number; capPct: number; cashLeft: number; allIn: number; refi: boolean; none: boolean; noTarget: boolean;
@@ -280,6 +968,34 @@ export function savedNumbers(d: Deal) {
     limitedBy: CommercialLimit;
     /** Return on cost at the walk-away price (NOI / all in), or null. */
     capOnCost: number | null;
+    /** A cash limit entered in Commercial income (0: none). */
+    cashLimit?: number;
+    /** A cash figure was typed there (a typed 0 means no limit, as the field says). */
+    cashTyped?: boolean;
+    /** Your own cash needed at your price: all in before an auction's refinance, else the cash you put in. */
+    atNeed?: number;
+    /** The lender's minimum income coverage (DSCR) you entered. */
+    minDscr?: number;
+    /** The target cap rate was typed (else it's our example). */
+    capTyped?: boolean;
+    /** The value once leased, as entered (0: blank). */
+    value?: number;
+    /** No realistic price fits the cash entered: it doesn't cover the costs, or leaves almost nothing for the price. */
+    noRealistic?: boolean;
+    /** Cash due on sale day at your bid: the bid plus any buyer's premium (an auction). */
+    atSaleDay?: number;
+    /** Cash due on sale day at the highest price (an auction). */
+    saleDay?: number;
+    /** A loan is entered. */
+    hasLoan?: boolean;
+    /** Cash short and the deal itself supports under a tenth of the value: that price (0: not this case). */
+    weakSupported?: number;
+    /** The deal's own most, leaving the cash aside (when only the cash is short). */
+    uncapped?: number;
+    /** The refinance entered costs more a year than the building earns (no bid works with that loan). */
+    loanTooBig?: boolean;
+    /** The minimum coverage was typed (else our example). */
+    dscrTyped?: boolean;
     at?: ReturnType<typeof commercialAtPrice> & { price: number };
     stress: { label: string; maxBid: number | null; limitedBy?: CommercialLimit; capOnCost?: number | null }[];
   } | null = null;
@@ -287,10 +1003,12 @@ export function savedNumbers(d: Deal) {
     const rentRaw = read(`fsf.calc.rent.${d.id}${offer ? '-offer' : ''}.v1`);
     if (rentRaw) {
       const key = `fsf.calc.rent.${d.id}${offer ? '-offer' : ''}.v1`;
-      const v = withoutOldValueExample(sanitizeNumbers(rentRaw, RENT_DEFAULTS) as RentInputs, offer, readConfirmed(key));
+      const typedRent = readConfirmed(key);
+      // The same cash limit Keep and rent uses (My plan's until you type your own).
+      const v = homeRent(d, withPlanCash(withoutOldValueExample(sanitizeNumbers(rentRaw, RENT_DEFAULTS) as RentInputs, offer, typedRent), offer, typedRent, investorProfile().investable), typedRent);
       if (v.atPrice > 0) {
         const a = rentAtPrice(v, v.atPrice, offer);
-        rent = { price: v.atPrice, monthly: a.cashFlow / 12, cashIn: a.cashIn, allIn: a.allIn, repairs: v.repairs * (1 + v.contingencyPct / 100), possession: v.possession, retained: v.reserveCash, refi: !offer && a.loan > 0, noLoan: !(a.loan > 0), cashOnCash: a.cashOnCash, target: v.targetCocPct, stress: rentStress(v, v.atPrice, offer).map((s) => ({ label: s.label, monthly: s.monthly })) };
+        rent = { noRent: !(v.monthlyRent > 0), mi: liveIn(d) && offer ? fhaMonthlyMi(v)?.monthly ?? 0 : 0, miLeftOut: offer && !liveIn(d) && v.loanPct > 80, loanHigh: offer && !liveIn(d) && Math.round(v.loanPct * 100) / 100 > 85, price: v.atPrice, monthly: a.cashFlow / 12, cashIn: a.cashIn, allIn: a.allIn, repairs: v.repairs * (1 + v.contingencyPct / 100), possession: v.possession, retained: v.reserveCash, refi: !offer && a.loan > 0, noLoan: !(a.loan > 0), exampleValue: refiOnExampleValue(v, offer, typedRent), refiValue: v.value, cashLimit: typedRent.has('cashAvailable') && v.cashAvailable > 0 ? v.cashAvailable : 0, cashTyped: typedRent.has('cashAvailable'), cashOnCash: a.cashOnCash, target: v.targetCocPct, targetTyped: typedRent.has('targetCocPct'), coverageShort: !(offer && liveIn(d)) && !refiOnExampleValue(v, offer, typedRent) && v.minDscr > 0 && a.dscr !== null && a.dscr < v.minDscr, minDscr: v.minDscr, dscrTyped: typedRent.has('minDscr'), stress: rentStress(v, v.atPrice, offer).map((s) => ({ label: s.label, monthly: s.monthly })) };
       }
     }
   } else if (d.plan === 'flip' && own) {
@@ -299,11 +1017,22 @@ export function savedNumbers(d: Deal) {
       const saved: BidInputs = sanitizeInputs(bidRaw, BLANK_INPUTS);
       const i = offer ? offerInputs(saved) : saved;
       if (i.exitValue > 0) {
-        const r = maxSafeBid(i);
+        const rCap = maxSafeBid(i);
+        // Won or bought, the price is fixed: the most this plan could have paid is the deal's own, leaving your cash aside
+        // (as Fix and flip shows it then); the cash at your price is checked at that price.
+        const uncapAfter = !!pricePhase(d) && pricePhase(d) !== 'agreed' && rCap.limitedBy === 'cash' && !rCap.noBidWorks;
+        const r = uncapAfter ? maxSafeBid({ ...i, cashAvailable: 0 }) : rCap;
         const pp = proposedPriceOf(i);
         const at = pp ? { ...resultAtPrice(i, pp.price), source: pp.source } : null;
-        const stress = stressCases(i).map((c) => ({ label: c.label, maxBid: maxSafeBid(c.inputs).maxBid, profit: pp ? resultAtPrice(c.inputs, pp.price).profit : null }));
-        bid = { maxBid: r.maxBid, cashOnDay: r.cashAtAuction, cashTotal: r.cashToStabilize, cashPeak: r.cashPeak, exitValue: i.exitValue, none: r.noBidWorks, target: requiredProfit(i), at, stress, financed: i.financedPct > 0, unentered: unenteredCosts(i, readConfirmed(`fsf.bid.analyzed-${d.id}.v1`), offer) };
+        // (The downside cases leave the cash aside after a win too, also when the cash doesn't cover the costs at all.)
+        const stressUncap = uncapAfter || (!!pricePhase(d) && pricePhase(d) !== 'agreed' && rCap.limitedBy === 'cash' && rCap.profitBid > 0);
+        const stress = stressCases(i).map((c) => { const m = maxSafeBid(stressUncap ? { ...c.inputs, cashAvailable: 0 } : c.inputs); return { label: c.label, maxBid: m.maxBid, profitBid: m.profitBid, profit: pp ? resultAtPrice(c.inputs, pp.price).profit : null }; });
+        bid = { noTarget: !!i.profitInDollars && !(i.targetProfitMin > 0), targetTyped: (() => { const t = readConfirmed(`fsf.bid.analyzed-${d.id}.v1`); return t.has('targetProfitPct') || t.has('profitInDollars') || !!i.profitInDollars || (t.has('targetProfitMin') && (i.exitValue * i.targetProfitPct) / 100 < i.targetProfitMin); })(), cashBlocked: r.noBidWorks && r.profitBid > 0, profitBid: r.profitBid, maxBid: r.maxBid, cashOnDay: r.cashAtAuction, cashTotal: r.cashToStabilize, cashPeak: r.cashPeak, exitValue: i.exitValue, none: r.noBidWorks, target: requiredProfit(i), at, stress, financed: i.financedPct > 0, limitedBy: r.limitedBy, cashTyped: !offer && readConfirmed(`fsf.bid.analyzed-${d.id}.v1`).has('cashAvailable'), cashLimit: !offer && i.cashAvailable > 0 && readConfirmed(`fsf.bid.analyzed-${d.id}.v1`).has('cashAvailable') ? i.cashAvailable : 0, unentered: unenteredCosts(i, readConfirmed(`fsf.bid.analyzed-${d.id}.v1`), offer), redeem: (() => { // Your own price, else the walk-away price (as Fix and sell shows it; not the opening bid).
+        // None when the walk-away price is below the opening bid (no bid there can be placed; My deals says so instead).
+        const below = at?.source === 'listed' && r.maxBid < at.price;
+        const price = at?.source === 'yours' ? at.price : r.noBidWorks || below ? 0 : r.maxBid;
+        // Who redeems, as Fix and sell names it (null: your what-if on a sale with no right of redemption).
+        const who = redemptionWho(d, i); const typedNone = (() => { const t = readConfirmed(`fsf.bid.analyzed-${d.id}.v1`); return t.has('redemptionMonths') || t.has(`rulePick_${d.state}_${d.kind}_custom`); })(); const shortest = who === 'the owner' && redemptionRule(d, i) === 'custom' && shorterThanLaw(i.redemptionMonths, shortestRedemptionMonths(d)) && (Math.round(i.redemptionMonths * 10) > 0 || typedNone) ? shortestRedemptionMonths(d) : 0; const o = !offer && price > 0 && Math.round(i.redemptionMonths * 10) > 0 ? redemptionOutcome(i, price) : null; if (!o) return !offer && (Math.round(i.redemptionMonths * 10) > 0 || shortest > 0) ? { months: Math.round(i.redemptionMonths * 10) / 10, price: 0, repaid: 0, spent: 0, net: 0, who, source: 'walk' as const, shortest } : null; return { months: Math.round(i.redemptionMonths * 10) / 10, price, ...o, who, source: at?.source === 'yours' ? 'yours' as const : 'walk' as const, shortest }; })() };
       }
     }
   } else if (d.plan === 'commercial' && own) {
@@ -311,7 +1040,12 @@ export function savedNumbers(d: Deal) {
     if (raw) {
       const v = sanitizeNumbers(raw, COMMERCIAL_DEFAULTS) as CommercialInputs;
       if (v.monthlyRent > 0) {
-        const r = commercialMaxBid(v, offer);
+        const rCap = commercialMaxBid(v, offer);
+        const unc = commercialMaxBid({ ...v, cashAvailable: 0 }, offer);
+        // Won or bought, the price is fixed: the most this plan could have paid is the deal's own, leaving your cash aside
+        // (as Commercial income shows it then), so no tiny cash-capped figure sits beside your price.
+        const uncapAfter = !!pricePhase(d) && pricePhase(d) !== 'agreed' && rCap.limitedBy === 'cash' && !rCap.noBidWorks && !unc.noBidWorks && Number.isFinite(unc.maxBid) && !noRealisticPrice(rCap, unc, v.value);
+        const r = uncapAfter ? unc : rCap;
         // No price meets the target return with these numbers: that's a result too, not a missing one.
         if (r.noBidWorks) commercial = { maxBid: 0, noi: r.noi, capPct: v.targetCapPct, cashLeft: 0, allIn: 0, refi: false, none: true, noTarget: false, overCap: false, limitedBy: r.limitedBy, capOnCost: null, stress: [] };
         // No target return (and no loan or cash limit): nothing caps the price yet, so there's no walk-away price.
@@ -320,24 +1054,46 @@ export function savedNumbers(d: Deal) {
         else {
           // The downside: the same deal with rent 10% lower (null: no price meets the target then; left out when
           // nothing caps the price).
-          const low = commercialMaxBid({ ...v, monthlyRent: v.monthlyRent * 0.9 }, offer);
+          const low = commercialMaxBid({ ...v, monthlyRent: v.monthlyRent * 0.9, ...(uncapAfter ? { cashAvailable: 0 } : {}) }, offer);
           const stress = low.noBidWorks ? [{ label: 'Rent 10% lower', maxBid: null }] : Number.isFinite(low.maxBid) ? [{ label: 'Rent 10% lower', maxBid: low.maxBid, limitedBy: low.limitedBy, capOnCost: low.capOnCost }] : [];
           commercial = { maxBid: r.maxBid, noi: r.noi, capPct: v.targetCapPct, cashLeft: r.cashLeft, allIn: r.allIn, refi: !offer && r.debtService > 0, none: false, noTarget: false, overCap: false, limitedBy: r.limitedBy, capOnCost: r.capOnCost, stress };
         }
-        if (commercial && v.atPrice > 0) commercial.at = commercialAtPrice(v, v.atPrice, offer);
+        if (commercial) {
+          commercial.cashLimit = v.cashAvailable > 0 ? v.cashAvailable : 0;
+          commercial.minDscr = v.minDscr;
+          commercial.dscrTyped = readConfirmed(`fsf.calc.commercial.${d.id}${offer ? '-offer' : ''}.v1`).has('minDscr');
+          commercial.capTyped = readConfirmed(`fsf.calc.commercial.${d.id}${offer ? '-offer' : ''}.v1`).has('targetCapPct');
+          commercial.value = v.value > 0 ? v.value : 0;
+          // Only the cash entered is short (Commercial income says "No realistic price fits your cash").
+          commercial.noRealistic = noRealisticPrice(rCap, unc, v.value);
+          commercial.weakSupported = cashAndPropertyWeak(rCap, unc, v.value) ? unc.maxBid : 0;
+          commercial.uncapped = !unc.noBidWorks && Number.isFinite(unc.maxBid) ? unc.maxBid : 0;
+          commercial.loanTooBig = !!r.loanTooBig;
+          commercial.hasLoan = v.loanPct > 0 && (offer || v.value > 0);
+          commercial.saleDay = r.noBidWorks || !Number.isFinite(r.cashAtAuction) ? 0 : r.cashAtAuction;
+          commercial.cashTyped = readConfirmed(`fsf.calc.commercial.${d.id}${offer ? '-offer' : ''}.v1`).has('cashAvailable');
+        }
+        if (commercial && v.atPrice > 0) {
+          const a = commercialAtPrice(v, v.atPrice, offer);
+          commercial.at = a;
+          commercial.atSaleDay = Math.round(v.atPrice * (1 + (offer ? 0 : Math.max(0, v.buyerPremiumPct || 0)) / 100));
+          commercial.atNeed = !offer && a.loan > 0 ? a.allIn : a.cashIn;
+        }
       }
     }
   }
   // A lien certificate: its yield at the wait you entered, then paid later, from the Lien certificate calculator.
-  let lien: { price: number; fees: number; months: number; yearly: number | null; profit: number; later: { months: number; yearly: number | null; profit: number } } | null = null;
+  let lien: { overCap: boolean; price: number; fees: number; months: number; yearly: number | null; profit: number; later: { months: number; yearly: number | null; profit: number } | null; /** Washoe doesn't prorate its 1% a month, and these months include a part month. */ partMonth?: boolean } | null = null;
   if (d.plan === 'lien' && own) {
     const raw = read(lienKey(d)) as Partial<LienInputs> | null;
     if (raw && typeof raw === 'object' && typeof raw.price === 'number' && raw.price > 0) {
       const v = sanitizeNumbers(raw, LIEN_DEFAULTS) as LienInputs;
       const y = lienYield(v);
-      const laterMonths = Math.max(24, v.monthsToRedeem * 2);
-      const l = lienYield({ ...v, monthsToRedeem: laterMonths });
-      lien = { price: v.price, fees: v.fees, months: v.monthsToRedeem, yearly: y.yearlyYield, profit: y.profit, later: { months: laterMonths, yearly: l.yearlyYield, profit: l.profit } };
+      // The longest wait worth showing: the end of the owner's time to pay off (Nevada SID: up to 2 years with a
+      // building), or Arizona's 3 years before a holder can go to court. Past that you're enforcing, not waiting.
+      const laterMonths = d.state === 'NV' ? 24 : 36;
+      const l = laterMonths > v.monthsToRedeem ? lienYield({ ...v, monthsToRedeem: laterMonths }) : null;
+      lien = { overCap: v.ratePctMonth > (d.state === 'AZ' ? 16 / 12 : 1) + 0.001, price: v.price, fees: v.fees, months: v.monthsToRedeem, yearly: y.yearlyYield, profit: y.profit, later: l ? { months: laterMonths, yearly: l.yearlyYield, profit: l.profit } : null, partMonth: d.state === 'NV' && d.county === 'Washoe' && !Number.isInteger(Math.round(v.monthsToRedeem * 100) / 100) };
     }
   }
   return { rent, bid, commercial, lien };
@@ -368,6 +1124,89 @@ export function flipBudget(d: Deal): { repairs: number; monthly: number; months:
  * The flip budget in one line for the owned tracker. With no price saved, the loan cost covers the repairs only, so it
  * says so; otherwise it names the price it was figured at (your offer or bid, or the asking price or opening bid).
  */
+/**
+ * A sold flip in plain words: the sale against the resale value planned, and a rough profit before income tax (the sale,
+ * less the price you entered, the costs to buy, what you recorded paying each month and the selling costs), against the
+ * profit Fix and sell planned at that price.
+ */
+/** The price paid (or to pay) is typed in Analyze: Fix and flip's "Check a bid", or Buy and hold's "Your bid". */
+export function bidTyped(d: Deal): boolean {
+  if (d.plan === 'flip') { const raw = read(`fsf.bid.analyzed-${d.id}.v1`); if (!raw || typeof raw !== 'object') return false; const i = sanitizeInputs(raw, BLANK_INPUTS); return proposedPriceOf(isOffer(d) ? offerInputs(i) : i)?.source === 'yours'; }
+  if (d.plan === 'rent') return readConfirmed(`fsf.calc.rent.${d.id}${isOffer(d) ? '-offer' : ''}.v1`).has('atPrice');
+  return false;
+}
+
+/** Finished months between the purchase and the sale month with no costs recorded, in words ('' when none). */
+const unrecordedBeforeSale = (o: ReturnType<typeof loadOwned>[string] | undefined, soldOn: string) => {
+  if (!o) return '';
+  const out: string[] = []; const end = soldOn.slice(0, 7);
+  const thisMo = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+  for (let [y, m] = firstFullMonth(o), i = 0; i < 600; i++) { const k = `${y}-${String(m).padStart(2, '0')}`; if (k >= end || k >= thisMo) break; if (!o.months.some((x) => x.month === k)) out.push(k); m += 1; if (m > 12) { m = 1; y += 1; } }
+  if (!out.length) return '';
+  const mo = (k: string) => new Date(`${k}-15T12:00:00`).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  const next = (k: string) => { const [y, m] = k.split('-').map(Number); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; };
+  const runOn = out.every((g, i) => i === 0 || next(out[i - 1]) === g);
+  const words = out.length === 1 ? `${mo(out[0])} has` : runOn ? `${out.length} months (${mo(out[0])} to ${mo(out[out.length - 1])}) have` : `${out.map(mo).join(', ')} have`;
+  return ` ${words} no costs recorded: to count them, press “Undo the sale” below, add those months, then mark it sold again.`;
+};
+export function flipSaleLine(d: Deal): string | null {
+  const sold = loadOwned()[d.id]?.sold;
+  if (d.plan !== 'flip' || !sold) return null;
+  const head = `Sold on ${prettyDay(sold.on)} for ${money(sold.price)}`;
+  const gapsNote = unrecordedBeforeSale(loadOwned()[d.id], sold.on);
+  const raw = read(`fsf.bid.analyzed-${d.id}.v1`);
+  if (!raw || typeof raw !== 'object') return `${head}. Save its Fix and flip numbers in Analyze, with the price you paid in “Check ${isOffer(d) ? 'an offer' : 'a bid'}”, to see your rough profit; keep the closing statement for your taxes.${gapsNote}`;
+  const saved: BidInputs = sanitizeInputs(raw, BLANK_INPUTS);
+  const i = isOffer(d) ? offerInputs(saved) : saved;
+  const proposed = proposedPriceOf(i);
+  const planned = i.exitValue > 0 ? ` (you planned a ${money(i.exitValue)} resale)` : '';
+  if (!proposed || proposed.source !== 'yours') return i.exitValue > 0 ? `${head}${planned}. Enter the price you paid in “Check ${isOffer(d) ? 'an offer' : 'a bid'}” under Fix and flip in Analyze to see your rough profit; keep the closing statement for your taxes.${gapsNote}` : `${head}${planned}. In Analyze, under Fix and flip, enter the resale value and costs, then the price you paid in “Check ${isOffer(d) ? 'an offer' : 'a bid'}”, to see your rough profit; keep the closing statement for your taxes.${gapsNote}`;
+  const c = costsAtBid(i, proposed.price);
+  const buy = c.premium + c.transferTax + c.survivingLiens + c.titleLegal + c.possession;
+  const o = loadOwned()[d.id];
+  const recorded = !!o && o.months.length > 0;
+  // No months recorded: count the planned repairs, holding and loan costs, so it compares with the plan.
+  // (Months recorded after the sale month don't belong to this sale: they're left out and named.)
+  const monthsAfterSale = recorded ? o!.months.filter((m) => m.month > sold.on.slice(0, 7)) : [];
+  // (What you paid, as the tracker shows it; any rent recorded comes back off the profit separately.)
+  const paid = recorded ? o!.months.filter((m) => m.month <= sold.on.slice(0, 7)).reduce((t, m) => t + m.costs, 0) : c.repairs + c.holding + c.financing;
+  const rentBack = recorded ? o!.months.filter((m) => m.month <= sold.on.slice(0, 7)).reduce((t, m) => t + m.rent, 0) : 0;
+  const selling = (sold.price * (i.sellingCostPct || 0)) / 100;
+  const profit = sold.price - proposed.price - buy - paid - selling + rentBack;
+  const plan = c.total > 0 ? ` You planned about ${money(i.exitValue - c.total)} at your ${money(proposed.price)} ${isOffer(d) ? 'price' : 'bid'} and ${money(i.exitValue)} resale.` : '';
+  const budget = c.repairs + c.holding + c.financing;
+  // Finished months between the purchase and the sale month with nothing recorded.
+  const gaps = (() => {
+    if (!o) return [] as string[];
+    const out: string[] = [];
+    const end = sold.on.slice(0, 7);
+    for (let [y, m] = firstFullMonth(o), i = 0; i < 600; i++) {
+      const k = `${y}-${String(m).padStart(2, '0')}`;
+      // (The sale month is named on its own below.)
+      if (k >= end || k >= `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`) break;
+      if (!o.months.some((x) => x.month === k)) out.push(k);
+      m += 1; if (m > 12) { m = 1; y += 1; }
+    }
+    return out;
+  })();
+  const mo = (k: string) => new Date(`${k}-15T12:00:00`).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  const next = (k: string) => { const [y, m] = k.split('-').map(Number); return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`; };
+  const runOn = gaps.every((g, i) => i === 0 || next(gaps[i - 1]) === g);
+  const gapWords = gaps.length === 1 ? mo(gaps[0]) : runOn ? `${mo(gaps[0])}–${mo(gaps[gaps.length - 1])} (${gaps.length} months)` : gaps.length <= 4 ? gaps.map(mo).join(', ') : `${gaps.length} months between ${mo(gaps[0])} and ${mo(gaps[gaps.length - 1])}`;
+  // The sale month (through the sale day), and the days of a purchase month that started after the 1st.
+  const thisMonth = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+  const saleGap = o && !o.months.some((x) => x.month === sold.on.slice(0, 7)) ? sold.on.slice(0, 7) : '';
+  const saleWords = saleGap ? `${mo(saleGap)} (the sale month, through ${prettyDay(sold.on)})` : '';
+  const n = gaps.length + (saleGap ? 1 : 0);
+  const bought = o?.boughtOn ?? '';
+  const partNote = recorded && bought && Number(bought.slice(8, 10)) > 1 && bought.slice(0, 7) < sold.on.slice(0, 7) && !o!.months.some((x) => x.month === bought.slice(0, 7)) && !gaps.includes(next(bought.slice(0, 7))) ? ` Costs from ${prettyDay(bought)} to the end of that month count only if you included them in ${mo(next(bought.slice(0, 7)))}.` : '';
+  const gapNote = recorded && n ? ` No costs are recorded for ${[gaps.length ? gapWords : '', saleWords].filter(Boolean).join(' or ')}, so this leaves ${n === 1 ? 'it' : 'them'} out. To add ${n === 1 ? 'it' : 'them'}, undo the sale, record the ${n === 1 ? 'month' : 'months'}${saleGap && saleGap >= thisMonth ? ' (the sale month once it ends)' : ''}, then record the sale again.` : '';
+  const low = recorded && budget > 0 && paid < budget / 2 ? ` You recorded ${money(paid)} of your ${money(budget)} repairs, holding and loan budget: if you paid more, add those months for a truer figure.` : '';
+  const afterNote = monthsAfterSale.length ? ` ${monthsAfterSale.map((m) => mo(m.month)).join(', ')} ${monthsAfterSale.length === 1 ? 'is' : 'are'} recorded after the sale month, so ${monthsAfterSale.length === 1 ? 'it’s' : 'they’re'} left out: check the sale date.` : '';
+  const lowOrGaps = (gapNote || low) + partNote + afterNote;
+  return `${head}${planned}. Rough profit before income tax: about ${money(profit)} (the sale, less your ${money(proposed.price)} ${isOffer(d) ? 'price' : 'bid'}, about ${money(buy)} to buy it, ${recorded ? `the ${money(paid)} you recorded paying${rentBack > 0 ? ` (less ${money(rentBack)} of rent you recorded)` : ''}` : `your planned repairs, holding and loan costs, about ${money(paid)} (no months recorded: add them for a truer figure)`}, and selling costs at ${i.sellingCostPct || 0}%, about ${money(selling)}).${plan} Your closing statement and your tax advisor have the exact figures.` + lowOrGaps;
+}
+
 export function flipBudgetLine(d: Deal): string | null {
   const b = flipBudget(d);
   if (!b) return null;
@@ -376,7 +1215,7 @@ export function flipBudgetLine(d: Deal): string | null {
   const loan = b.financing > 0
     ? b.price > 0
       ? `, loan interest and points about ${money(b.financing)} ${at}`
-      : `, loan interest and points on the repairs only (about ${money(b.financing)}); enter your price in Fix and sell to include the purchase loan`
+      : `, loan interest and points on the repairs only (about ${money(b.financing)}); enter your price in Fix and flip to include the purchase loan`
     : '';
   return `Your budget: repairs with contingency ${money(b.repairs)}, holding ${money(b.monthly)} a month for ${b.months} ${b.months === 1 ? 'month' : 'months'} (about ${money(b.holding)})${loan}: ${money(b.total)} in all.`;
 }
@@ -386,6 +1225,8 @@ export function hasSavedNumbers(n: ReturnType<typeof savedNumbers>): boolean {
   return !!(n.rent || n.bid || n.lien || (n.commercial && !n.commercial.noTarget));
 }
 
+const UNCONFIRMED_PLACE = 'Its location isn’t confirmed in Analyze: costs that follow the state and county (transfer tax, insurance, property tax) update once you confirm it there.';
+
 const REPAIRS_NEEDED = (strategy: string) => `Enter the repairs in ${strategy} (type 0 if there truly are none). Until then this deal’s walk-away price doesn’t count them, so it isn’t shown here.`;
 
 const commercialNoTarget = (strategy: string, overCap = false) => overCap
@@ -393,15 +1234,17 @@ const commercialNoTarget = (strategy: string, overCap = false) => overCap
   : `No target return entered in ${strategy}: enter the cap rate you require to get a walk-away price.`;
 
 type CommercialLimit = 'return' | 'cash' | 'dscr';
-const pct1 = (x: number | null | undefined) => (x === null || x === undefined ? null : `${(x * 100).toFixed(1)}%`);
+const pct1 = (x: number | null | undefined, target = 0) => (x === null || x === undefined ? null : `${capText(x, target)}%`);
 /** The commercial walk-away price, worded by what sets it: your target return, your cash, or the lender's coverage. */
 /** The calculator's own words for the cash limit: "put in" for a listed property (down payment, closing costs and repairs), "bring" at an auction. */
 const cashLimit = (offer: boolean) => (offer ? 'the cash you can put in' : 'the cash you can bring');
-function commercialPriceText(capPct: number, maxBid: number, limitedBy: CommercialLimit | undefined, capOnCost: number | null | undefined, offer: boolean, lower = false): string {
-  const roc = pct1(capOnCost);
+function commercialPriceText(capPct: number, maxBid: number, limitedBy: CommercialLimit | undefined, capOnCost: number | null | undefined, offer: boolean, lower = false, noRealistic = false, capTyped = true, dscrTyped = true): string {
+  const roc = pct1(capOnCost, capPct);
+  // Under a tenth of the value: the cash goes to the costs, leaving almost nothing for the price (as the calculator says).
+  if (noRealistic) return `${lower ? 'walk-away price' : 'Walk-away price'}, set by ${cashLimit(offer)}: ${money(maxBid)}, far below what the deal itself supports, so no realistic ${offer ? 'offer' : 'bid'} fits this cash`;
   if (limitedBy === 'cash') return `${lower ? 'walk-away price' : 'Walk-away price'}, set by ${cashLimit(offer)}: ${money(maxBid)}${roc ? ` (return on cost at that price: ${roc})` : ''}`;
-  if (limitedBy === 'dscr') return `${lower ? 'walk-away price' : 'Walk-away price'}, set by the lender’s minimum coverage (DSCR): ${money(maxBid)}${roc ? ` (return on cost at that price: ${roc})` : ''}`;
-  return lower ? `highest price ${money(maxBid)}` : `Highest price for a ${capPct}% return on cost: ${money(maxBid)}`;
+  if (limitedBy === 'dscr') return `${lower ? 'walk-away price' : 'Walk-away price'}, set by ${dscrTyped ? 'your' : 'our example'} minimum income coverage (DSCR): ${money(maxBid)}${roc ? ` (return on cost at that price: ${roc})` : ''}`;
+  return lower ? `highest price ${money(maxBid)}` : `Highest price for ${capTyped ? `${/^(8|11|18)(\.|$)|^8/.test(String(capPct)) ? 'an' : 'a'}` : 'our example'} ${capPct}% return on cost: ${money(maxBid)}`;
 }
 
 export type SectionStatus = 'done' | 'started' | 'missing';
@@ -414,19 +1257,25 @@ export interface PacketSection {
   doneLabel?: string;
   /** Where to fill it in, when it's not on the packet page itself. */
   fix?: { label: string; href: string };
+  /** Key dates: a date still needs an answer or a value, so the stage's review tick can't finish the part yet. */
+  hold?: boolean;
 }
 
-// Counted from the reader's own calendar day: in the evening (Pacific), the UTC date is already tomorrow.
-const daysFrom = (iso: string, now: Date) => Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.UTC(now.getFullYear(), now.getMonth(), now.getDate(), 12)) / 86_400_000);
+// Counted from the deal state's calendar day (the chosen state's, or the reader's own, when no deal is given).
+const daysFrom = (iso: string, today: string) => Math.round((Date.parse(`${iso}T12:00:00Z`) - Date.parse(`${today}T12:00:00Z`)) / 86_400_000);
 
 /** The next date on the deal's calendar that hasn't passed. */
-export function nextDate(p: PacketData, now = new Date()): (PacketDate & { days: number }) | null {
-  const up = p.dates.filter((x) => x.when && !x.resolved).map((x) => ({ ...x, days: daysFrom(x.when, now) }));
+export function nextDate(p: PacketData, now = new Date(), d?: { state?: Deal['state'] }): (PacketDate & { days: number }) | null {
+  const today = d ? dayOf(d, now) : readerDay(now);
+  const up = p.dates.filter((x) => x.when && !x.resolved).map((x) => ({ ...x, days: daysFrom(x.when, today) }));
   up.sort((a, b) => a.days - b.days);
   return up[0] ?? null;
 }
 
 /** Every section of the packet, each with what's in it and whether it's done. */
+/** After the purchase, the next action still sends the reader to Key dates (a blank window row, the SID question,
+ *  a passed date): the part isn't complete yet. A plain future-date reminder doesn't count. */
+export const keyDatesAsked = (d: Deal) => { if (!['closed', 'owned'].includes(stageOf(d))) return false; const t = dealNextTask(d); return !t.done && /\/dates$/.test(t.href) && t.key !== 'redemption-wait' && !(t.key === 'window' && /^Confirm the challenge window’s end/.test(t.label)) && (t.key !== 'date' || (t.days ?? 0) < 0); };
 export function packetSections(d: Deal, p: PacketData = loadPacket(`analyzed:${d.id}`), now = new Date()): PacketSection[] {
   const kind = SALE_KINDS.find((k) => k.key === d.kind);
   const offer = isOffer(d);
@@ -435,47 +1284,200 @@ export function packetSections(d: Deal, p: PacketData = loadPacket(`analyzed:${d
   const goal = cleanGoal(read(GOAL_KEY));
   const log = loadLog(`analyzed:${d.id}`);
   const { rent, bid, commercial, lien } = savedNumbers(d);
+  // An untouched profit target is our starting example, not the reader's goal: say so wherever it's the yardstick.
+  const targetW = bid?.noTarget ? 'break-even (no profit target set yet)' : bid && !bid.targetTyped ? 'our example profit target' : 'your profit target';
+  const goalW = targetW === 'your profit target' ? 'your goal' : targetW;
   const out: PacketSection[] = [];
 
   // 1. Your plan and buy box
   const boxLines = [
     `Goal: ${goal || 'not written yet'}`,
     `Investable cash: ${profile.investable > 0 ? money(profile.investable) : 'not worked out yet'}`,
-    box.priceMax || box.types.length ? `Buy box: ${[box.types.join(', '), box.priceMax ? `up to ${money(box.priceMax)}` : '', box.cashMax ? `${money(box.cashMax)} of cash at most` : '', box.minCashFlow ? `at least ${money(box.minCashFlow)} a month` : ''].filter(Boolean).join('; ')}` : 'Buy box: not set up yet',
+    box.priceMax || box.types.length || box.cashMax || box.strategy ? `Buy box: ${[box.strategy ? box.strategy.charAt(0).toLowerCase() + box.strategy.slice(1) : '', box.types.join(', '), box.priceMax ? `up to ${money(box.priceMax)}${box.strategy === LIEN_STRATEGY ? ' for one certificate' : ''}` : '', box.cashMax ? `${money(box.cashMax)} of cash at most${profile.investable > 0 && box.cashMax > profile.investable ? ` (more than the ${money(profile.investable)} of investable cash you have now: update your buy box if it no longer fits)` : ''}` : '', box.minCashFlow && box.strategy !== 'Fix and flip' && box.strategy !== LIEN_STRATEGY ? `at least ${money(box.minCashFlow)} a month` : ''].filter(Boolean).join('; ')}` : 'Buy box: not set up yet',
     p.fit ? `This property: ${FIT_LABEL[p.fit]}${p.fitWhy ? `, because ${p.fitWhy}` : ''}` : 'This property: not judged against your buy box yet',
   ];
-  out.push({ key: 'plan', title: 'Your plan and buy box', status: p.fit && p.fitWhy && goal ? 'done' : p.fit || goal || box.priceMax ? 'started' : 'missing', lines: boxLines, fix: !goal || !box.priceMax ? { label: 'Goal, cash and buy box in My plan', href: '#/toolkit' } : undefined });
+  out.push({ key: 'plan', title: 'Your plan and buy box', status: p.fit && p.fitWhy && goal ? 'done' : p.fit || goal || box.priceMax || box.cashMax || box.strategy || box.types.length ? 'started' : 'missing', lines: boxLines, fix: !goal || !(box.priceMax || box.cashMax) ? { label: 'Goal, cash and buy box in My plan', href: '#/toolkit' } : undefined });
 
   // 2. The property
   const sale = log.rows.sale;
   out.push({
     key: 'property',
     title: 'The property and the sale',
-    status: sale?.done ? 'done' : sale?.finding ? 'started' : 'missing',
-    lines: [`${d.name}`, `${kind ? kindLabel(kind, d.state) : d.kind} · ${countyName(d.county)}, ${d.state}`, sale?.finding ? `Verified: ${sale.finding}${sale.source ? ` (source: ${sale.source}${sale.checked ? `, ${sale.checked}` : ''})` : ''}` : 'Not verified yet: the parcel, who is selling and what exactly is sold, from the official notice or listing.'],
+    status: sale?.done && sale.finding ? 'done' : sale?.done || sale?.finding ? 'started' : 'missing',
+    lines: [`${d.name}`, `${kind ? kindLabel(kind, d.state) : d.kind} · ${countyName(d.county)}, ${d.state}`, sale?.finding ? `Verified: ${sale.finding}${sale.source ? ` (source: ${sale.source}${sale.checked ? `, ${prettyDay(sale.checked)}` : ''})` : ''}` : sale?.done ? `Reviewed (no finding written yet): add what the ${isOffer(d) ? 'listing' : 'notice'} says in its evidence log.` : 'Not verified yet: the parcel, who is selling and what exactly is sold, from the official notice or listing.'],
   });
 
   // 3. Key dates
-  const nd = nextDate(p, now);
-  const dated = p.dates.filter((x) => x.when);
+  const early = ['researching', 'offer'].includes(stageOf(d));
+  // A redemption end worked out from the sale day, while its row is blank (and nothing has settled it).
+  const workedEnd = (stageOf(d) === 'closed' || (stageOf(d) === 'owned' && !!beforeDeed(d)) || (stageOf(d) === 'contract' && certificateFirst(d) && p.dates.some((x) => sameDate(x, 'Payment deadline') && !!x.resolved))) && !p.dates.some((x) => sameDate(x, 'Redemption period ends') && (x.when || x.resolved)) && !p.dates.some((x) => (sameDate(x, DEED_AFTER_WAIT) || sameDate(x, 'Redemption money collected')) && (x.resolved || sameDate(x, 'Redemption money collected'))) ? redemptionEndFrom(d, p) : '';
+  const pk0: PacketData = workedEnd ? { ...p, dates: [...p.dates.filter((x) => !(sameDate(x, 'Redemption period ends') && !x.when)), { when: workedEnd, what: 'Redemption period ends (worked out from the sale day; confirm it)', who: '' }] } : p;
+  // FLOW-1: a Nevada tax sale's SID payoff deadline, worked out from the sale day, until it's dated or the Treasurer says there's no affidavit.
+  // (Not once the Treasurer’s deed is ticked as recorded: it isn’t issued while an SID payoff is owed, NRS 361.595(6).)
+  const sidWorked = d.state === 'NV' && d.kind === 'taxSale' && ['contract', 'closed', 'owned'].includes(stageOf(d)) && !p.dates.some((x) => (!!x.resolved && (x.when ? x.when <= nvNow(now).day : !(sidDeadline(p) && sidDeadline(p) >= nvNow(now).day)) && ['Treasurer’s deed recorded', 'Deed recorded', 'Deed or certificate recorded'].some((r) => sameDate(x, r))) || (sameDate(x, 'SID certificate payoff') && (x.when || x.resolved)) || sameDate(x, 'Treasurer confirmed no SID affidavit') || sameDate(x, 'The sale is void') || sameDate(x, 'Treasurer confirmed the sale stands')) ? sidDeadline(p) : '';
+  // FLOW-14: a Nevada trustee sale's challenge window, 30 days after the deed was recorded, until its row is dated.
+  const deedOn = d.state === 'NV' && d.kind === 'trustee' && (stageOf(d) === 'closed' || (stageOf(d) === 'owned' && !loadOwned()[d.id]?.sold)) && !p.dates.some((x) => sameDate(x, 'Challenge window ends') && (x.when || x.resolved)) ? deedRecordedOn(p, true, now) ?? '' : '';
+  const winWorked = deedOn ? (() => { const t = new Date(`${deedOn}T12:00:00`); t.setDate(t.getDate() + 30); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; })() : '';
+  const localDayOf = (t: Date) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  // (Nevada dates count in Nevada's day, wherever the reader is: the same day the steps use.)
+  const todayHere = dayOf(d, now);
+  // UX-3: and, while it's ahead, the 90-day limit for anyone not properly notified (NRS 107.080(6)).
+  const winEndAt = winWorked || p.dates.find((x) => sameDate(x, 'Challenge window ends') && x.when && !x.resolved)?.when || '';
+  const s90w = d.state === 'NV' && d.kind === 'trustee' && (stageOf(d) === 'closed' || (stageOf(d) === 'owned' && !loadOwned()[d.id]?.sold)) && winEndAt && !p.dates.some((x) => sameDate(x, 'Challenge window ends') && x.resolved) && sale90(p) > winEndAt && sale90(p) >= todayHere && !p.dates.some((x) => sameDate(x, 'Challenge window ends') && x.when === sale90(p)) ? sale90(p) : '';
+  // FLOW-12: a Nevada SID lien: the owner can redeem 120 days after the certificate (the sale day; 2 years with a building), NRS 271.595(1).
+  const lienSale = d.state === 'NV' && d.kind === 'lien' && ['closed', 'owned'].includes(stageOf(d)) && !p.dates.some((x) => sameDate(x, 'Earliest you may act (unpaid lien)') && (x.when || x.resolved)) && !p.dates.some((x) => sameDate(x, 'Redemption money collected')) ? p.dates.find((x) => sameDate(x, 'Sale day') && x.when)?.when ?? '' : '';
+  const lienEnd = lienSale ? (() => { const t = new Date(`${lienSale}T12:00:00`); t.setDate(t.getDate() + 120); return localDayOf(t); })() : '';
+  const pk1a: PacketData = s90w ? { ...pk0, dates: [...pk0.dates, { when: s90w, what: '90-day limit for anyone not properly notified ends (90 days after the sale, NRS 107.080(6); confirm it with your title company)', who: '' }] } : pk0;
+  const pk1: PacketData = pk1a;
+  const pk: PacketData = withEffectiveWindows(d, sidWorked || winWorked ? { ...pk1, dates: [...pk1.dates.filter((x) => !(sidWorked && sameDate(x, 'SID certificate payoff') && !x.when) && !(winWorked && sameDate(x, 'Challenge window ends') && !x.when)), ...(sidWorked ? [{ when: sidWorked, what: 'SID certificate payoff deadline, if there’s an SID affidavit (worked out from the sale day; confirm it with the Treasurer)', who: '' }] : []), ...(winWorked ? [{ when: winWorked, what: 'Challenge window ends (worked out from the deed’s recording; confirm it with your title company)', who: '' }] : [])] } : pk1);
+  // An offer's closing marked handled: the deal is ready to be marked closed.
+  const closingDone = stageOf(d) === 'contract' && isOffer(d) && p.dates.some((x) => sameEvent(x, 'Closing') && !!x.resolved && (!x.when || x.when <= todayHere));
+  // FLOW-4: before you win, a sale day that has passed asks "did you win?" (no countdown to the rows after the sale).
+  const saleDone = early && !isOffer(d) && saleOverFor(d, p, now);
+  const nd0 = nvPayDays(d, stageOf(d) === 'passed' || finishedDeal(d) || closingDone || saleDone ? null : sidFirst(contingencyFirst(officialFirst(siteSidFirst(remindable(capSid(sidFutureOpen(withEffectiveEnd(d, pk), dayOf(d, now)), d), now, early, [...behindStage(d, stageOf(d)), ...notYet(d, stageOf(d), pk, now), TITLE_REVIEWED, INSURED_ROW, WALKTHROUGH_ROW, SID_AFFIDAVIT_SENT], dayOf(d, now)), d, pk, dayOf(d, now)), d, now), pk, now, stageOf(d), d.kind, d.state), pk, d, now), now, pk);
+  // (A redeemed deal: collecting the payoff comes before a date the reader added, as in Your next action.)
+  const nd = nd0 && !officialRow(d, nd0) && ((certificateFirst(d) && redeemedIn(pk)) || redeemingNow(d)) ? null : nd0;
+  // Rows the stage has put behind you read "passed", not "open" (the sale day once won; the offer once accepted).
+  const behind = behindStage(d, stageOf(d));
+  // (At a win, a row dated after today isn't "passed"; after the closing it's "not needed now".)
+  const pastRow = (x: { what: string; when: string }) => !['researching', 'offer'].includes(stageOf(d)) && !(stageOf(d) === 'contract' && x.when && x.when > todayHere) && (['Sale day', 'Bidder registration', 'Registration', 'Offer accepted', 'Acceptance', 'Contract signed'].some((n) => sameDate(x, n)) || (behind.some((n) => sameDate(x, n)) && !sameDate(x, 'Lienholder approval deadline')) || (sameDate(x, 'Approval notice received') && !!x.when && x.when <= todayHere));
+  // V-7: a short sale's lienholder deadline, met by an approval on or before it.
+  const approvalOn = d.kind === 'short' ? p.dates.find((x) => sameDate(x, 'Approval notice received') && x.when && x.when <= todayHere)?.when ?? '' : '';
+  const lienMet = (x: { what: string; when: string }) => !!approvalOn && sameDate(x, 'Lienholder approval deadline') && (!x.when || approvalOn <= x.when);
+  // UX-2: an SID payoff dated after its 20-day deadline says so on its own row.
+  const sidDl = d.state === 'NV' && d.kind === 'taxSale' ? sidDeadline(p) : '';
+  // UX-3: nothing is due, but the contract still has undated rows (a short sale's, once the lender approves): name them.
+  // (A Nevada tax or trustee's deed: its recording date, once ticked, is what the 2-year or 30-day window counts from.)
+  const taxDeedOn = d.state === 'NV' && d.kind === 'taxSale' ? p.dates.find((x) => DEED_ROWS.tax.some((r) => sameDate(x, r)) && x.when && x.resolved)?.when : undefined;
+  const toAdd = stageOf(d) === 'contract' && isOffer(d) && !closingDone ? calendarRows(p, 'contract').filter((x) => !x.when && !x.resolved && x.what.trim() && !/\(if /i.test(x.what)) : stageOf(d) === 'contract' && !isOffer(d) ? p.dates.filter((x) => !x.when && !x.resolved && RECORDED_ROWS.some((r) => sameDate(x, r))) : ['closed', 'owned'].includes(stageOf(d)) && !isOffer(d) && !finishedDeal(d) ? p.dates.filter((x) => !x.when && !x.resolved && ((stageOf(d) === 'closed' && sameDate(x, DEED_AFTER_WAIT) && p.dates.some((y) => sameDate(y, 'Redemption period ends') && y.resolved)) || (sameDate(x, 'Recovery-suit window ends') && !!taxDeedOn))) : [];
+  const deedMissNow = deedDateMissing(d, p);
+  const recoveryAbout = taxDeedOn ? lawWindowEnd(d, { ...p, dates: [{ when: taxDeedOn, what: 'Treasurer’s deed recorded', who: '', resolved: true }] }, 'Recovery-suit window ends') : '';
+  // (A Eureka sealed bid with no bid row yet: the bid deadline, the Treasurer's last open day before the sale, comes before the sale day.)
+  const bidDl = sealedBid(d) && ['researching', 'offer'].includes(stageOf(d)) && !p.dates.some((x) => sameDate(x, SEALED_ROW)) && !saleOverFor(d, p, now) && !p.dates.some((x) => sameDate(x, 'Sale day') && !!x.when && x.when <= nvNow(now).day) ? sealedDay(p) : '';
+  const bidPast = !!bidDl && (bidDl < nvNow(now).day || (bidDl === nvNow(now).day && nvNow(now).hour >= 16));
+  // (A Eureka sale held today in Nevada: named even where the reader's own day has moved on.)
+  const eurekaSaleToday = sealedBid(d) && ['researching', 'offer'].includes(stageOf(d)) && !saleOverFor(d, p, now) && p.dates.some((x) => sameDate(x, 'Sale day') && x.when === nvNow(now).day);
+  const bidNext = eurekaSaleToday ? 'Next: Sale day, today in Nevada' : bidDl ? (bidPast ? `Next: the sealed bid and full payment were likely due ${prettyDay(bidDl)}, the Treasurer’s last open day before the sale*: see Your next action.` : `Next: the sealed bid and full payment, due ${prettyDay(bidDl)} (usually by 4 p.m. Nevada time, the Treasurer’s last open day before the sale; check the notice*).`) : '';
+  const openAfter = early && p.dates.some((x) => x.when && !x.resolved && afterSale(x));
+  const dated = pk.dates.filter((x) => x.when && !sameDate(x, 'Winning bid entered in Analyze'));
+  // (A typed redemption end that isn't the effective one says what the law's end is, the date "Next" counts to.)
+  const effEnd = certificateFirst(d) && !redeemedIn(pk) ? redemptionEndFor(d, pk) : '';
+  const lawEnd = effEnd ? lawRedemptionEnd(d, pk) : '';
+  const endNote = (x: { what: string; when: string }) => {
+    const typedWin = (sameDate(x, 'Challenge window ends') || sameDate(x, 'Recovery-suit window ends')) ? p.dates.find((y) => sameDate(y, x.what) && y.when)?.when : '';
+    if (typedWin && typedWin !== x.when) return sameDate(x, 'Recovery-suit window ends') ? ` (the date you entered, ${prettyDay(typedWin)}, is earlier than the law allows: the window ends no earlier than this, 2 years from the deed’s recording; the law counts from its delivery, which comes after*)` : ` (the date you entered, ${prettyDay(typedWin)}, is earlier than the law allows: this is the law’s end, counted from the deed’s recording)`;
+    if (!certificateFirst(d) || redeemedIn(pk) || !sameDate(x, 'Redemption period ends')) return '';
+    if (!effEnd) return ' (the date you entered; enter the Sale day to check it against the law)';
+    const can = effEnd < todayHere ? 'someone could redeem until' : 'someone can redeem until';
+    if (x.when < effEnd) return ` (the date you entered; ${can} ${prettyDay(effEnd)}, the law’s end after this sale)`;
+    return lawEnd && x.when > lawEnd ? ` (the date you entered, later than the law’s end of ${prettyDay(lawEnd)})` : '';
+  };
+  const undatedDone = p.dates.filter((x) => !x.when && x.resolved && x.what.trim());
+  // Whether Key dates is complete with this packet (used again with the stage's review tick, to say when that tick is all that's left).
+  const keyDatesDone = (pp: PacketData): boolean => !!(!(stageOf(d) === 'owned' && !!beforeDeed(d)) && !keyDatesAsked(d) && ((calendarComplete(forCalendar(d, pp, stageOf(d)), stageOf(d)) && (finishedDeal(d) || ['passed', 'closed', 'owned'].includes(stageOf(d)) || !p.dates.some((y) => y.when && !y.resolved && y.when < todayHere && !/^(offer accepted|acceptance|contract signed|sale day|(bidder )?registration|lienholder approval|approval notice)/i.test(y.what.trim())))) || (offer && ['closed', 'owned'].includes(stageOf(d)) && p.dates.some((x) => x.when) && p.dates.every((x) => x.resolved || !x.when || x.when <= todayHere)) || (stageOf(d) === 'passed' && (calendarReady(p, 'passed') || p.dates.length > 0)) || ((stageOf(d) === 'owned' || finishedDeal(d)) && p.dates.some((x) => x.when) && !p.dates.some((x) => x.when && !x.resolved) && !winWorked && !s90w)) );
+  let datesWaiting = false;
+  const datesLines: string[] = ((): string[] => { const ln: string[] = dated.length || undatedDone.length
+      ? [...[...dated].sort((a, b) => a.when.localeCompare(b.when)).map((x) => `${prettyDay(x.when)}: ${x.what}${endNote(x)}${x.who ? ` (${x.who})` : ''}${lienPayLater(d, p, x) ? ` — after the law’s payment day (before 10:00 a.m. Nevada time on ${prettyDay(nvLienDue(d, p))}, NRS 271.560${washoeOpenDay(d, nvLienDue(d, p)) !== nvLienDue(d, p) ? `; that’s a weekend day or Nevada holiday, so the steps use ${prettyDay(washoeOpenDay(d, nvLienDue(d, p)))}, the first day after it the Treasurer’s office is likely open*` : ''}); count on it only if the notice of sale, or the treasurer that held the sale in writing, sets it*` : irsPayLater(d, p, x) ? ` — more than 1 month after the sale; an IRS sale can defer part of the price for no more than 1 month (26 U.S.C. 6335(e)): pay by the notice of sale’s date, and no later than ${prettyDay(irsMonthEnd(p))}` : irsPaidLate(d, p, x) ? ` — this date is after the 1-month limit (${prettyDay(irsMonthEnd(p))}, 26 U.S.C. 6335(e)): if you paid after that day, ask the IRS sale officer in writing whether the sale stands*` : ''}${x.resolved ? (!x.own && sameDate(x, 'Payment deadline') && x.when > todayHere && !irsPaidLate(d, p, x) ? ' — marked paid (before this deadline)' : d.state === 'NV' && d.kind === 'taxSale' && sameDate(x, 'SID certificate payoff') && x.when > todayHere ? ' — not paid yet: marked paid on a day still to come' : sidDl && sameDate(x, 'SID certificate payoff') && x.when > sidDl ? (p.dates.some((y) => sameDate(y, 'Treasurer confirmed the sale stands')) ? ' — handled, after the 20-day deadline (the Treasurer confirmed the sale stands)' : p.dates.some((y) => sameDate(y, 'The sale is void')) ? ' — handled, after the 20-day deadline (the sale is void)' : ' — handled, after the 20-day deadline (ask the Treasurer whether the sale stands*)') : sameDate(x, 'Redemption period ends') && certificateFirst(d) && !redeemedIn(p) && !redemptionOver(d) ? ' — marked early: someone can still redeem until it ends' : ' — handled') : sidState(d) === 'void' && (RECORDED_ROWS.some((r) => sameDate(x, r)) || sameDate(x, 'Payment deadline')) ? ' — not needed (the sale is void)' : sidState(d) === 'void' && sameDate(x, 'SID certificate payoff') ? ' — not paid in time (the sale is void)' : saleDone && (sameDate(x, 'Sale day') || registrationRow(x)) ? (sameDate(x, 'Sale day') ? (d.kind === 'lien' && d.state === 'NV' ? ' — passed: were you picked?' : ' — passed: did you win?') : ' — passed') : saleDone && sameDate(x, 'Sale day') ? ' — passed: did you win?' : /^SID certificate payoff deadline, if/.test(x.what) && x.when < nvNow(now).day ? ' — ended: ask the Treasurer' : lienMet(x) ? ` — met (approved ${prettyDay(approvalOn)})` : x.when && x.when < todayHere && windowEnded(x, 1, d.kind) && !(sameDate(x, 'Redemption period ends') && certificateFirst(d) && !(redemptionEndFor(d, p) && redemptionEndFor(d, p) < todayHere)) ? (stageOf(d) === 'passed' || finishedDeal(d) ? ' — ended' : (sameDate(x, 'Recovery-suit window ends') || sameDate(x, 'Challenge window ends')) && (noDeedDate(d, p) || windowBeforeDeed(d, p)) ? (sameDate(x, 'Recovery-suit window ends') ? ' — can’t be checked yet: its earliest end is worked out from the deed’s recording' : ' — can’t be checked yet: it counts from the deed’s recording') : sameDate(x, 'Recovery-suit window ends') ? ' — likely ended: ask your title company' : sameDate(x, 'Challenge window ends') ? ' — ended: ask your title company' : sameDate(x, 'Redemption period ends') ? ' — ended: ask whether anyone redeemed' : ' — ended') : stageOf(d) === 'passed' && !redeemedIn(p) && !sameDate(x, EARNEST_BACK) && (!x.when || x.when > todayHere) ? ' — not needed (you passed)' : stageOf(d) === 'passed' && !redeemedIn(p) && x.when && x.when <= todayHere ? ' — passed' : deedMissNow && !x.resolved && DEED_ROWS[deedMissNow].some((r) => sameDate(x, r)) ? (x.when > todayHere ? ' — expected: mark it handled once it’s recorded' : ' — not marked handled: mark it to confirm the recording date') : pastRow(x) ? (sameDate(x, 'Payment deadline') && !x.resolved && ['closed', 'owned'].includes(stageOf(d)) ? ' — not marked paid: mark it if you paid' : x.when > todayHere && ['closed', 'owned'].includes(stageOf(d)) ? (isOffer(d) && sameEvent(x, 'Closing') ? ' — still ahead: fix the date if it closed earlier' : isOffer(d) ? ' — not needed now (it closed)' : ' — not needed now') : sameDate(x, 'Payment deadline') && !x.resolved ? ' — not marked paid: mark it if you paid' : /^(offer accepted|acceptance|contract signed)/i.test(x.what.trim()) ? ' — done' : ' — passed') : sidDl && (sameDate(x, 'SID certificate payoff') || (!!x.own && !x.notAs && sidNamed(x.what) && !handledCopy(p, x))) && x.when > sidDl ? ' — open, after the 20-day deadline' : paymentPassed(d) === x.when && sameDate(x, 'Payment deadline') ? ' — open, and the deadline has passed' : ' — open'}`), ...undatedDone.map((x) => `No date: ${x.what}${x.who ? ` (${x.who})` : ''}${sameDate(x, 'Redemption period ends') && certificateFirst(d) && !redeemedIn(p) && !redemptionOver(d) ? ' — marked early: someone can still redeem until it ends' : ' — handled'}`), bidNext ? bidNext : /* (an unpaid win past the SID 20 days with no SID answer: the lapsed deadline comes first) */ d.state === 'NV' && d.kind === 'taxSale' && stageOf(d) === 'contract' && sidState(d) !== 'void' && !paidIn(p, d) && !!sidDeadline(p) && sidDeadline(p) < nvNow(now).day && !p.dates.some((x) => (sameDate(x, 'SID certificate payoff') && !!x.resolved) || /^Treasurer confirmed no SID affidavit/.test(x.what)) ? `Next: the 20 days for any SID payoff ended ${prettyDay(sidDeadline(p))}: ${p.dates.some((x) => sameDate(x, 'SID certificate payoff') && !!x.when) ? 'if a payoff owed wasn’t paid by then, the sale is void (NRS 361.595(6)); ask the Treasurer in writing whether the sale still stands*' : 'ask the Treasurer in writing whether an SID affidavit was filed and whether the sale still stands*'} (see Your next action), then the winning bid${((w) => w ? (w < nvNow(now).day ? ` (its payment date, ${prettyDay(w)}, has passed)` : `, due by ${prettyDay(w)}`) : '')(p.dates.find((x) => sameDate(x, 'Payment deadline') && !!x.when && !x.resolved)?.when ?? '')}.` : d.state === 'NV' && d.kind === 'taxSale' && stageOf(d) === 'contract' && sidState(d) !== 'void' && !taxPayState(d, p, now).state && !paidIn(p, d) && !!sidDeadline(p) && sidDeadline(p) < nvNow(now).day && p.dates.some((x) => sameDate(x, 'SID certificate payoff') && !!x.when && !x.resolved) ? `Next: the SID payoff, whose 20 days ended ${prettyDay(sidDeadline(p))} (see Your next action), and the winning bid${p.dates.find((x) => sameDate(x, 'Payment deadline') && !!x.when && !x.resolved)?.when ? `, due by ${prettyDay(p.dates.find((x) => sameDate(x, 'Payment deadline') && !!x.when && !x.resolved)!.when)}` : ''}.` : sidBeforePay(d, p, now) ? (p.dates.some((x) => sameDate(x, 'SID certificate payoff') && !!x.when && !x.resolved) ? `Next: the SID payoff (by ${prettyDay(sidDeadline(p))}) and the payment (see Your next action).` : 'Next: the payment, and the SID question that comes with it (see Your next action).') : taxPayState(d, p, now).state || (d.state === 'NV' && d.kind === 'taxSale' && !sealedBid(d) && stageOf(d) === 'contract' && !paidIn(p, d) && sidState(d) !== 'void') ? 'Next: the payment, until you mark it paid (see Your next action).' : sidState(d) === 'late' ? `Next: ask the Treasurer in writing whether the sale stands*; the SID payoff was after the 20-day deadline (${prettyDay(sidDl)}).` : sidState(d) === 'void' ? (stageOf(d) === 'passed' || p.dates.some((x) => sameDate(x, 'Refund received from the Treasurer')) ? 'The refund is received: nothing else is due.' : 'Next: ask the Treasurer in writing for the rest of what you paid*.') : nd && nd.days < 0 && /^SID certificate payoff deadline, if/.test(nd.what) ? `Next: the 20 days for any SID payoff ended ${prettyDay(nd.when)}: ask the Treasurer whether an SID affidavit was filed (NRS 361.595(6)).` : nd && (sameDate(nd, 'Challenge window ends') || sameDate(nd, 'Recovery-suit window ends')) && noDeedDate(d, p) ? 'Next: the date the deed was recorded (see Your next action): the window’s end is worked out from it.' : nd && (sameDate(nd, 'Challenge window ends') || sameDate(nd, 'Recovery-suit window ends')) && windowBeforeDeed(d, p) ? (sameDate(nd, 'Recovery-suit window ends') ? 'Next: once the deed is recorded, the window’s earliest end is worked out from its recording date.' : 'Next: once the deed is recorded, the window’s end is worked out from its recording date.') : nd && nd.own && ((l: string) => l.startsWith(`“${nd.what}” for `) || l.includes(`your own reminder “${nd.what}”`))(dealNextTask(d, p, now).label) ? `Next: your own “${nd.what}” reminder (see Your next action).` : nd && nd.days < 0 && windowEnded(nd, -nd.days, d.kind) ? `Next: ${windowEnded(nd, -nd.days, d.kind)!.text} (${prettyDay(nd.when)})${windowEnded(nd, -nd.days, d.kind)!.ask ? '' : ': see Your next action'}.` : nd && sameDate(nd, DEED_AFTER_WAIT) && ['contract', 'closed', 'owned'].includes(stageOf(d)) && earlyDeedEnd(d, p, now, nd.when) ? `Next: the deed date you entered (${prettyDay(nd.when)}) is before the redemption period ends (${prettyDay(earlyDeedEnd(d, p, now, nd.when))}): check it${nd.days <= 7 ? ' (see Your next action)' : ''}.` : nd && nd.days < 0 && ['contract', 'closed', 'owned'].includes(stageOf(d)) && sameDate(nd, DEED_AFTER_WAIT) && certificateFirst(d) && !p.dates.some((x) => sameDate(x, 'Redemption period ends') && x.resolved) && !p.dates.some((x) => sameDate(x, REDEEMED_ROW)) ? (/* (no Sale day: the end can't be worked out yet) */ !p.dates.some((x) => sameDate(x, 'Sale day') && !!x.when) ? 'Next: the Sale day, so the redemption period can be worked out (see Your next action).' : !!redemptionEndFor(d, p) && redemptionEndFor(d, p) > dayOf(d, now) ? `Next: the deed date you entered (${prettyDay(nd.when)}) is before the redemption period ends (${prettyDay(redemptionEndFor(d, p))}): check it (see Your next action).` : 'Next: the redemption period is over: did anyone redeem? (see Your next action).') : nd && stageOf(d) === 'contract' && !offer && !paidIn(p, d) && sidState(d) !== 'void' && (RECORDED_ROWS.some((r) => sameDate(nd, r)) || sameDate(nd, DEED_AFTER_WAIT) || !officialRow(d, nd) || p.dates.some((x) => (lienRowUnsure(d, p, x) || irsPayLater(d, p, x)) && x.what === nd.what && x.when === nd.when)) ? 'Next: the payment, until you mark it paid (see Your next action).' : nd && !officialRow(d, nd) && d.state === 'NV' && d.kind === 'taxSale' && ['contract', 'closed', 'owned'].includes(stageOf(d)) && paidIn(p, d) && sidState(d) !== 'void' && sidUnasked(d) && !sidAnswered(p) ? `Next: the special improvement district (SID) question (see Your next action): if a city or county filed an SID affidavit, pay what’s owed on the SID certificate${sidDeadline(p) ? ` by ${prettyDay(sidDeadline(p))} (20 days after the sale)` : ' within 20 days after the sale'}, or the sale is void (NRS 361.595(6)).` : nd && nd.days < 0 && stageOf(d) !== 'researching' && stageOf(d) !== 'offer' && (RECORDED_ROWS.some((r) => sameDate(nd, r)) || sameDate(nd, DEED_AFTER_WAIT)) ? `Next: ${nd.what.replace(/\s*\([^)]*\)\s*$/, '')}, was expected ${prettyDay(nd.when)}: mark it once ${sameDate(nd, 'Certificate of sale received') || sameDate(nd, DEED_AFTER_WAIT) ? 'you have it' : 'it’s recorded'} (see Your next action).` : nd ? `Next: ${(nd as { sidLegal?: boolean }).sidLegal ? 'the 20-day deadline for the SID certificate payoff' : nd.what.replace(/\s*\(worked out [^)]*\)$/, '')}, ${nd.days < 0 && windowEnded(nd, -nd.days, d.kind) ? `${windowEnded(nd, -nd.days, d.kind)!.text} (${prettyDay(nd.when)}): see Your next action` : nd.days < 0 && offer && stageOf(d) === 'contract' && sameEvent(nd, 'Closing') ? `date passed ${-nd.days} day${nd.days === -1 ? '' : 's'} ago${d.kind === 'short' && !p.dates.some((x) => sameDate(x, 'Approval notice received') && !!x.when && x.when <= localDayOf(new Date())) ? ' (no approval yet)' : ''}: see Your next action` : nd.days < 0 && offer && stageOf(d) === 'contract' ? `ended ${-nd.days} day${nd.days === -1 ? '' : 's'} ago: see Your next action` : (nd as { sealedPast?: boolean }).sealedPast && nd.days < 0 ? `passed (${prettyDay(nd.when)}): see Your next action` : nd.days < 0 && sidDl && sameDate(nd, 'SID certificate payoff') && p.dates.some((x) => !!x.resolved && (x.when ? x.when <= todayHere : sidDl < todayHere) && ['Treasurer’s deed recorded', 'Deed recorded', 'Deed or certificate recorded'].some((r) => sameDate(x, r))) ? 'ended; your deed is recorded: see Your next action' : nd.days < 0 ? `overdue by ${-nd.days} day${nd.days === -1 ? '' : 's'}` : nd.days === 0 ? ((nd as { pastCutoff?: boolean }).pastCutoff ? (d.county === 'Clark' && d.kind === 'lien' ? 'today, and the payment times (10:00 a.m. for the winner, 2:00 or 5:00 p.m. for an alternate unless the Treasurer set others) have passed' : 'today, and the 10 a.m. Nevada time cutoff has passed') : (nd as { sealedPast?: boolean }).sealedPast ? 'today, and 4 p.m. Nevada time has passed: see Your next action' : (nd as { winnerPast?: boolean }).winnerPast ? 'today: the winner’s 10:00 a.m. Nevada time has passed; an alternate offered the parcel pays by 2:00 or 5:00 p.m., unless the Treasurer sets other times' : (nd as { nvDay?: boolean }).nvDay ? 'today in Nevada' : 'today') : nd.days === 1 ? ((nd as { nvDay?: boolean }).nvDay ? 'tomorrow in Nevada' : 'tomorrow') : `in ${nd.days} days`}${nd && sameDate(nd, 'SID certificate payoff') && p.dates.some((x) => sameDate(x, 'SID certificate payoff') && x.when > nd.when) ? ` (the 20-day deadline, ${prettyDay(nd.when)}; your date is later)` : ''}${sameDate(nd, 'SID certificate payoff') && d.state === 'NV' && d.kind === 'taxSale' && !!sidDeadline(p) && !!sidClosedNote(d, p, now) ? (sidLastOpen(d, sidDeadline(p)) >= nvNow(now).day ? ` — ${prettyDay(sidDeadline(p))} is a day county and city offices are likely closed*: pay by ${sidLastOpen(d, sidDeadline(p)) === nvNow(now).day ? 'today' : prettyDay(sidLastOpen(d, sidDeadline(p)))} (see Your next action)` : ` — ${prettyDay(sidDeadline(p))} is a day county and city offices are likely closed*, and the last weekday before it that they were likely open was ${prettyDay(sidLastOpen(d, sidDeadline(p)))}: see Your next action`) : ''}` : (saleDone ? `Next: the sale day has passed: answer “${d.kind === 'lien' && d.state === 'NV' ? 'were you picked?' : 'did you win?'}” in Your next action (postponed? clear the Sale day date and enter the new one).` : closingDone ? 'Next: the closing is marked handled: mark the deal closed (“It closed”).' : openAfter ? 'Nothing is due before the sale; the dates after it come once you win.' : p.postponedSale && p.dates.some((x) => sameDate(x, 'Sale day') && !x.when) ? 'Next: enter the new sale date (the sale was postponed).' : lienEnd ? `Still to add: the date for Earliest you may act (unpaid lien): 2 years after the certificate of sale (the sale day) if the parcel had a home or other significant permanent improvement at the sale, as the city or county decides; otherwise 120 days (about ${prettyDay(lienEnd)}${lienEnd < todayHere ? ', passed' : ''}). Plan on 2 years until the Treasurer confirms which applies (NRS 271.595(1))*. After that, the owner can still redeem until 60 days after the notice the law requires (NRS 271.595(3)–(4)): ask your attorney about that notice, and confirm the dates with the Treasurer.` : toAdd.length ? (toAdd.every((x) => RECORDED_ROWS.some((r) => sameDate(x, r))) ? `Later: add the date for ${toAdd.map((x) => x.what.replace(/\s*\([^)]*\)$/, '')).join('; ')} once ${toAdd.every((x) => sameDate(x, 'Certificate of sale received')) ? 'you have it' : 'it’s recorded'}.` : `Still to add: the date${toAdd.length === 1 ? '' : 's'} for ${toAdd.map((x) => `${x.what.replace(/\s*\([^)]*\)$/, '')}${recoveryAbout && sameDate(x, 'Recovery-suit window ends') ? ` (2 years after the deed is delivered, ${recoveryAbout < todayHere ? 'so it likely ended soon after' : 'no earlier than'} ${prettyDay(recoveryAbout)}, 2 years from its recording date, NRS 361.600*${recoveryAbout < todayHere ? '; then ask your title company whether any suit or counterclaim was filed' : ''})` : ''}`).join('; ')}.`) : stageOf(d) === 'passed' && !redeemedIn(p) && !finishedDeal(d) ? 'You passed on this property: its dates are kept for your records.' : redeemingNow(d) ? (wayOf(d) === 'lien' ? 'Next: collect the payoff from the Treasurer (see Your next action).' : 'Next: collect the redemption money (see Your next action).') : stageOf(d) === 'contract' && !offer && !paidIn(p, d) && sidState(d) !== 'void' ? 'Next: the payment, until you mark it paid (see Your next action).' : p.dates.some((x) => x.when && !x.resolved) || workedEnd || winWorked || s90w || sidWorked ? 'Nothing else is due now.' : p.dates.some((x) => !x.when && !x.resolved) && keyDatesAsked(d) ? `All dated items are marked handled. No date yet: ${p.dates.filter((x) => !x.when && !x.resolved).map((x) => x.what).join('; ')} (see Your next action).` : 'All dated items are marked handled.')]
+      : p.dates.length && stageOf(d) === 'passed' && !finishedDeal(d) ? [sidState(d) === 'void' ? 'No dates were filled in before the sale.' : 'No dates were filled in before you passed.'] : p.dates.length ? [`${offer && early ? 'Once your offer is accepted, fill' : 'Fill'} in each date from the ${offer ? 'contract' : 'official notice'}; leave a date marked “(if …)” blank if it doesn’t apply.`] : stageOf(d) === 'passed' && !finishedDeal(d) ? ['No dates were added before you passed.'] : offer && ['closed', 'owned'].includes(stageOf(d)) ? ['No dates were recorded before you bought.'] : loadOwned()[d.id]?.sold || finishedDeal(d) ? ['No dates were added for this property.'] : [`${offer && early ? 'Once your offer is accepted, add' : 'Add'} the dates from the ${offer ? 'contract' : d.kind === 'trustee' && d.state === 'CA' ? 'official notice (the eligible-bidder windows count from the sale day, for homes of 1–4 units)' : d.kind === 'trustee' && d.state === 'NV' ? 'official notice (the challenge window counts from the day the trustee’s deed is recorded)' : d.kind === 'trustee' && d.state === 'TX' ? 'official notice (the rescission window counts from the sale day)' : 'official notice'}: ${suggestedDates(d).join('; ')}.${offer && d.plan === 'commercial' ? ' Commercial contracts vary: take each date from your signed contract.' : ''}${offer && early ? ' For now, nothing needs a date.' : ''}`]; const tickShown = p.dates.length > 0 && !finishedDeal(d) && stageOf(d) !== 'passed' && !soldOf(d) && !(offer && ['researching', 'offer'].includes(stageOf(d))) && sidState(d) !== 'void'; // (Not while a date still needs an answer or a value: the "Next" line points to Your next action, or a date is still to add.)
+      // (Rows the packet shows worked out, such as a trustee's challenge window, aren't missing.)
+      const req = finishedDeal(d) || stageOf(d) === 'passed' || soldOf(d) ? [] : missingUsualDates(d, pk).filter((w) => !/\(if /.test(w));
+      // (A Nevada tax deed always carries the 2-year recovery-suit window, NRS 361.600: once the deed is recorded it isn't optional.)
+      const deedOn = taxDeedOn;
+      const recovery = deedOn ? req.find((w) => sameDate(w, 'Recovery-suit window ends')) : undefined;
+      // (Before the Treasurer's deed is recorded, its row and the recovery window come later, not as optional dates;
+      //  from the Deed recorded stage on, a deed with no recorded date is still to add, and holds the part.)
+      const miss = deedDateMissing(d, p);
+      const taxNoDeed = d.state === 'NV' && d.kind === 'taxSale' && !deedOn && sidState(d) !== 'void' && !['closed', 'owned'].includes(stageOf(d));
+      const later = taxNoDeed ? req.filter((w) => sameDate(w, 'Treasurer’s deed recorded') || sameDate(w, 'Recovery-suit window ends')) : [];
+      const optional = req.filter((w) => w !== recovery && !later.includes(w) && !(miss && (sameDate(w, 'Challenge window ends') || sameDate(w, 'Recovery-suit window ends') || DEED_ROWS.tax.some((r) => sameDate(w, r)) || DEED_ROWS.trustee.some((r) => sameDate(w, r)))));
+      if (miss) {
+        const row = p.dates.find((x) => DEED_ROWS[miss].some((r) => sameDate(x, r)));
+        const why = miss === 'trustee' ? 'The challenge window is worked out from it (NRS 107.080(5)).' : 'The 2-year recovery-suit window (NRS 361.600) runs from the deed’s delivery, after its recording: the Treasurer records the deed, then delivers it to you*.';
+        { const k = ln.indexOf('Nothing else is due now.'); if (k >= 0) ln.splice(k, 1); }
+        ln.push(row && row.when && row.when > todayHere ? `Still to add: “${row.what}”, expected ${prettyDay(row.when)}: mark it handled once it’s recorded, with the day it was recorded. ${why}` : row && row.when ? `Still to add: mark “${row.what}” handled to confirm the recording date entered (${prettyDay(row.when)}). ${why}` : row ? `Still to add: the date on the “${row.what}” row${row.resolved ? ' (it’s marked handled without one)' : ', then mark it handled'}. ${why}` : `Still to add: the date the ${miss === 'trustee' ? 'trustee’s' : 'Treasurer’s'} deed was recorded (on its “${DEED_ROWS[miss][0]}” row; if there’s none, press “Add the usual dates that are missing”, then mark it handled). ${why}`);
+      }
+      else if (!later.length && d.state === 'NV' && d.kind === 'taxSale' && stageOf(d) === 'contract') { const k = ln.findIndex((t) => /^Later: add the date for .*Treasurer’s deed recorded/.test(t)); if (k >= 0) ln[k] = `${ln[k]} The 2-year recovery-suit window (NRS 361.600) then runs from the deed’s delivery, after its recording: the Treasurer records the deed, then delivers it to you*.`; }
+      else if (later.length) { const k = ln.findIndex((t) => /^Later: add the date for .*Treasurer’s deed recorded/.test(t)); const rec = '“Recovery-suit window ends” (2 years after the deed is delivered, NRS 361.600)'; if (k >= 0) ln[k] = `${ln[k]} Then add ${rec}.`; else ln.push(later.some((w) => sameDate(w, 'Treasurer’s deed recorded')) ? `Later: once the Treasurer’s deed is recorded, add its date (use “Add the usual dates that are missing” above), then add ${rec}.` : `Later: once the Treasurer’s deed is recorded, add ${rec}.`); }
+      if (recovery && deedOn) { const about = lawWindowEnd(d, { ...p, dates: [{ when: deedOn, what: 'Treasurer’s deed recorded', who: '', resolved: true }] }, 'Recovery-suit window ends'); ln.push(about >= todayHere ? `Recovery-suit window ends: 2 years after the Treasurer’s deed is delivered, no earlier than ${prettyDay(about)}, 2 years from its recording date (NRS 361.600)*. Add it to Key dates.` : `Recovery-suit window ends: 2 years after the Treasurer’s deed is delivered, so it likely ended soon after ${prettyDay(about)}, 2 years from its recording date (NRS 361.600)*. Add it to Key dates, then ask your title company whether any suit or counterclaim to recover the property was filed.`); }
+      if (optional.length && !offer) { const k = ln.indexOf('All dated items are marked handled.'); const text = `Usual dates for this sale not in this packet: ${optional.join('; ')}; add any that apply.`; if (k >= 0) ln[k] = `Every date entered is marked handled. ${text}`; else if (!offer) ln.push(text); }
+      // (Optional usual dates don't hold the part: the reader may have removed ones that don't apply. The recovery window does.)
+      // (Your next action about a reader's own reminder: the Next line names it too.)
+      // (A SID deadline on a closed day: the Next line counts down to the last open day before it, as the step does.)
+      if (d.state === 'NV' && d.kind === 'taxSale' && !!sidDeadline(p) && !!sidClosedNote(d, p, now)) { const left = Math.round((new Date(`${sidLastOpen(d, sidDeadline(p))}T12:00:00`).getTime() - new Date(`${nvNow(now).day}T12:00:00`).getTime()) / 864e5); const k = left < 0 ? -1 : ln.findIndex((t) => /^Next: /.test(t) && t.includes('offices are likely closed*')); if (k >= 0) ln[k] = ln[k].replace(/, (in \d+ days|tomorrow in Nevada|tomorrow|today in Nevada|today)(?=[ ,(—])/, `, ${left === 0 ? 'today' : left === 1 ? 'tomorrow' : `in ${left} days`}`); }
+      { const t = dealNextTask(d, p, now).label; const r = p.dates.find((x) => !!x.own && (t.startsWith(`“${x.what}” for `) || t.includes(`your own reminder “${x.what}”`))); if (r && !ln.some((x) => /^Next: the 20 days for any SID payoff ended/.test(x))) { const line = `Next: your own “${r.what}” reminder (see Your next action).`; const k = ln.findIndex((x) => /^Next:/.test(x) || x === 'Nothing else is due now.'); if (k >= 0) ln[k] = line; else ln.push(line); } else if (dealNextTask(d, p, now).key === 'sid-affidavit' && !ln.some((x) => /^Next:/.test(x))) { const line = 'Next: the special improvement district (SID) question (see Your next action).'; const k = ln.indexOf('Nothing else is due now.'); if (k >= 0) ln[k] = line; else ln.push(line); } }
+      // (An SID row that names a payee but has no day yet isn't in the dated list: say it here, so the list and the download show every payoff.)
+      if (d.state === 'NV' && d.kind === 'taxSale' && ['contract', 'closed', 'owned'].includes(stageOf(d)) && sidState(d) !== 'void') {
+        const open = p.dates.filter((x) => !x.own && !x.when && !x.resolved && sameDate(x, 'SID certificate payoff') && !!sidPayee(x));
+        const extra = open.map((x) => `No date yet: SID certificate payoff to ${sidPayee(x)}: ask the Treasurer whether an SID affidavit was filed for it${sidDeadline(p) ? `; if one was, it’s due by ${prettyDay(sidDeadline(p))} (20 days after the sale, NRS 361.595(6))` : ''}.`).filter((t) => !ln.includes(t));
+        if (extra.length) { const k = ln.findIndex((x) => /^Next:/.test(x) || x === 'Nothing else is due now.'); if (k >= 0) ln.splice(k, 0, ...extra); else ln.push(...extra); }
+      }
+      // (A Nevada tax sale's SID step: the Next line is worked out from Your next action itself, as a pointer with no
+      //  date or countdown of its own, so the two can never disagree. A void or late sale keeps its own line.)
+      if (d.state === 'NV' && d.kind === 'taxSale' && ['contract', 'closed', 'owned'].includes(stageOf(d)) && sidState(d) !== 'void' && sidState(d) !== 'late') {
+        const t = dealNextTask(d, p, now); const acts = JSON.stringify([t.tick, t.redate, t.record, t.undo, t.advance2]);
+        /* (the payment step isn't an SID step, though its answers can act on the SID row) */ const payStep = /^(I paid the winning bid|I paid: mark it handled)/.test(t.tick?.label ?? '');
+        const sidStep = !payStep && (t.key === 'sid-affidavit' || /"(row|removeRow)":"SID certificate payoff/.test(acts) || (!t.label.startsWith('“') && /^[^.]{0,60}\b(SID certificate payoff|any SID payoff)\b/.test(t.label)));
+        const withPay = !sidStep && !!sidBeforePay(d, p, now) && (t.text ?? t.label).includes(sidBeforePay(d, p, now).trim().slice(0, 40));
+        if (sidStep || withPay) { /* (the one fact it adds: whether the 20-day deadline itself has passed) */ const late = !!sidDeadline(p) && sidDeadline(p) < nvNow(now).day ? ', past the 20-day deadline' : ''; const line = withPay ? (late ? 'Next: the SID payoff question, past the 20-day deadline, and the payment (see Your next action).' : 'Next: the payment, and the SID payoff question that comes with it (see Your next action).') : t.key === 'sid-affidavit' ? `Next: the special improvement district (SID) question${late} (see Your next action).` : `Next: the SID certificate payoff${late} (see Your next action).`; const k = ln.findIndex((x) => /^Next:/.test(x) || x === 'Nothing else is due now.'); if (k >= 0) ln[k] = line; else ln.push(line); }
+      }
+      const waiting = !!recovery || keyDatesAsked(d) || ln.some((t) => /^Still to add/.test(t) || (/^Next:/.test(t) && /Your next action|until you mark|did anyone|ask the Treasurer|collect|enter the new/i.test(t)));
+      datesWaiting = waiting;
+      // (Under contract: the contract's other open deadlines due tomorrow, today or passed are named on the Next line too.)
+      { const k = ln.findIndex((x) => /^Next:/.test(x)); if (k >= 0) { const add = alsoDueText(d, p, now, ln[k]); if (add) ln[k] = (/[.!?*”)]$/.test(ln[k].trim()) ? ln[k] : `${ln[k]}.`) + add; } }
+      return tickShown && !waiting && p.calendarReviewedFor !== stageOf(d) && !keyDatesDone(p) && keyDatesDone({ ...p, calendarReviewedFor: stageOf(d) }) ? [...ln, `To finish this part, check the box “I checked every deadline for this stage” in Key dates once the dates match ${offer ? 'your signed contract' : 'the official notices'}.`] : ln; })();
   out.push({
     key: 'dates',
     title: 'Key dates',
-    status: calendarComplete(p, stageOf(d)) ? 'done' : dated.length ? 'started' : 'missing',
-    lines: dated.length
-      ? [...[...dated].sort((a, b) => a.when.localeCompare(b.when)).map((x) => `${x.when}: ${x.what}${x.who ? ` (${x.who})` : ''}${x.resolved ? ' — handled' : ' — open'}`), nd ? `Next: ${nd.what}, ${nd.days < 0 ? `overdue by ${-nd.days} days` : nd.days === 0 ? 'today' : nd.days === 1 ? 'tomorrow' : `in ${nd.days} days`}` : 'All dated items are marked handled.']
-      : [`Add the dates from the ${offer ? 'contract' : 'official notice'}: ${suggestedDates(d).join('; ')}.`],
+    // (A deal you passed on, or that was redeemed and repaid, has no stage left to review its calendar for.)
+    // (While a deal is open, a past deadline still unanswered keeps Key dates in progress, on the page and in the download.)
+    status: keyDatesDone(p) && !datesWaiting ? 'done' : dated.length ? 'started' : 'missing',
+    lines: datesLines,
+    hold: datesWaiting,
   });
 
   // 4. Cash needed, by when (from the deal's own strategy)
   const strategy = STRATEGY_LABEL[d.plan];
+  const strategyLine = liveIn(d) && d.plan === 'rent' ? 'a home you’ll live in (worked out in Analyze’s Buy and hold tab)' : strategy;
   const cash: string[] = [];
   if (offer) {
-    cash.push(p.earnest ? `By the contract's deposit deadline: ${money(p.earnest)} earnest money` : 'By the contract’s deposit deadline: earnest money (enter it below)');
-    if (p.optionFee) cash.push(`By the contract's fee deadline, if applicable: ${money(p.optionFee)} option fee, recorded separately from earnest money.`);
-    cash.push('A deposit or fee may be credited toward the purchase. Confirm its treatment with your title or escrow professional; do not add an amount twice.');
+    const earnestBack = p.dates.find((x) => sameDate(x, EARNEST_BACK) && !!x.resolved);
+    // (Sent: its row ticked, or the roadmap's deposit step marked done for this property, as the deposit-back task counts it.)
+    const earnestSent = dealProgress(`analyzed:${d.id}`).done.includes('deposit') || p.dates.some((x) => (sameEvent(x, 'Earnest money due') || sameDate(x, 'Earnest money')) && !!x.resolved);
+    cash.push(p.earnest ? (stageOf(d) === 'passed' && !finishedDeal(d) ? (earnestBack ? `Earnest money: ${money(p.earnest)} (returned by escrow${earnestBack.when ? ` on ${prettyDay(earnestBack.when)}` : ''})` : earnestSent ? `Earnest money: ${money(p.earnest)} (if you cancelled in time, ask escrow to return it*)` : `Earnest money: ${money(p.earnest)} planned, not marked sent (if you did send it, add an “Earnest money due” date under Key dates, mark it handled and ask escrow to return it*)`) : ['closed', 'owned'].includes(stageOf(d)) || finishedDeal(d) ? `Earnest money: ${money(p.earnest)} (paid; credited at closing per your closing statement)` : `By the contract’s deposit deadline: ${money(p.earnest)} earnest money`) : stageOf(d) === 'passed' && earnestBack ? `Earnest money: returned by escrow${earnestBack.when ? ` on ${prettyDay(earnestBack.when)}` : ''} (the amount isn’t entered)` : stageOf(d) === 'passed' && earnestSent ? 'Earnest money: sent, amount not entered (if you cancelled in time, ask escrow to return it*)' : p.dates.some((x) => sameEvent(x, 'Earnest money due') && x.resolved) ? 'Earnest money: sent (the amount isn’t entered; add it under Earnest money deposit)' : (['closed', 'owned'].includes(stageOf(d)) || finishedDeal(d)) && earnestSent ? 'Earnest money: sent, amount not entered (credited at closing per your closing statement)' : stageOf(d) === 'passed' || ['closed', 'owned'].includes(stageOf(d)) || finishedDeal(d) ? 'Earnest money: none recorded' : 'By the contract’s deposit deadline: earnest money (enter it in the Cash part of the packet)');
+    if (p.optionFee && d.state === 'TX') cash.push(`By the contract's fee deadline, if applicable: ${money(p.optionFee)} option fee, recorded separately from earnest money.`);
+    if (!['closed', 'owned', 'passed'].includes(stageOf(d)) && !finishedDeal(d)) cash.push(d.state === 'TX' ? 'A deposit or fee may be credited toward the purchase. Confirm its treatment with your title or escrow professional; do not add an amount twice.' : 'Your earnest money is usually credited toward the purchase at closing. Confirm with your title or escrow professional; don’t count it twice.');
   }
   else if (p.earnest) cash.push(`Before the sale: ${money(p.earnest)} bidder deposit`);
+  // Washoe County publishes its tax sale's deposit and payment terms (Treasurer's FAQ, checked 2026-11-03).
+  const washoeTax = !offer && d.kind === 'taxSale' && d.state === 'NV' && d.county === 'Washoe';
+  if (!offer && d.kind === 'taxSale' && d.state === 'NV' && d.county === 'Clark') cash.push(`Clark County’s tax sale terms (Treasurer’s notice): a $5,000 registration deposit in certified funds, due with your registration form before the sale (the notice gives the date); if you win, the rest of the price (the deposit is credited) by 1:00 p.m. Nevada time on the sale day (4:30 p.m. for a parcel re-auctioned at 2:00 p.m.; the Treasurer’s notice sets the exact times), in cash, cashier’s check, wire or money order. Confirm them in the sale notice.${treasurerGave(p) ? ` The Treasurer gave you a later payment date in writing (${prettyDay(p.dates.find((x) => sameDate(x, 'Payment deadline') && !!x.when && !x.resolved)!.when)}): that date replaces the deadline above.` : ''}`);
+  if (washoeTax) cash.push(`Washoe County’s tax sale terms (Treasurer’s FAQ): a $500 pre-bid deposit in certified funds when you register; if you win, a $500 non-refundable deposit (the FAQ doesn’t say whether it’s the pre-bid deposit)* and the balance by 5:00 p.m. Nevada time the day after the sale, in cash, cashier’s check, certified check or money order. Confirm them in the sale notice.${treasurerGave(p) ? ` The Treasurer gave you a later payment date in writing (${prettyDay(p.dates.find((x) => sameDate(x, 'Payment deadline') && !!x.when && !x.resolved)!.when)}): that date replaces the deadline above.` : ''}`);
+  // Washoe's balance is due the day after the sale, not all on sale day.
+  // Eureka's sealed bids: the full payment goes in with the bid, by the notice's deadline (before the sale).
+  const sealed = !offer && sealedBid(d);
+  // After a win the sale day has passed: the bid is due by the sale's payment deadline, or already paid.
+  const wonPhase = !offer ? pricePhase(d) : null;
+  // An open Payment deadline row whose date has passed: said as overdue, not as still ahead.
+  const payPassed = wonPhase === 'owed' ? p.dates.find((x) => sameDate(x, 'Payment deadline') && !x.resolved && !!x.when && !lienRowUnsure(d, p, x) && (d.state === 'NV' && (d.kind === 'taxSale' || d.kind === 'lien') ? washoeOpenDay(d, x.when) : x.when) < todayHere) : undefined;
+  const saleDay = (at: string, amount: number, end = '') => wonPhase === 'paid' && sealed
+    ? `Paid with your sealed bid: ${at} (the full bid; check the receipt or card charge)${end}`
+    : wonPhase === 'paid'
+    ? `Paid: ${at}, plus any buyer’s premium (check the amount against your receipt)${end}`
+    : payPassed
+    ? `The sale’s payment deadline (${prettyDay(payPassed.when!)}) has passed, and ${at} isn’t marked paid (what to do is at the top)${end || '.'}`
+    : wonPhase === 'owed'
+    ? `By the sale’s payment deadline (see Key dates), at ${at}: ${money(amount)} (the full amount, plus any buyer’s premium, in the form the sale requires)${end}`
+    : sealed
+    ? `With your sealed bid, by the notice’s deadline (usually 4 p.m. the day before the sale*), at ${at}: ${money(amount)} (the full bid, in the form the notice allows)${end}`
+    : washoeTax
+    ? `By 5:00 p.m. the day after the sale, at ${at}: ${money(amount)} (the full amount by then, in the form the sale requires; see the deposit terms above)${end}`
+    : d.state === 'NV' && d.kind === 'irs'
+    ? `By the IRS notice of sale’s terms, at ${at}: ${money(amount)} (in full when your bid is accepted, or, if the notice allows deferred payment, the first payment then and the rest within 1 month of the sale)${end}`
+    : d.state === 'NV' && d.kind === 'court'
+    ? `By the terms in the sheriff’s notice of sale (usually at the sale*), at ${at}: ${money(amount)} (the full bid, in the form the notice allows)${end}`
+    : d.state === 'NV' && d.kind === 'taxSale' && d.county !== 'Clark'
+    ? `By the deadline in the Treasurer’s sale notice or the online sale’s terms, at ${at}: ${money(amount)} (bid plus any buyer’s premium, in the form the sale requires)${end}`
+    : `On sale day, at ${at}: ${money(amount)} (bid plus any buyer’s premium, in the form the sale requires)${end}`;
   let need = 0;
   // The price `need` is figured at, so the investable-cash line after the what-if says which price it means.
   let needAt = '';
@@ -483,131 +1485,202 @@ export function packetSections(d: Deal, p: PacketData = loadPacket(`analyzed:${d
     if (rent.refi) {
       // A refinance comes later, if at all: until then every dollar of the price and costs is your cash.
       need = rent.allIn;
-      needAt = `At a ${money(rent.price)} price`;
-      cash.push(`From sale day until the refinance closes, all in: ${money(rent.allIn)} at a ${money(rent.price)} price (from ${strategy}: bid, buying costs and repairs you entered)`);
-      cash.push(`After a refinance, if approved: ${rent.cashIn > 0 ? `${money(rent.cashIn)} of your cash left in` : 'the loan returns all your cash'}`);
+      needAt = (fixedPriceName(d) === 'the price you paid' ? `At the ${money(rent.price)} you paid` : fixedPriceName(d) ? `At ${fixedPriceName(d)} of ${money(rent.price)}` : `At a ${money(rent.price)} price`);
+      cash.push(`From sale day until the refinance closes, all in: ${money(rent.allIn)} at ${fixedPriceName(d) ? `${fixedPriceName(d)}, ${money(rent.price)}` : `a ${money(rent.price)} price`} (from ${strategy}: bid, buying costs and repairs)`);
+      cash.push(rent.exampleValue ? `After a refinance: not this property’s yet (${refiValueWords(rent.refiValue)}). Enter the value after repairs in Buy and hold to see what a refinance would return.` : `After a refinance, if approved: ${rent.cashIn > 0 ? `${money(rent.cashIn)} of your cash left in` : 'the loan returns all your cash'}`);
     } else {
       need = rent.cashIn;
-      needAt = `At a ${money(rent.price)} price`;
+      needAt = (fixedPriceName(d) === 'the price you paid' ? `At the ${money(rent.price)} you paid` : fixedPriceName(d) ? `At ${fixedPriceName(d)} of ${money(rent.price)}` : `At a ${money(rent.price)} price`);
       if (offer) {
+        // Bought (or finished): the closing statement has the real figures.
+        const boughtIt = ['closed', 'owned'].includes(stageOf(d)) || finishedDeal(d);
         const acquisition = Math.max(0, rent.cashIn - rent.repairs - rent.possession);
         cash.push(`Acquisition cash estimate at a ${money(rent.price)} price, before deposit credits: ${money(acquisition)} (${rent.noLoan ? 'the price and modeled buying costs, paying cash' : 'down payment and modeled purchase/loan costs'}; excludes repairs, possession costs and retained reserves).`);
         if (p.depositCredit) {
-          cash.push(p.depositCredit <= acquisition && p.depositCredit <= p.earnest + (p.optionFee ?? 0)
-            ? `After ${money(p.depositCredit)} of confirmed deposit/fee credits: ${money(acquisition - p.depositCredit)} remaining acquisition cash in this planning estimate.`
-            : 'Review the confirmed credit: it exceeds the recorded deposit/fee payments or modeled acquisition cash. No remainder is calculated.');
+          const tx = d.state === 'TX';
+          cash.push(p.depositCredit <= acquisition && p.depositCredit <= p.earnest + (tx ? p.optionFee ?? 0 : 0)
+            ? `After ${money(p.depositCredit)} of confirmed ${tx ? 'deposit/fee' : 'deposit'} credits: ${money(acquisition - p.depositCredit)} remaining acquisition cash in this planning estimate.`
+            : `Review the confirmed credit: it exceeds the recorded ${tx ? 'deposit/fee payments' : 'deposit'} or modeled acquisition cash. No remainder is calculated.`);
         }
         cash.push(`Repair spending as work is done: ${money(rent.repairs)}, including the contingency. Possession costs, if needed: ${money(rent.possession)}.`);
-        cash.push(`Total modeled acquisition, repairs and possession cash: ${money(rent.cashIn)}. This is not the amount to wire at closing.`);
-        cash.push('Ask title/escrow and your lender for the actual cash to close and payment dates. Prepaid costs, escrow funding, prorations, credits and costs paid earlier can change it. Repair/lease-up carrying costs also need a separate budget if not included.');
-      } else cash.push(`From sale day until it’s rented, all in: ${money(rent.cashIn)} at a ${money(rent.price)} price (from ${strategy}: bid, buying costs and repairs you entered)`);
+        cash.push(`Total modeled acquisition, repairs and possession cash: ${money(rent.cashIn)}.${boughtIt ? '' : ' This is not the amount to wire at closing.'}`);
+        if (boughtIt) cash.push('Your closing statement has the actual figures.');
+        else cash.push('Ask title/escrow and your lender for the actual cash to close and payment dates. Prepaid costs, escrow funding, prorations, credits and costs paid earlier can change it. ' + (liveIn(d) ? 'Carrying costs while repairs are done also need a separate budget if not included.' : 'Repair/lease-up carrying costs also need a separate budget if not included.'));
+      } else cash.push(`From sale day until it’s rented, all in: ${money(rent.cashIn)} at a ${money(rent.price)} price (from ${strategy}: bid, buying costs and repairs)${rentWaitNote(d.state, d.kind, d.id) ? `. ${rentWaitNote(d.state, d.kind, d.id)} ${RENT_WAIT_ADVICE}.` : ''}`);
     }
-    cash.push(rent.retained > 0 ? `Retained property reserves: ${money(rent.retained)}, kept separately from the ${money(need)} modeled cash requirement.` : 'Retained property reserves: not entered. Set aside a separate amount for vacancies and unexpected costs.');
+    cash.push(rent.retained > 0 ? `Retained property reserves: ${money(rent.retained)}, kept separately from the ${money(need)} modeled cash requirement.` : liveIn(d) ? 'Savings for repairs and surprises: not entered. Set aside a separate amount for unexpected costs.' : 'Retained property reserves: not entered. Set aside a separate amount for vacancies and unexpected costs.');
     if (rent.retained > 0) need += rent.retained;
   } else if (bid?.none && !bid.at) {
-    cash.push(`No price works with the numbers you entered in ${strategy}: the costs and your profit target take up the whole ${money(bid.exitValue)} resale value.`);
+    cash.push(bid.cashBlocked ? (pricePhase(d) ? `Your cash doesn’t cover the repairs and costs in ${strategy}: the deal itself could have met ${goalW} up to ${money(bid.profitBid)}, but every cost until you sell takes more than the cash you’re putting in.${pricePhase(d) !== 'agreed' ? ` Enter ${fixedPriceName(d) ?? 'your price'} in Analyze, under ${strategy}, to check the cash at it.` : ''}` : `No bid fits the cash you entered in ${strategy}: the deal itself meets ${goalW} up to ${money(bid.profitBid)}, but every cost until you sell takes more cash than you entered.`) : `No price works with the numbers you entered in ${strategy}: the costs and ${targetW} take up the whole ${money(bid.exitValue)} resale value.`);
   } else if (bid) {
     // Your own price first; the walk-away price is a separate what-if (the most you'd pay), never your price.
     const a = bid.at;
     if (a) {
-      need = a.cashPeak;
-      const at = `${priceName(a.source, offer)} of ${money(a.price)}`;
+      // Won or bought with only the opening bid or asking price entered: that price is a what-if, not yours, so no
+      // cash or shortfall is stated at it as fact (the section asks for your price instead).
+      const listedAfter = a.source === 'listed' && !!pricePhase(d) && (offer || pricePhase(d) !== 'agreed');
+      need = listedAfter ? 0 : a.cashPeak;
+      const at = a.source === 'yours' && fixedPriceName(d) === 'the price you paid' ? `the ${money(a.price)} you paid` : `${priceName(a.source, offer, false, d)} of ${money(a.price)}`;
       needAt = `At ${at}`;
-      if (!offer) cash.push(`On sale day, at ${at}: ${money(a.cashOnDay)} (bid plus any buyer’s premium, in the form the sale requires)`);
-      cash.push(`Estimated cash you’ll put in, at ${at}, under these assumptions (through repairs and holding until it sells): ${money(a.cashPeak)}`);
+      // Won or paid with only the opening bid entered: it isn't what you owe or paid, so ask for your winning bid instead.
+      if (offer && a.source === 'listed' && pricePhase(d)) cash.push(`Enter ${fixedPriceName(d) ?? 'your price'} in Analyze, under ${strategy}, to check the cash at it.`);
+      if (!offer) cash.push(a.source === 'listed' && pricePhase(d) && pricePhase(d) !== 'agreed' ? `Enter ${fixedPriceName(d) ?? 'your price'} in Analyze, under ${strategy}, to check the cash at it.` : saleDay(at, a.cashOnDay));
+      cash.push(listedAfter ? `What-if, at ${at} (not your price): about ${money(a.cashPeak)} of cash through repairs and holding until it sells, under these assumptions` : `Estimated cash you’ll put in, at ${at}, under these assumptions (through repairs and holding until it sells): ${money(a.cashPeak)}`);
       if (a.cashLeft < a.cashPeak) cash.push(`Left in once the loan funds, at ${at}: ${money(a.cashLeft)}`);
     } else {
-      need = bid.cashPeak;
-      needAt = `At your walk-away price of ${money(bid.maxBid)}`;
-      cash.push(`No ${offer ? 'offer or asking price' : 'bid or opening bid'} entered yet: add it in ${strategy} to see the cash at your own price.`);
+      if (pricePhase(d) && pricePhase(d) !== 'agreed') {
+        // Won or bought with no price entered: no cash comparison at the plan's most (it isn't what you owe or paid).
+        cash.push(`Enter ${fixedPriceName(d) ?? 'your price'} in Analyze, under ${strategy}, to check the cash at it.`);
+      } else {
+        need = bid.cashPeak;
+        needAt = `At your walk-away price of ${money(bid.maxBid)}`;
+        cash.push(`No ${offer ? 'offer or asking price' : 'bid or opening bid'} entered yet: add it in ${strategy} to see the cash at your own price.`);
+      }
     }
-    if (!bid.none) {
-      const what = `What-if, at your walk-away price of ${money(bid.maxBid)} (the most you could pay, not your price)`;
-      cash.push(offer ? `${what}: estimated cash you’d put in ${money(bid.cashPeak)}` : `${what}: ${money(bid.cashOnDay)} on sale day; estimated cash you’d put in ${money(bid.cashPeak)}`);
+    // A walk-away price below the opening bid (or asking price) is no price you could pay: say so instead of a what-if.
+    if (!bid.none && a?.source === 'listed' && bid.maxBid < a.price && pricePhase(d) && (offer || pricePhase(d) !== 'agreed')) {
+      cash.push(`At the ${offer ? 'asking price' : 'opening bid'} of ${money(a.price)} this plan misses ${goalW}: the most it could ${pricePhase(d) === 'agreed' ? 'pay' : 'have paid'} is ${money(bid.maxBid)}. Enter ${fixedPriceName(d) ?? 'your price'} in Analyze, under ${strategy}, to check the cash at it.`);
+    } else if (!bid.none && a?.source === 'listed' && bid.maxBid < a.price) {
+      cash.push(`No ${offer ? 'offer at or above the asking price' : 'bid at or above the opening bid'} of ${money(a.price)} ${a.profit >= bid.target && bid.limitedBy === 'cash' ? 'fits your cash' : `meets ${goalW}`} as entered: the most that would is ${money(bid.maxBid)}, below it.`);
+    } else if (!bid.none && pricePhase(d) && a?.source === 'yours' && bid.limitedBy === 'cash' && bid.maxBid < a.price && bid.profitBid >= a.price) {
+      // After a win, a cash-capped what-if far under your price reads as broken math: name the cash instead.
+      cash.push(`Leaving your cash aside, the deal itself could have met ${goalW} at prices up to ${money(bid.profitBid)}: at your price, your cash is what’s short.`);
+    } else if (!bid.none) {
+      const what = `What-if, at your walk-away price of ${money(bid.maxBid)} (the most you could ${fixedPriceName(d) && fixedPriceName(d) !== 'the agreed price' ? 'have paid' : 'pay'}, not your price)`;
+      cash.push(offer ? `${what}: estimated cash you’d put in ${money(bid.cashPeak)}` : `${what}: ${money(bid.cashOnDay)} ${sealed ? (wonPhase ? 'with your sealed bid' : 'with your sealed bid, before the sale') : wonPhase ? 'at the sale' : washoeTax ? 'by 5:00 p.m. the day after the sale' : d.state === 'NV' && d.kind === 'irs' ? 'by the IRS notice’s terms' : d.state === 'NV' && d.kind === 'court' ? 'by the sheriff’s notice terms' : d.state === 'NV' && d.kind === 'taxSale' && d.county !== 'Clark' ? 'by the Treasurer’s notice deadline' : 'on sale day'}; estimated cash you’d put in ${money(bid.cashPeak)}`);
+      // As Fix and sell says in red: with no cash entered there, the walk-away price can need more than My plan's cash.
+      if (!pricePhase(d) && bid.at && bid.at.cashPeak <= profile.investable && !(bid.cashLimit > 0) && !bid.cashTyped && profile.investable > 0 && bid.cashPeak > profile.investable) cash.push(`That walk-away price needs ${money(bid.cashPeak - profile.investable)} more than the ${money(profile.investable)} of investable cash in My plan: ${offer ? 'offer only what fits your cash' : `enter the cash you can bring in ${strategy} to cap the bid at what you have`}.`);
     }
     if (bid.unentered.length) cash.push(`Doesn’t include costs still at $0 because not entered: ${bid.unentered.join('; ')}.`);
     if (bid.financed) cash.push(DRAW_NOTE);
   } else if (commercial?.at) {
     const a = commercial.at;
-    need = !offer && a.loan > 0 ? a.allIn : a.cashIn;
-    needAt = `At your actual price of ${money(a.price)}`;
-    cash.push(`${needAt}: ${money(need)} needed ${!offer && a.loan > 0 ? 'before a refinance closes (loan fees are paid at refinancing)' : 'from your own cash, including the loan’s points and fees'}.`);
+    need = commercial.atNeed ?? (!offer && a.loan > 0 ? a.allIn : a.cashIn);
+    needAt = fixedPriceName(d) === 'the price you paid' ? `At the ${money(a.price)} you paid` : `At ${fixedPriceName(d) ?? 'your actual price'} of ${money(a.price)}`;
+    if (!offer) cash.push(saleDay(`${fixedPriceName(d) ?? 'your bid'} of ${money(a.price)}`, commercial.atSaleDay ?? a.price, '.'));
+    cash.push(`${needAt}: ${money(need)} needed ${!offer && a.loan > 0 ? 'before a refinance closes (loan fees are paid at refinancing)' : a.loan > 0 ? 'from your own cash, including the loan’s points and fees' : 'from your own cash'}.`);
   } else if (commercial?.noTarget) {
     cash.push(commercialNoTarget(strategy, commercial.overCap));
+  } else if (commercial?.noRealistic) {
+    cash.push(`No realistic ${offer ? 'offer' : 'bid'} fits the cash you entered in ${strategy}: ${commercial.none ? 'it doesn’t cover the repairs and costs, before any price' : commercial.hasLoan ? `with what’s left for the down payment, the most you could pay is about ${money(commercial.maxBid)}` : `it covers the costs but leaves only about ${money(commercial.maxBid)} for the price`}. ${noRealisticAdvice(offer, !!commercial.hasLoan)}${pricePhase(d) && pricePhase(d) !== 'agreed' && !commercial.at ? ` Enter ${fixedPriceName(d) ?? 'your price'} in Analyze, under ${strategy}, to check the cash at it.` : ''}`);
+  } else if (commercial?.none && commercial.weakSupported) {
+    cash.push(`The income supports a price of only about ${money(commercial.weakSupported)}, far below the value, and ${pricePhase(d) ? 'the cash you’re putting in' : `the cash you entered in ${strategy}`} doesn’t cover the costs either. Check the rent and costs, or skip this one.`);
+  } else if (commercial?.none && commercial.loanTooBig) {
+    cash.push(`The refinance you entered costs more a year than the property earns, so no price works with that loan. Try a smaller loan, or run it all cash (in ${strategy}).`);
+  } else if (commercial?.none && !(commercial.capPct > 0)) {
+    cash.push(`No price works with the income, costs and loan you entered in ${strategy}.`);
   } else if (commercial?.none) {
-    cash.push(`No price meets your ${commercial.capPct}% return on cost with the income and costs you entered in ${strategy}.`);
+    cash.push(`No price meets ${commercial.capTyped ? 'your' : 'our example'} ${commercial.capPct}% return on cost with the income and costs you entered in ${strategy}.`);
   } else if (commercial) {
+    if (pricePhase(d) && pricePhase(d) !== 'agreed') {
+      // Won or bought with no price entered: the plan's most isn't what you owe or paid, so ask for your price.
+      cash.push(`Enter ${fixedPriceName(d) ?? 'your price'} in Analyze, under ${strategy}, to check the cash at it.`);
+      cash.push(`What-if, at the most this plan could have paid (${money(commercial.maxBid)}, not your price): all in ${money(commercial.allIn)} (from ${strategy})`);
+    } else {
     need = commercial.refi ? commercial.allIn : commercial.cashLeft;
     needAt = `At your highest price of ${money(commercial.maxBid)}`;
+    if (!offer && (commercial.saleDay ?? 0) > 0) cash.push(saleDay(`your highest price of ${money(commercial.maxBid)}`, commercial.saleDay!, '.'));
     cash.push(commercial.refi
-      ? `All in at your highest price, until a refinance closes: ${money(commercial.allIn)}; after a refinance, if approved: ${money(commercial.cashLeft)} left in (from ${strategy})`
+      ? `All in at your highest price, until a refinance closes: ${money(commercial.allIn)}; after a refinance, if approved: ${commercial.cashLeft < 0 ? `none left in (it returns all your cash and ${money(-commercial.cashLeft)} more)` : `${money(commercial.cashLeft)} left in`} (from ${strategy})`
       : `All in at your highest price: ${money(commercial.allIn)}, with ${money(commercial.cashLeft)} of your own cash left in (from ${strategy})`);
+    }
   } else if (lien) {
     need = lien.price + lien.fees;
     needAt = 'For the certificate';
-    cash.push(`Certificate price ${money(lien.price)} plus fees ${money(lien.fees)}: ${money(need)}, paid at the sale (confirm the payment deadline and method in the county’s sale terms).`);
+    cash.push(paidAtWin(d) || ['closed', 'owned'].includes(stageOf(d)) ? `Certificate price ${money(lien.price)} plus fees ${money(lien.fees)}: ${money(need)}, paid (keep the receipt).` : `Certificate price ${money(lien.price)} plus fees ${money(lien.fees)}: ${money(need)}, ${d.state === 'NV' && (d.county === 'Clark' || d.county === 'Washoe') ? `due by 10:00 a.m. Nevada time the ${d.county === 'Clark' ? 'business day' : 'day'} after the sale (${d.county} County Treasurer; confirm it in the notice of sale)` : d.state === 'AZ' ? 'due by the date the county treasurer sets, no later than 15 days after the sale closes (A.R.S. 42-18116); confirm it in the county’s sale terms' : d.state === 'NV' ? 'due before 10 a.m. Nevada time the day after the sale unless the notice of sale says otherwise* (NRS 271.560)' : 'due by the sale’s payment deadline (confirm the deadline and method in the county’s sale terms)'}.`);
   } else if (d.plan === 'lien') {
     cash.push('The certificate price and fees, from the Lien certificate calculator in Analyze.');
   } else if (flipNeedsRepairs(d)) {
     cash.push(REPAIRS_NEEDED(strategy));
   } else {
-    cash.push(`Run ${strategy} in Analyze to see the cash this deal needs.`);
+    cash.push(sidState(d) === 'void' ? 'Not needed: the sale is void.' : `Run ${strategy} in Analyze to see the cash this deal needs.`);
   }
-  if (profile.investable > 0 && need > 0) cash.push(need > profile.investable ? `${needAt}, that’s ${money(need - profile.investable)} more than your investable cash: the deal doesn’t fit as entered.` : `${needAt}, that leaves ${money(profile.investable - need)} unallocated from your investable cash, after any retained reserves recorded above.`);
+  // The same limit the calculator uses: the cash you entered there, else My plan's investable cash.
+  const entered = rent?.cashLimit || bid?.cashLimit || commercial?.cashLimit || 0;
+  const typedNoLimit = !(entered > 0) && (rent?.cashTyped || bid?.cashTyped || commercial?.cashTyped || false);
+  const limit = entered > 0 ? entered : typedNoLimit ? 0 : profile.investable;
+  const limitWord = entered > 0 ? (pricePhase(d) ? 'the cash you’re putting in' : `the cash you entered in ${strategy}`) : 'your investable cash';
+  if (limit > 0 && need > 0) cash.push(need > limit ? pricePhase(d) && !(bid?.at && bid.at.source !== 'yours') ? `${needAt}, the ${money(need)} this needs is ${money(need - limit)} more than ${limitWord}. ${pricePhase(d) === 'paid' && entered > 0 ? `Update your cash in ${strategy} with what you actually put in.` : pricePhase(d) === 'owed' ? owedWords(bid?.at?.source === 'yours' ? bid.at.price : commercial?.at?.price ?? rent?.price ?? 0, limit, limitWord, { ...settledCtx(d), overdueSaid: !!payPassed }) : cashShortAfter(pricePhase(d)!, { ...settledCtx(d), overdueSaid: !!payPassed })}` : pricePhase(d) ? `${needAt}, the ${money(need)} this needs is ${money(need - limit)} more than ${limitWord}. Enter ${fixedPriceName(d) ?? 'your price'} in Analyze, under ${strategy}, to check the cash at it.` : `${needAt}, the ${money(need)} you’d put in is ${money(need - limit)} more than ${limitWord}: the deal doesn’t fit as entered. ${d.stage && !['researching', 'offer', 'passed'].includes(d.stage) ? `Check that you have it, or ${entered > 0 ? `update the cash in ${strategy}` : 'update My plan'}.` : `Skip this one, or ${entered > 0 ? `raise the cash in ${strategy}` : 'update My plan'} if you have more.`}` : `${needAt}, that leaves ${pricePhase(d) && entered > 0 ? `${money(limit - Math.round(need))} of your ${money(limit)} unused` : `${money(limit - Math.round(need))} unallocated from ${limitWord}`}${rent?.retained ? ', after the reserves you keep (above)' : ''}.`);
+  // Asked once: a second 'Enter your winning bid … to check/see …' in the same section is dropped.
+  { const ask = /(?:^| )Enter [^.]+ in [^.]+ to (?:check|see) [^.]+\./; let asked = false; for (let k = 0; k < cash.length; k++) if (ask.test(cash[k])) { if (asked) cash[k] = cash[k].replace(ask, '').trim(); asked = true; } for (let k = cash.length - 1; k >= 0; k--) if (!cash[k]) cash.splice(k, 1); }
   const hasNums = hasSavedNumbers({ rent, bid, commercial, lien });
-  out.push({ key: 'cash', title: 'Cash you’ll need, and when', doneLabel: 'Calculated (not verified)', status: hasNums && !bid?.unentered.length && (!offer || p.earnest) ? 'done' : hasNums || p.earnest || flipNeedsRepairs(d) ? 'started' : 'missing', lines: cash, fix: hasNums ? undefined : { label: `${strategy} in Analyze`, href: '#/analyze' } });
+  out.push({ key: 'cash', title: 'Cash you’ll need, and when', doneLabel: 'Calculated (not verified)', status: hasNums && !bid?.unentered.length && (!offer || p.earnest) ? 'done' : hasNums || p.earnest || flipNeedsRepairs(d) ? 'started' : 'missing', lines: redeemedDeal(d) ? [redeemedNote(d)] : stageOf(d) === 'passed' ? passedCash(cash, d) : cash.map((t) => settledWords(t, pricePhase(d), settledCtx(d))), fix: hasNums ? undefined : { label: `${strategy} in Analyze`, href: '#/analyze' } });
 
   // 5. Numbers: base and downside, for the deal's strategy only
-  const nums: string[] = ['Returns, profit and cash flow are before income tax; personal taxes and depreciation are not included.', `Strategy: ${strategy}. These are the numbers you saved in its calculator; other strategies’ calculators aren’t counted.`];
-  if (rent) {
-    nums.push(`${offer ? 'Your offer' : 'Your bid'} (your actual price): ${money(rent.price)} → monthly cash flow ${money(rent.monthly)}; ${rent.cashOnCash === null ? 'all your cash back' : `${(rent.cashOnCash * 100).toFixed(1)}% a year on your cash`} (target ${rent.target}%)`);
-    for (const s of rent.stress.slice(1)) nums.push(`  If ${s.label.toLowerCase()}: ${money(s.monthly)} a month`);
+  const nums: string[] = ['Returns, profit and cash flow are before income tax; personal taxes and depreciation are not included.', `Strategy: ${strategyLine}. These are the numbers you saved in its calculator; other strategies’ calculators aren’t counted.`];
+  // You plan to live there: a monthly loss is what living there costs you (as Keep and rent and My deals say).
+  const living = !!rent && offer && liveIn(d);
+  if (rent && living) {
+    nums.push(`${priceName('yours', true, true, d)}${fixedPriceName(d) ? '' : ' (your actual price)'}: ${money(rent.price)} → ${Math.round(Math.abs(rent.monthly)) === 0 ? 'the rent you collect about breaks even with every cost' : rent.monthly < 0 ? `living there costs you about ${money(-rent.monthly)} a month${rent.noRent ? '' : ' after any rent you collect'}${rent.noRent ? `, plus your own upkeep (about ${money(rent.price * 0.01 / 12)} a month at 1% of the price a year*)` : ''}` : `the rent you collect covers every cost, with about ${money(rent.monthly)} a month to spare`}${rent.mi > 0 ? `, before mortgage insurance (about ${money(rent.mi)} a month on an FHA loan; not counted)` : ''}. Compare that with what you pay to live where you are now; the return target is an investor’s yardstick.`);
+    for (const s of rent.stress.slice(1)) nums.push(`  If ${s.label.toLowerCase().replace(/^takes /, 'it takes ')}: ${s.monthly < 0 ? `living there costs about ${money(-s.monthly)} a month` : `${money(s.monthly)} a month to spare`}`);
+  } else if (rent) {
+    nums.push(`${priceName('yours', offer, true, d)}${fixedPriceName(d) ? '' : ' (your actual price)'}: ${money(rent.price)} → monthly cash flow ${money(rent.monthly)}${rent.exampleValue ? ` (${refiValueWords(rent.refiValue)})` : rent.refi ? ' after the refinance' : ''}; ${rent.exampleValue && rent.refiValue > 0 ? 'return not shown until you enter the value after repairs' : rent.cashOnCash === null ? 'all your cash back' : `${capText(rent.cashOnCash, rent.target)}% a year on your cash`} (${rent.targetTyped ? 'your' : 'our example'} target ${rent.target}%)${rent.coverageShort ? `; income coverage under ${rent.dscrTyped ? 'your' : 'our example'} ${rent.minDscr}× minimum` : ''}`);
+    for (const s of rent.stress.slice(1)) nums.push(`  If ${s.label.toLowerCase().replace(/^takes /, 'it takes ')}: ${money(s.monthly)} a month`);
+    if (rent.loanHigh) nums.push('Loans for a property you won’t live in usually need 15% to 25% down,* so this loan may be more than a lender would make: ask your lender for their figure. Mortgage insurance isn’t included in these payments either.');
+    else if (rent.miLeftOut) nums.push('Mortgage insurance, which most loans add with under 20% down, isn’t included in these payments: ask your lender for it.');
   }
   if (bid) {
     const a = bid.at;
-    if (a) nums.push(`${priceName(a.source, offer, true)} (${a.source === 'yours' ? 'your actual price' : offer ? 'used until you enter your own offer' : 'the lowest you could pay, used until you enter your own bid'}): ${money(a.price)} → estimated profit ${money(a.profit)} (your target ${money(bid.target)}${a.profit < bid.target ? ', so it falls short' : ''}), based on a ${money(bid.exitValue)} resale value`);
-    nums.push(bid.none ? `No price works at a ${money(bid.exitValue)} resale value with these costs and your profit target` : `What-if: walk-away price ${money(bid.maxBid)}, the most you could pay and still meet your goal (not your actual price)${a ? '' : `, based on a ${money(bid.exitValue)} resale value`}`);
+    if (a) nums.push(`${priceName(a.source, offer, true, d)}${a.source === 'yours' && fixedPriceName(d) ? '' : ` (${a.source === 'yours' ? 'your actual price' : offer && !pricePhase(d) ? 'used until you enter your own offer' : pricePhase(d) && (offer || pricePhase(d) !== 'agreed') ? 'a what-if, not your price' : 'the lowest you could pay, used until you enter your own bid'})`}: ${money(a.price)} → estimated profit ${money(a.profit)} (${bid.noTarget ? 'no profit target set yet' : `${bid.targetTyped ? 'your target' : 'our example target'} ${money(bid.target)}`}${a.profit < bid.target ? (bid.noTarget ? ', below break-even' : ', so it falls short') : ''}), based on a ${money(bid.exitValue)} resale value`);
+    const belowOpening = !bid.none && a?.source === 'listed' && bid.maxBid < a.price;
+    nums.push(bid.none && bid.cashBlocked ? (pricePhase(d) ? `Your cash doesn’t cover the repairs and costs: the deal itself could have met ${goalW} up to ${money(bid.profitBid)}, but every cost until you sell takes more than the cash you’re putting in` : `No bid fits the cash you entered: the deal itself meets ${goalW} up to ${money(bid.profitBid)}, but every cost until you sell takes more cash than that`) : bid.none ? `No price works at a ${money(bid.exitValue)} resale value with these costs and ${targetW}` : pricePhase(d) && a?.source === 'yours' && bid.limitedBy === 'cash' && bid.maxBid < a.price && bid.profitBid >= a.price ? `Leaving your cash aside, the deal itself could have met ${goalW} at prices up to ${money(bid.profitBid)}: at your price, your cash is what’s short` : `What-if: walk-away price ${money(bid.maxBid)}, ${bid.limitedBy === 'cash' ? `the most your cash covers with every cost until you sell (${goalW} alone allows ${money(bid.profitBid)})` : `the most you could ${fixedPriceName(d) && fixedPriceName(d) !== 'the agreed price' ? 'have paid' : 'pay'} and still meet ${goalW}`} (not your actual price)${a ? '' : `, based on a ${money(bid.exitValue)} resale value`}${belowOpening ? `. That’s below the ${offer ? 'asking price' : 'opening bid'} of ${money(a!.price)}, so ${pricePhase(d) && pricePhase(d) !== 'agreed' ? `at the ${offer ? 'asking price' : 'opening bid'} this plan would have missed ${goalW}` : a!.profit >= bid.target && bid.limitedBy === 'cash' ? 'your cash doesn’t cover this deal' : `this deal doesn’t meet ${goalW}`}${pricePhase(d) && pricePhase(d) !== 'agreed' ? '' : ' as entered'}` : ''}`);
+    if (bid.redeem && !bid.redeem.who) nums.push(`Built on a ${bid.redeem.months}-month wait you typed as a what-if. ${noRedemptionWords(d)} Check the sale terms with the official seller or an attorney.`);
+    // Your own wait, under every period the law sets for this sale: said once, with the shortest.
+    const shorter = bid?.redeem?.shortest ? ` That’s shorter than any redemption period the law sets for this sale (the shortest is ${shortestRedemptionWords(d, true)}):* someone can still redeem until it ends.` : '';
+    if (bid?.redeem && bid.redeem.who && !(bid.redeem.price > 0) && !redemptionPast(d) && !redeemedDeal(d)) nums.push(bid.redeem.shortest ? `Built on ${waitWords(bid.redeem.months)}.${shorter}` : `Built on a ${bid.redeem.months}-month redemption wait: ${bid.redeem.who} can redeem until it ends.`);
+    else if (bid.redeem && bid.redeem.who && !redemptionPast(d) && !redeemedDeal(d)) { const x = bid.redeem; nums.push(`Built on a ${x.months}-month redemption wait.${shorter} If ${x.who} redeems at its end, you’d get back about ${money(x.repaid)}* ${x.source !== 'walk' && !offer && fixedPriceName(d) ? `on your ${money(x.price)} winning bid` : `on a ${money(x.price)} ${offer ? 'offer' : 'bid'}`}${x.source === 'walk' ? (pricePhase(d) && pricePhase(d) !== 'agreed' ? ' (the most this plan could have paid, not your price)' : ' (your walk-away price)') : ''}, having spent about ${money(x.spent)}: about ${money(Math.abs(x.net))} ${x.net < 0 ? 'short' : 'ahead'} (Fix and sell shows how).`); }
     if (bid.unentered.length) nums.push(`Still $0 because not entered: ${bid.unentered.join('; ')}. Until you enter them (or type 0 where there truly is none), these numbers and the downside cases below don’t count them.`);
+    const floor = a?.source === 'listed' ? a.price : 0;
     for (const s of bid.stress.slice(1)) {
-      const walk = s.maxBid > 0 ? `walk-away price ${money(s.maxBid)}` : 'no price works';
-      nums.push(`  If ${s.label.toLowerCase()}: ${a && s.profit !== null ? `profit ${money(s.profit)} at ${money(a.price)}; ${walk}` : walk}`);
+      const walk = s.maxBid > 0 && floor > 0 && s.maxBid < floor ? `below the ${offer ? 'asking price' : 'opening bid'} (walk-away price ${money(s.maxBid)})` : s.maxBid > 0 ? `walk-away price ${money(s.maxBid)}` : 'no price works';
+      nums.push(`  If ${s.label.toLowerCase().replace(/^takes /, 'it takes ')}: ${a && s.profit !== null ? `profit ${money(s.profit)} at ${money(a.price)}; ${walk}` : walk}`);
     }
   }
   if (commercial?.at) {
     const a = commercial.at;
-    nums.push(`Your ${offer ? 'offer' : 'bid'} (your actual price): ${money(a.price)} → monthly cash flow before income tax ${money(a.cashFlow / 12)}; cash left in ${money(a.cashIn)}; return on total cost ${pct1(a.capOnCost)}; ${a.dscr === null ? 'no loan' : `income coverage ${a.dscr.toFixed(3)} (${a.loanOk ? 'meets' : 'below'} your minimum)`}`);
+    nums.push(`${priceName('yours', offer, true, d)}${fixedPriceName(d) ? '' : ' (your actual price)'}: ${money(a.price)} → monthly cash flow before income tax ${money(a.cashFlow / 12)}; ${a.cashIn < 0 ? `cash left in: none (the refinance returns all your cash and ${money(-a.cashIn)} more, if approved)` : `cash left in ${money(a.cashIn)}`}; return on total cost ${pct1(a.capOnCost, commercial.capPct)}; ${a.dscr === null ? 'no loan' : `income coverage ${dscrText(a.dscr)}× (${a.loanOk ? 'meets' : 'below'} ${commercial.dscrTyped ? 'your' : 'our example'} ${commercial.minDscr ?? 1.25}× minimum)`}`);
   }
   if (commercial?.noTarget) nums.push(commercialNoTarget(strategy, commercial.overCap));
-  else if (commercial?.none) nums.push(`No price meets your ${commercial.capPct}% return on cost with the income and costs you entered`);
+  else if (commercial?.none && commercial.noRealistic) nums.push(`No realistic ${offer ? 'offer' : 'bid'} fits the cash you entered: it doesn’t cover the repairs and costs, before any price. ${commercial.capPct > 0 ? (pricePhase(d) ? `Leaving your cash aside, the deal could have met ${commercial.capTyped ? 'your' : 'our example'} ${commercial.capPct}% return on cost${commercial.uncapped ? ` at prices up to ${money(commercial.uncapped)}` : ''}` : `Without that cash limit the deal meets ${commercial.capTyped ? 'your' : 'our example'} ${commercial.capPct}% return on cost${commercial.uncapped ? ` up to ${money(commercial.uncapped)}` : ''}`) : pricePhase(d) ? 'Leaving your cash aside, the numbers work' : 'Without that cash limit the numbers work'}`);
+  else if (commercial?.none && commercial.weakSupported) nums.push(`The income supports a price of only about ${money(commercial.weakSupported)}, far below the value, and ${pricePhase(d) ? 'the cash you’re putting in' : 'the cash you entered'} doesn’t cover the costs either`);
+  else if (commercial?.none && commercial.loanTooBig) nums.push(`The refinance you entered costs more a year than the property earns, so no price works with that loan. Try a smaller loan, or run it all cash (in ${strategy})`);
+  else if (commercial?.none && !(commercial.capPct > 0)) nums.push(`No price works with the income, costs and loan you entered in ${strategy}`);
+  else if (commercial?.none) nums.push(`No price meets ${commercial.capTyped ? 'your' : 'our example'} ${commercial.capPct}% return on cost with the income and costs you entered`);
   else if (commercial) {
-    nums.push(`${commercialPriceText(commercial.capPct, commercial.maxBid, commercial.limitedBy, commercial.capOnCost, offer)}, on ${money(commercial.noi)} a year of net operating income`);
-    for (const s of commercial.stress) {
+    const priceText = commercialPriceText(commercial.capPct, commercial.maxBid, commercial.limitedBy, commercial.capOnCost, offer, false, !!commercial.noRealistic, !!commercial.capTyped, !!commercial.dscrTyped);
+    nums.push(/no realistic/.test(priceText) ? `${priceText}.` : `${priceText}, on ${money(commercial.noi)} a year of net operating income`);
+    for (const s of commercial.noRealistic ? [] : commercial.stress) {
       // Cash sets both prices: the lower rent doesn't move it, so say so instead of repeating the same figure as news.
       const same = s.limitedBy === 'cash' && commercial.limitedBy === 'cash' && s.maxBid === commercial.maxBid;
-      nums.push(`  If ${s.label.toLowerCase()}: ${s.maxBid !== null && s.maxBid > 0 ? (same ? `still ${money(s.maxBid)}, set by ${cashLimit(offer)}${pct1(s.capOnCost) ? ` (return on cost at that price: ${pct1(s.capOnCost)})` : ''}` : commercialPriceText(commercial.capPct, s.maxBid, s.limitedBy, s.capOnCost, offer, true)) : 'no price works'}`);
+      nums.push(`  If ${s.label.toLowerCase().replace(/^takes /, 'it takes ')}: ${s.maxBid !== null && s.maxBid > 0 ? (same ? `still ${money(s.maxBid)}, set by ${cashLimit(offer)}${pct1(s.capOnCost, commercial.capPct) ? ` (return on cost at that price: ${pct1(s.capOnCost, commercial.capPct)})` : ''}` : commercialPriceText(commercial.capPct, s.maxBid, s.limitedBy, s.capOnCost, offer, true, false, !!commercial.capTyped, !!commercial.dscrTyped)) : 'no price works'}`);
     }
   }
   if (lien) {
     const yr = (y: number | null) => (y === null ? 'no yield' : `${(y * 100).toFixed(1)}% a year`);
-    nums.push(`Certificate ${money(lien.price)}: if paid off in ${lien.months} months, ${yr(lien.yearly)} on your cash (profit after fees ${money(lien.profit)})`);
-    nums.push(`  If paid off in ${lien.later.months} months instead: ${yr(lien.later.yearly)} (profit after fees ${money(lien.later.profit)})`);
-    nums.push('  If it’s never paid off: no payoff comes; your cash stays in until you enforce the lien, which usually takes an attorney and more cost.*');
+    if (lien.overCap) nums.push(`The interest rate entered is more than ${d.state === 'AZ' ? 'Arizona’s legal maximum of 16% a year (1.33% a month)' : 'Nevada’s 1% a month'}, so no yield is shown: enter the monthly rate in Lien certificate.`);
+    if (!lien.overCap) nums.push(`Certificate ${money(lien.price)}: if paid off in ${lien.months} months, ${yr(lien.yearly)} on your cash (profit after fees ${money(lien.profit)})${lien.partMonth ? '. Washoe County says its 1% a month “will not be prorated”, so the part month may not earn its share: ask the Treasurer how it’s counted' : ''}`);
+    nums.push('  Downside, if it’s never paid off: no payoff comes; your cash stays in until you enforce the lien, which usually takes an attorney and more cost.*');
+    if (lien.later && !lien.overCap) nums.push(`  If it takes longer, to ${lien.later.months} months: your ${money(lien.price)} is tied up ${lien.later.months - lien.months} months more, earning ${yr(lien.later.yearly)} (profit after fees ${money(lien.later.profit)}; the yearly rate can read higher because the fees and the wait to be paid are spread over more months, but your money is tied up longer); add any later taxes or assessments you pay to protect the lien.`);
   }
+  // A saved deal's state or county changed in Analyze and isn't confirmed yet: its costs still follow the old place.
+  if (hasNums && !d.locationConfirmed) nums.push(UNCONFIRMED_PLACE);
   if (!hasNums && flipNeedsRepairs(d)) nums.push(REPAIRS_NEEDED(strategy));
+  else if (!hasNums && d.plan === 'rent') nums.push(liveIn(d) ? `No numbers yet: enter the ${['closed', 'owned'].includes(stageOf(d)) ? (['listing', 'reo', 'short'].includes(d.kind) ? 'price you paid' : 'winning bid') : stageOf(d) === 'contract' ? (['listing', 'reo', 'short'].includes(d.kind) ? 'agreed price' : 'winning bid') : 'price you’d pay'}, and any rent from a room or unit (or 0), in ${strategy}.` : `No numbers yet: type the property’s rent, and the ${['closed', 'owned'].includes(stageOf(d)) ? (['listing', 'reo', 'short'].includes(d.kind) ? 'price you paid' : 'winning bid') : stageOf(d) === 'contract' ? (['listing', 'reo', 'short'].includes(d.kind) ? 'agreed price' : 'winning bid') : 'price you’d pay'}, in ${strategy}. Our example rent doesn’t count.`);
+  else if (!hasNums && d.plan === 'commercial') nums.push(`No numbers yet: type the building’s rent in ${strategy}. Our example rent doesn’t count.`);
   else if (!hasNums) nums.push('No numbers yet. Every figure here is your estimate until a source backs it.');
   // Done only once there's a downside to look at, not just the base case.
   const downside = !!lien || (rent && rent.stress.length > 1) || (bid && bid.stress.length > 1) || (commercial && (commercial.none || commercial.stress.length > 0));
-  out.push({ key: 'numbers', title: 'Numbers: base case and downside', doneLabel: 'Calculated (not verified)', status: downside && !bid?.unentered.length ? 'done' : hasNums || flipNeedsRepairs(d) ? 'started' : 'missing', lines: nums, fix: { label: 'Open in Analyze', href: '#/analyze' } });
+  out.push({ key: 'numbers', title: 'Numbers: base case and downside', doneLabel: 'Calculated (not verified)', status: downside && !bid?.unentered.length ? 'done' : hasNums || flipNeedsRepairs(d) ? 'started' : 'missing', lines: redeemedDeal(d) ? [redeemedNote(d)] : nums.map((t) => settledWords(t, pricePhase(d), settledCtx(d))), fix: { label: 'Open in Analyze', href: '#/analyze' } });
 
   // 6. Evidence
-  const areas = areasFor(d.kind);
+  const areas = areasFor(d.kind, liveIn(d));
   const checked = areas.filter((a) => log.rows[a.key]?.done);
-  const open = areas.map((a) => ({ a, r: log.rows[a.key] })).filter(({ r }) => r?.open && !r.done);
+  const open = areas.map((a) => ({ a, r: log.rows[a.key] })).filter(({ r }) => r?.open?.trim() && !r.done);
   out.push({
     key: 'evidence',
     title: 'What you’ve verified, and what’s open',
     status: checked.length === areas.length ? 'done' : checked.length || open.length ? 'started' : 'missing',
-    lines: [`${checked.length} of ${areas.length} areas checked${checked.length ? `: ${checked.map((x) => x.title).join(', ')}` : ''}`, ...open.map(({ a, r }) => `Open (${a.title}): ${r.open}${r.owner ? `, ${r.owner}` : ''}`), ...areas.filter((a) => !log.rows[a.key]?.done && !log.rows[a.key]?.open).map((a) => `Not checked: ${a.title}`)],
+    lines: [`${checked.length} of ${areas.length} areas checked${checked.length ? `: ${checked.map((x) => x.title).join(', ')}` : ''}`, ...open.map(({ a, r }) => `Open (${a.title}): ${r.open.trim()}${r.owner?.trim() ? `, ${r.owner.trim()}` : ''}`), ...areas.filter((a) => !log.rows[a.key]?.done && !log.rows[a.key]?.open?.trim()).map((a) => `Not checked: ${a.title}`)],
   });
 
   // 7. Professionals
@@ -618,8 +1691,8 @@ export function packetSections(d: Deal, p: PacketData = loadPacket(`analyzed:${d
     title: 'Questions for your professionals',
     status: answered.length && !waiting.length ? 'done' : p.qa.length ? 'started' : 'missing',
     lines: p.qa.length
-      ? p.qa.filter((x) => x.q).map((x) => `${proGuideByKey(x.role as never)?.title ?? 'Other'}: ${x.q} → ${x.a ? `${x.a}${x.on ? ` (${x.on})` : ''}` : 'waiting for an answer'}`)
-      : [`Write down the question this deal raises for each of: ${teamRolesFor(d).map((k) => proGuideByKey(k)?.title ?? k).join(', ')}. Add any other professional you’ll use.`],
+      ? p.qa.filter((x) => x.q).map((x) => `${proGuideByKey(x.role as never) ? roleTitleFor(d, x.role as never) : 'Other'}: ${x.q} → ${x.a ? `${x.a}${x.on ? ` (${prettyDay(x.on)})` : ''}` : 'waiting for an answer'}`)
+      : stageOf(d) === 'passed' && !finishedDeal(d) ? [sidState(d) === 'void' ? 'Nothing was recorded here before the sale.' : 'Nothing was recorded here before you passed.'] : stageOf(d) === 'contract' && !isOffer(d) ? [`Nothing was recorded here before ${beforeWhat(d)}. Add a question if you want it on file.`] : ['closed', 'owned'].includes(stageOf(d)) || finishedDeal(d) ? [`Nothing was recorded here before ${beforeWhat(d)}. Add a question if you want it on file.`] : [`Write down the question this deal raises for each of: ${teamRolesFor(d).map((k) => roleTitleFor(d, k)).join(', ')}. Add any other professional you’ll use.`],
   });
 
   // 8. Decision
@@ -627,8 +1700,9 @@ export function packetSections(d: Deal, p: PacketData = loadPacket(`analyzed:${d
   out.push({
     key: 'decision',
     title: 'Your decision',
-    status: gate && p.decisionWhy ? 'done' : gate || p.decisionWhy ? 'started' : 'missing',
-    lines: [gate ? `${gate.label}: ${gate.when}` : 'Not decided yet', p.decisionWhy ? `Why: ${p.decisionWhy}` : 'Why: not written yet', p.conditions ? `Still to resolve before you commit: ${p.conditions}` : 'Conditions still to resolve: none written'],
+    // (Passed: moving it to Passed was the decision.)
+    status: (gate && p.decisionWhy) || (stageOf(d) === 'passed' && sidState(d) !== 'void' && !finishedDeal(d)) ? 'done' : gate || p.decisionWhy ? 'started' : 'missing',
+    lines: [stageOf(d) === 'passed' && sidState(d) !== 'void' && !finishedDeal(d) ? (gate && gate.key === 'proceed' ? `${gate.label}; it’s now Passed` : 'Pass (you moved it to Passed)') : gate ? `${gate.label}: ${gate.when}` : ['closed', 'owned'].includes(stageOf(d)) || finishedDeal(d) || sidState(d) === 'void' || (stageOf(d) === 'contract' && !isOffer(d)) ? `No decision recorded before ${beforeWhat(d)}` : 'Not decided yet', p.decisionWhy ? `Why: ${p.decisionWhy}` : 'Why: not written yet', p.conditions ? `Still to resolve before you commit: ${p.conditions}` : 'Conditions still to resolve: none written'],
   });
   return out;
 }
@@ -639,17 +1713,55 @@ export function packetSections(d: Deal, p: PacketData = loadPacket(`analyzed:${d
  */
 export function nextAction(d: Deal, p: PacketData = loadPacket(`analyzed:${d.id}`), now = new Date()): { text: string; href?: string } {
   const t = dealNextTask(d, p, now);
-  return { text: t.urgent ? t.text : `${t.label}. You’ll have ${t.produces}.`, href: t.openDeal ? '#/analyze' : undefined };
+  return { text: t.urgent ? t.text : `${t.label}${/[?.!]$/.test(t.label) ? '' : '.'} You’ll have ${t.produces}.`, href: t.openDeal ? '#/analyze' : undefined };
 }
 
 /** The whole packet as plain text, to download, print or share with your professionals. */
 export function dealPacketText(d: Deal, p: PacketData = loadPacket(`analyzed:${d.id}`), now = new Date()): string {
+  // Bought, finished, or a won auction: the parts from before you bought are records (as the page says).
+  const pastSale = ['closed', 'owned'].includes(stageOf(d)) || finishedDeal(d) || (stageOf(d) === 'contract' && !isOffer(d)) || sidState(d) === 'void';
   const lines = [`DEAL PACKET: ${d.name}`, 'DeedOwl educational worksheet. Every number is your estimate until a source backs it; a checkmark records your review, not a clear title.', ''];
-  lines.push(`STAGE: ${stageLabel(stageOf(d), d)}`, `NEXT ACTION: ${nextAction(d, p, now).text}`, '');
+  lines.push(`STAGE: ${stageLabel(stageOf(d), d)}`, ...(overdueIntro(d) ? [`NOW: ${overdueIntro(d)}`] : []), `NEXT ACTION: ${nextAction(d, p, now).text}`, ...(flipSaleLine(d) ? [`SALE: ${flipSaleLine(d)}`] : []), '');
   for (const s of packetSections(d, p, now)) {
-    lines.push(`${s.title.toUpperCase()} [${s.status === 'done' ? (s.doneLabel ?? 'complete').toLowerCase() : s.status === 'started' ? 'in progress' : 'missing'}]`, ...s.lines);
-    if (s.key === 'dates' && dateGuideLines(d).length) lines.push('How each date works (the signed contract wins):', ...dateGuideLines(d).map((l) => `- ${l}`));
+    const beforeWord = `from before ${beforeWhat(d)}`;
+    lines.push(`${s.title.toUpperCase()} [${s.key === 'dates' && isOffer(d) && (['closed', 'owned'].includes(stageOf(d)) || !!loadOwned()[d.id]?.sold) && !p.dates.length ? 'left blank: from before you bought' : s.key === 'dates' && (stageOf(d) === 'passed' || !!loadOwned()[d.id]?.sold || finishedDeal(d)) ? (p.dates.length ? 'kept as a record' : stageOf(d) === 'passed' && !finishedDeal(d) ? 'not needed (you passed)' : 'not needed now') : s.key === 'dates' && isOffer(d) && ['closed', 'owned'].includes(stageOf(d)) && !p.dates.length ? 'left blank: from before you bought' : s.status === 'done' ? (s.doneLabel ?? 'complete').toLowerCase() : stageOf(d) === 'passed' && sidState(d) !== 'void' && !finishedDeal(d) && (s.key !== 'dates' || !p.dates.length) && s.key !== 'decision' ? 'not needed (you passed)' : pastSale && recordParts(d).includes(s.key) ? (s.status === 'missing' ? `left blank: ${beforeWord}` : `partly filled in: ${beforeWord}`) : s.status === 'started' ? 'in progress' : 'missing'}]`, ...s.lines);
+    if (s.key === 'dates' && stageOf(d) !== 'passed' && !loadOwned()[d.id]?.sold && !finishedDeal(d) && !(isOffer(d) && ['closed', 'owned'].includes(stageOf(d))) && dateGuideLines(d).length) lines.push(`What the less familiar ${d.state === 'TX' ? (isOffer(d) ? 'Texas contract ' : 'Texas ') : ''}dates mean (${isOffer(d) ? 'the signed contract wins' : 'the official notice wins'}):`, ...dateGuideLines(d).map((l) => `- ${l}`));
     lines.push('');
   }
+  const own = loadOwned()[d.id];
+  if (own) {
+    lines.push('AFTER YOU BUY: ACTUAL RESULTS', `Bought on ${prettyDay(own.boughtOn)}.`);
+    // (A home with no rent: what each month cost, as the page shows it.)
+    const homeCost = liveIn(d) && own.months.every((m) => !(m.rent > 0));
+    for (const m of [...own.months].sort((x, y) => x.month.localeCompare(y.month))) lines.push(`${new Date(`${m.month}-15T12:00:00`).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}: ${homeCost ? `cost ${money(m.costs)}` : `rent ${money(m.rent)}, paid ${money(m.costs)}, result ${money(m.rent - m.costs)}`}${m.note ? ` (${m.note})` : ''}`);
+    if (!own.months.length) lines.push('No months recorded yet.');
+    if (own.months.length) lines.push(homeCost ? `Total cost: ${money(own.months.reduce((t, m) => t + m.costs, 0))} over ${own.months.length} month${own.months.length === 1 ? '' : 's'}.` : `Total: ${money(own.months.reduce((t, m) => t + m.rent - m.costs, 0))} over ${own.months.length} month${own.months.length === 1 ? '' : 's'}.`);
+    if (own.sold) lines.push(`Sold on ${prettyDay(own.sold.on)} for ${money(own.sold.price)}.`);
+    lines.push('');
+  }
+  // A line marked with an asterisk: say what it means (a downloaded file has no page footer).
+  if (lines.some((l) => l.includes('*'))) lines.push(ASTERISK_NOTE);
   return lines.join('\n');
 }
+
+// A saved deal whose kind of sale, state, county or plan changed: the old kind's own untouched rows go and the new
+// kind's come in; anything typed, renamed or added stays.
+onDealChanged((d, was) => {
+  const key = `analyzed:${d.id}`;
+  const p = loadPacket(key);
+  if (!p.dates.length) return;
+  const before = suggestedDates(was);
+  const after = suggestedDates(d);
+  // (Kept: anything you touched, renamed or added, and the usual rows both kinds share. Dropped: the old kind's own rows,
+  // untouched. Added: the new kind's own rows; a shared row you deleted stays deleted.)
+  const touched = (x: PacketData['dates'][number]) => !!x.when || !!x.who.trim() || !!x.resolved || !before.includes(x.what);
+  const keep = p.dates.filter((x) => touched(x) || after.includes(x.what));
+  const add = after.filter((w) => !before.includes(w) && !keep.some((x) => sameDate(x, w)));
+  if (keep.length === p.dates.length && !add.length) return;
+  // (In the new kind's order: each row by its usual place; a row of yours right after the one it followed.)
+  const rank = (w: string) => after.findIndex((u) => sameDate(w, u));
+  let last = -1;
+  const placed = keep.map((x, i) => { const r = rank(x.what); last = r >= 0 ? r : last; return { x, at: r >= 0 ? r : last + 0.5, i }; });
+  const rows = [...placed, ...add.map((what, i) => ({ x: { when: '', what, who: '' }, at: rank(what), i: keep.length + i }))].sort((a, b) => a.at - b.at || a.i - b.i).map((r) => r.x);
+  savePacket(key, { ...p, dates: rows });
+});

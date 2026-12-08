@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { allInCost, annualDebtService, COMMERCIAL_DEFAULTS, commercialMaxBid, commercialAtPrice, commercialNoi, LIEN_DEFAULTS, lienYield, RENT_DEFAULTS, rentMaxBid, rentNoi, sanitizeNumbers, rentStress, rentMonthlyCashFlow, explainRent, rentAtPrice, loanAt } from './holdCalc';
+import { dscrText, fhaMonthlyMi, cashAndPropertyWeak, noRealisticPrice, allInCost, annualDebtService, COMMERCIAL_DEFAULTS, commercialMaxBid, commercialAtPrice, commercialNoi, LIEN_DEFAULTS, lienYield, RENT_DEFAULTS, rentMaxBid, rentNoi, sanitizeNumbers, rentStress, rentMonthlyCashFlow, explainRent, rentAtPrice, loanAt, withoutOldValueExample, refiOnExampleValue, refiValueWords, rentVerdict } from './holdCalc';
+import { rentalStartFor } from './stateCosts';
 
 describe('rent / hold', () => {
   it('works out net operating income from rent, vacancy and costs', () => {
@@ -20,12 +21,12 @@ describe('rent / hold', () => {
   });
 
   it('a refinance leaves less cash in the deal, so you can pay more, and checks the loan coverage', () => {
-    const cash = rentMaxBid({ ...RENT_DEFAULTS, value: 350_000, loanPct: 0 });
-    const refi = rentMaxBid({ ...RENT_DEFAULTS, value: 350_000, loanPct: 50 });
+    const cash = rentMaxBid({ ...RENT_DEFAULTS, loanPct: 0 });
+    const refi = rentMaxBid({ ...RENT_DEFAULTS, loanPct: 50 });
     expect(refi.debtService).toBeGreaterThan(0);
     expect(refi.dscr).not.toBeNull();
     expect(refi.maxBid).not.toBe(cash.maxBid);
-    const heavy = rentMaxBid({ ...RENT_DEFAULTS, value: 350_000, loanPct: 80, ratePct: 10 });
+    const heavy = rentMaxBid({ ...RENT_DEFAULTS, loanPct: 80, ratePct: 10 });
     expect(heavy.loanOk).toBe(heavy.dscr! >= RENT_DEFAULTS.minDscr);
   });
 
@@ -206,8 +207,109 @@ describe('actual commercial price and exact coverage', () => {
   });
 });
 
-it('sizes a refinance on your price until you enter a value (no example value inflates it)', () => {
-  const i = { ...RENT_DEFAULTS, loanPct: 75 };
-  expect(loanAt(i, 120_000)).toBe(90_000);
-  expect(loanAt({ ...i, value: 200_000 }, 120_000)).toBe(150_000);
+it('sizes a later refinance on the value, and a purchase loan on the lower of price and value', () => {
+  const i = { ...RENT_DEFAULTS, loanPct: 75, value: 200_000 };
+  expect(loanAt(i, 120_000)).toBe(150_000);
+  expect(loanAt(i, 120_000, true)).toBe(90_000);
+  expect(loanAt({ ...i, value: 0 }, 120_000, true)).toBe(90_000);
+});
+
+it('drops the old $350,000 value example only from a listed home’s untyped numbers', () => {
+  const v = { ...RENT_DEFAULTS };
+  expect(withoutOldValueExample(v, true, new Set()).value).toBe(0);
+  expect(withoutOldValueExample(v, true, new Set(['value'])).value).toBe(350_000);
+  expect(withoutOldValueExample(v, false, new Set()).value).toBe(350_000);
+});
+
+it('starts a state’s rental property tax from the example value, never at $0', () => {
+  for (const st of ['NV', 'CA', 'AZ', 'UT', 'TX'] as const) expect(rentalStartFor(st, RENT_DEFAULTS.value).propertyTaxYear).toBeGreaterThan(0);
+});
+
+it('flags an auction refinance whose value after repairs is still the example or blank, and nothing else', () => {
+  const v = { ...RENT_DEFAULTS, loanPct: 75 };
+  expect(refiOnExampleValue(v, false, new Set())).toBe(true);
+  expect(refiOnExampleValue({ ...v, value: 0 }, false, new Set())).toBe(true);
+  expect(refiOnExampleValue(v, false, new Set(['value']))).toBe(false);
+  expect(refiOnExampleValue({ ...v, value: 280_000 }, false, new Set())).toBe(false);
+  expect(refiOnExampleValue({ ...v, loanPct: 0 }, false, new Set())).toBe(false);
+  expect(refiOnExampleValue(v, true, new Set())).toBe(false);
+  expect(refiValueWords(350_000)).toContain('example value');
+  expect(refiValueWords(0)).toContain('no refinance is counted');
+});
+
+it('gives one verdict rule for Analyze, My deals and the packet', () => {
+  const base = { cashFlow: 1200, cashOnCash: 0.09, targetPct: 8, cashShort: false, exampleRefi: false, living: false };
+  expect(rentVerdict(base)).toBe('good');
+  expect(rentVerdict({ ...base, cashShort: true })).toBe('bad');
+  expect(rentVerdict({ ...base, cashShort: true, exampleRefi: true })).toBe('bad'); // short of cash wins
+  expect(rentVerdict({ ...base, exampleRefi: true })).toBe('neutral');
+  expect(rentVerdict({ ...base, cashOnCash: 0.05 })).toBe('bad');
+  expect(rentVerdict({ ...base, cashOnCash: 0.05, living: true })).toBe('good'); // living there with rent to spare: no investor target
+  expect(rentVerdict({ ...base, cashOnCash: 0.05, living: true, cashShort: true })).toBe('bad');
+  expect(rentVerdict({ ...base, cashFlow: -500, cashOnCash: -0.02, living: true })).toBe('neutral'); // a living cost
+  expect(rentVerdict({ ...base, cashFlow: -500, cashOnCash: -0.02 })).toBe('bad');
+  expect(rentVerdict({ ...base, cashOnCash: null })).toBe('good'); // all cash back
+});
+
+it('explains a live-in buyer’s numbers as the cost of living there', () => {
+  const i = { ...RENT_DEFAULTS, monthlyRent: 100, loanPct: 0 };
+  const lines = explainRent(i, 350000, true, true);
+  expect(lines[0]).toMatch(/living there costs you about \$[\d,]+ a month after the rent you collect/);
+  expect(lines.join(' ')).not.toMatch(/isn’t a rental that pays for itself/);
+  expect(explainRent(i, 350000, true)[0]).toMatch(/this rental loses about/);
+});
+
+it('blames the cash, not the property, when only the cash is short', () => {
+  const v = { ...RENT_DEFAULTS, cashAvailable: 20000 };
+  const r = rentMaxBid(v, false);
+  expect(r.noBidWorks).toBe(true);
+  expect(noRealisticPrice(r, rentMaxBid({ ...v, cashAvailable: 0 }, false), v.value)).toBe(true);
+  // A blank value: the floor comes from the price the deal itself supports.
+  const c = { ...COMMERCIAL_DEFAULTS, monthlyRent: 10000, targetCapPct: 9, cashAvailable: 80000, value: 0 };
+  const rc = commercialMaxBid(c, true);
+  expect(noRealisticPrice(rc, commercialMaxBid({ ...c, cashAvailable: 0 }, true), 0)).toBe(rc.limitedBy === 'cash');
+  // Plenty of cash: a real price.
+  const ok = { ...RENT_DEFAULTS, cashAvailable: 400000 };
+  expect(noRealisticPrice(rentMaxBid(ok, false), rentMaxBid({ ...ok, cashAvailable: 0 }, false), ok.value)).toBe(false);
+  // The property fails without the cash limit too: its numbers, not the cash.
+  const bad = { ...RENT_DEFAULTS, monthlyRent: 100, cashAvailable: 20000 };
+  expect(noRealisticPrice(rentMaxBid(bad, false), rentMaxBid({ ...bad, cashAvailable: 0 }, false), bad.value)).toBe(false);
+});
+
+it('names both when the cash doesn’t cover the costs and the deal itself supports almost nothing', () => {
+  const v = { ...RENT_DEFAULTS, monthlyRent: 900, cashAvailable: 20000 };
+  const r = rentMaxBid(v, false);
+  const unc = rentMaxBid({ ...v, cashAvailable: 0 }, false);
+  expect(r.noBidWorks).toBe(true);
+  expect(unc.maxBid).toBeLessThan(v.value * 0.1);
+  // Not "the cash is what's short": more cash wouldn't fix this deal.
+  expect(noRealisticPrice(r, unc, v.value)).toBe(false);
+  expect(cashAndPropertyWeak(r, unc, v.value)).toBe(true);
+  // A deal that works on its own, with too little cash: only the cash.
+  const ok = { ...RENT_DEFAULTS, cashAvailable: 20000 };
+  expect(cashAndPropertyWeak(rentMaxBid(ok, false), rentMaxBid({ ...ok, cashAvailable: 0 }, false), ok.value)).toBe(false);
+});
+
+it('works out FHA mortgage insurance from HUD’s table (ML 2023-05)', () => {
+  expect(fhaMonthlyMi({ atPrice: 400000, value: 0, loanPct: 90, years: 30 })).toEqual({ rate: 0.5, monthly: 150 });
+  expect(fhaMonthlyMi({ atPrice: 800000, value: 0, loanPct: 96.5, years: 30 })!.rate).toBeCloseTo(0.75);
+  expect(fhaMonthlyMi({ atPrice: 400000, value: 0, loanPct: 80, years: 30 })).toBeNull();
+  expect(fhaMonthlyMi({ atPrice: 400000, value: 0, loanPct: 96.5, years: 15 })).toBeNull();
+});
+
+it('shows income coverage rounded down without losing a hundredth to float error', () => {
+  expect(dscrText(1.15)).toBe('1.15');
+  expect(dscrText(1.2499)).toBe('1.24');
+  expect(dscrText(1.25)).toBe('1.25');
+});
+
+describe('no rent counted (living there)', () => {
+  it('drops the rent and vacancy stress rows and the landlord lines', async () => {
+    const { rentStress, explainRent, RENT_DEFAULTS } = await import('./holdCalc');
+    const i = { ...RENT_DEFAULTS, value: 385000, monthlyRent: 0, managementPct: 0 };
+    expect(rentStress(i).map((r) => r.key)).not.toContain('rent');
+    expect(rentStress(i).map((r) => r.key)).not.toContain('vacant');
+    const t = explainRent(i, 385000, false, true).join(' ');
+    expect(t).not.toMatch(/property manager|actually rented|after the rent you collect/);
+  });
 });

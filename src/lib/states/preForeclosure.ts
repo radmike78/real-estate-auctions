@@ -48,7 +48,9 @@ export const TIMELINE_NOTES: ByStateLines = {
 /** Where to find recorded and posted notices. */
 export const WHERE: ByStateLines = {
   NV: [
-    { text: 'In Nevada, this tracker will follow notices of default and sale recorded with the Clark County Recorder once that feed is connected. Until then, check the recorder in the county where the property is.' },
+    { text: 'In Nevada, this tracker will follow notices of default and sale recorded with the Clark County Recorder once that feed is connected. Until then, check the recorder in the county where the property is: notices of default and notices of sale are recorded there (NRS 107.080). Search its index by document type.' },
+    { text: 'In Nevada, the notice of sale is also posted for 20 days in a public place in the county, published once a week for 3 weeks in a local newspaper (NRS 107.080) and, for a home, posted on the property (NRS 107.087). Each notice names the trustee and the sale date, time and place.' },
+    { text: 'In Nevada, the only person to ask about a sale is the trustee named on the notice. Never contact the owner or anyone living in the home.' },
   ],
   CA: [
     { text: 'In California, notices of default and notices of sale are recorded with the county recorder where the property is (Civil Code 2924, 2924f). Search that county’s recorder index by document type.', links: [['Civil Code 2924', 'https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=2924']] },
@@ -94,7 +96,7 @@ export const BUY: ByStateLines = {
 /** What a notice of sale must say, by state (the "How to read a notice of sale" list). */
 export const READ_NOTICE: ByStateLines = {
   NV: [
-    { text: 'In Nevada, the law requires the date, time and place, a description of the property and its address, and the trustee’s contact details.' },
+    { text: 'In Nevada, the notice gives the time and place of the sale (NRS 107.080(4), 21.130). For a home, it also gives the address and the trustee’s contact information (NRS 107.087(1)(b)).' },
   ],
   CA: [
     { text: 'In California, the notice of sale must give the time of sale, the street address and the exact place of the sale, and a description of the property. It must be recorded, and posted on the property, at least 20 days before the sale (Civil Code 2924f). It must also state the total unpaid balance and estimated costs as of the first publication (Civil Code 2924f(b)(7)).' },
@@ -112,7 +114,7 @@ export const READ_NOTICE: ByStateLines = {
 /** The caution box: why the site never helps anyone contact owners in foreclosure. */
 export const NO_CONTACT: ByStateLines = {
   NV: [
-    { topic: 'Foreclosure consultants', text: 'In Nevada, they need a license, and a buyer who uses fraud or deceit on an owner in foreclosure faces criminal penalties. The owner can also cancel such a purchase for up to 2 years (NRS Chapter 645F). Owners may be in the state’s Foreclosure Mediation Program, too.' },
+    { topic: 'Foreclosure consultants', text: 'In Nevada, they need a license, and a buyer who uses fraud or deceit on an owner in foreclosure faces criminal penalties. The owner may also be able to cancel such a purchase within 2 years after the deed was recorded (NRS Chapter 645F).* Owners may be in the state’s Foreclosure Mediation Program, too.' },
   ],
   CA: [
     { topic: 'Investor purchases', text: 'In California, an investor (any buyer who won’t live in it) buying a 1 to 4 unit home from an owner who lives there after a notice of default is recorded must follow the Home Equity Sales Contract Act. The contract must be in writing, with set terms and a cancellation notice. The owner can cancel until midnight of the 5th business day after signing, or until 8 a.m. on the sale day, whichever comes first. Until then the buyer can’t take a deed, record anything or pay the owner (Civil Code 1695.3, 1695.4, 1695.6).' },

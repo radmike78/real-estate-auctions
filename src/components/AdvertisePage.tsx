@@ -45,7 +45,7 @@ export default function AdvertisePage() {
         title={<>Reach buyers at the moment <span className="grad">they need you</span></>}
         sub="People come here to learn real estate investing step by step, practice on sample deals, then analyze real listed and bank-owned homes in their county. Along the way they need agents, lenders, title and escrow, inspectors, contractors, insurance, and legal and tax help."
       >
-        {!features || features.unavailable ? <FeatureStatus features={features} /> : (
+        {!features || features.unavailable ? <FeatureStatus features={features} meanwhile="Meanwhile, you can read how placement and verification work below." /> : (
           <div className="row">
             {open ? <a className="btn big hero-cta" href="#/advertise/apply">Apply to advertise</a> : <><span className="badge tone-info">Coming soon</span> <span>Applications open soon.</span></>}
           </div>
@@ -56,16 +56,25 @@ export default function AdvertisePage() {
       <section className="options-grid" aria-label="What you get">
         {[
           ['Your own profile page', 'A dedicated page with your photo or logo, services, service areas, languages and a Verified badge.'],
-          ['Leads sent to you', 'Buyers send contact requests straight to your inbox. Each one agrees to share their details with you only.'],
-          ['Proof it works', 'A dashboard and monthly report of profile views, phone taps, email and website clicks, and leads.'],
+          ['Leads sent to you', `${open ? '' : 'When sign-up opens: '}buyers send contact requests straight to your inbox. Each one agrees to share their details with you only.`.replace(/^b/, open ? 'B' : 'b')],
+          ['Proof it works', `${open ? 'A' : 'When sign-up opens: a'} dashboard and monthly report of profile views, phone taps, email and website clicks, and leads.`],
           ['Verified', `We check identity and required licenses or registrations. Where no state license applies, we check relevant qualifications and insurance. We re-check every ${REVERIFY_DAYS} days.`],
         ].map(([t, d]) => (
           <div key={t} className="option-card"><h3>{t}</h3><p>{d}</p></div>
         ))}
       </section>
 
+      <section className="adv-glance" aria-labelledby="adv-glance-head">
+        <h2 id="adv-glance-head">At a glance</h2>
+        <ul>
+          <li><strong>Who reads it:</strong> {st ? `${stateByCode(st)?.name} ` : ''}buyers and investors checking listed, bank-owned and short-sale homes and official sales, county by county{st === 'NV' ? ', from Clark and Washoe to the rural counties' : ''}. Along the way, they look for the professionals they’ll need.</li>
+          <li><strong>Where you appear:</strong> your category’s page, and depending on your category, Find deals, Analyze a deal and the matching step in My plan (details below). Never on pages about trustee, tax, HOA, sheriff and IRS sales, lien certificates, homeowners or business closures.</li>
+          <li><strong>Plans:</strong> {open ? 'open now: see Plans below.' : 'opening soon.'}</li>
+        </ul>
+      </section>
+
       <h2>What your ad looks like</h2>
-      <p>A labeled ad in its own box, in the areas you choose, placed where buyers decide who to call: after “What to say” on your category’s page and, depending on your category, on Find deals, Analyze a deal or beside the next step in My plan (see “Where your category appears”). Its button opens your profile page, where buyers send you a contact request.</p>
+      <p>A labeled ad in its own box. Its button opens your profile page, where buyers send you a contact request.</p>
       <AdPreview tag="Example" category="agent" state={st ?? 'NV'} name="Jordan Example" company="Example Realty" licenseId="00000 (example)" line="Helping first-time investors buy rentals and bank-owned homes in your county." />
 
       <p className="small muted" role="note">{VERIFIED_NOTICE}</p>
@@ -109,12 +118,12 @@ export default function AdvertisePage() {
       </ol>
 
       <h2>Where your category appears</h2>
-      <p>Spotlight and Mentor Connect advertisers get a Featured ad on their category’s page, after “What to say”, and also show at the placements below for their kind of professional (the ones that are on today). Rotating advertisers take turns in the ad at the top of Your team.</p>
-      <p>No ads appear on pages about forced sales (tax, trustee, HOA, sheriff and IRS sales) or lien certificates, or on pages for homeowners and business closures, so an ad is never placed beside owners in distress.</p>
+      <p>Spotlight and Mentor Connect advertisers get a Featured ad on their category’s page, after “What to say” and above the directory list, and also show at the placements below for their kind of professional (the ones that are on today). Rotating advertisers take turns in the ad on Your team, right after the list of who you need.</p>
+      <p>No ads appear on pages about forced sales (trustee, tax, HOA, sheriff and IRS sales) or lien certificates, or on pages for homeowners and business closures, so an ad is never placed beside owners in distress.</p>
       <div className="table-wrap"><table className="lesson-table where-cats">
         <thead><tr><th scope="col">Professional</th><th scope="col">Spotlight and Mentor Connect also show on</th></tr></thead>
         <tbody>
-          {(Object.keys(CATEGORIES) as Category[]).map((c) => {
+          {(() => { const rows = (Object.keys(CATEGORIES) as Category[]).map((c) => {
             const where: string[] = [];
             for (const spot of AD_SPOTS) {
               if (spot.key === 'analyze') {
@@ -123,22 +132,27 @@ export default function AdvertisePage() {
               } else if (spot.key === 'toolkit') {
                 const steps = spotCategories(spotSettings, 'toolkit', [c]).includes(c) ? stepsFor(c, ROADMAP) : [];
                 if (steps.length) where.push(`My plan (${steps.map((st) => `“${st.title}”`).join(', ')})`);
-              } else if (spotCategories(spotSettings, spot.key).includes(c)) where.push(spot.label);
+              } else if (spotCategories(spotSettings, spot.key).includes(c)) where.push(spot.key === 'finddeals' ? 'Find deals (readers buying through an agent: listed and bank-owned homes)' : spot.label);
             }
             if (CATEGORIES[c].financing) where.unshift('Financing page (Featured ad)');
-            return <tr key={c}><th scope="row">{CATEGORIES[c].label}</th><td>{where.length ? where.join('; ') : 'Your category’s page only, for now'}</td></tr>;
-          })}
+            return { c, text: where.length ? where.join('; ') : 'Your category’s page only, for now' };
+          });
+            // (Categories that show in the same places share one row.)
+            const groups: { labels: string[]; text: string; key: string }[] = [];
+            for (const r of rows) { const g = groups.find((x) => x.text === r.text); if (g) g.labels.push(CATEGORIES[r.c].label); else groups.push({ labels: [CATEGORIES[r.c].label], text: r.text, key: r.c }); }
+            return groups.map((g) => <tr key={g.key}><th scope="row">{g.labels.join(', ')}</th><td>{g.text}</td></tr>);
+          })()}
         </tbody>
       </table></div>
 
       <h2>How placement works</h2>
       <ul className="ad-placement">
         <li><strong>Directory list: </strong>every listed professional appears in a fair rotating order, whatever plan they pay for.</li>
-        <li><strong>Rotating ad: </strong>Rotating advertisers of every kind in the visitor’s area take turns in one ad box at the top of the Your team page; one is chosen at random on each page view. Spotlight and Mentor Connect do not take part.</li>
+        <li><strong>Rotating ad: </strong>Rotating advertisers of every kind in the visitor’s area take turns in one ad box on the Your team page, right after the list of who you need; one is chosen at random on each page view. Spotlight and Mentor Connect do not take part.</li>
         <li><strong>Limited spots: </strong>up to {CAPS.listing} advertisers per category and {CAPS.featured} Featured ad spots per category in each city, so ads stay useful.</li>
         <li><strong>Featured ads (Spotlight): </strong>a separate, labeled Featured ad on your category’s page for your city or county, above the list. Every eligible fixed advertiser in the visitor’s selected area shows on each page view; neither selection nor order rotates. Fixed ads also appear at site placements that match your category and area{mentorSpots.length ? <> (now: {mentorSpots.map((s) => s.label).join(', ')})</> : null}.</li>
-        <li><strong>Counties and cities: </strong>a whole county takes one spot in each of its cities, so county and city advertisers share the same spots: no one gets a city to themselves. An advertiser appears once in a box, however many of its areas cover the visitor. Where no one has bought a spot, your category’s page, Your team, Find deals and the next step in My plan show an “Advertise here” box, and the Financing page invites professionals to apply; other pages show nothing.</li>
-        <li><strong>Topic ads: </strong>they appear beside {AD_TOPICS.map((t) => t.label.toLowerCase()).join(', ')} topics. Agents, lenders, title and escrow companies and attorneys share up to {CAPS.topicSettlement} spots per topic, shown together without rotation. Other kinds of professionals get {CAPS.topicOther} spot per topic, shown every time.</li>
+        <li><strong>Counties and cities: </strong>a whole county takes one spot in each of its cities, so county and city advertisers share the same spots: no one gets a city to themselves. An advertiser appears once in a box, however many of its areas cover the visitor. Where no one has bought a spot, your category’s page, Your team, Find deals (agent route) and the next step in My plan show an “Advertise here” box, and the Financing page invites professionals to apply; other pages show nothing.</li>
+        <li><strong>Topic ads (Mentor Connect): </strong>they appear beside {AD_TOPICS.map((t) => t.label.toLowerCase()).join(', ')} topics. Agents, lenders, title and escrow companies and attorneys share up to {CAPS.topicSettlement} spots per topic, shown together without rotation. Other kinds of professionals get {CAPS.topicOther} spot per topic, shown every time.</li>
         <li><strong>Mentor Connect: </strong>everything in Spotlight, plus an optional fixed ad beside one Learn or Practice topic you choose.</li>
         <li><strong>What we don’t do: </strong>every ad is labeled as paid. We don’t rank professionals, charge per lead or per closing, or take a share of any transaction, and we aren’t a party to any agreement between you and a buyer.</li>
       </ul>

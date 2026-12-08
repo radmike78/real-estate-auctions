@@ -5,6 +5,13 @@ import { daysUntil, whenLabel } from '../components/ResultsList';
 
 const base: BidInputs = { ...BLANK_INPUTS, exitValue: 400_000, repairs: 40_000, buyerPremiumPct: 5, financedPct: 70 };
 
+describe('ruleOf with no wait', () => {
+  it('reads a 0-month wait as no redemption, whatever rate is left in the hidden interest field', () => {
+    expect(ruleOf({ ...BLANK_INPUTS, redemptionMonths: 0, redemptionRatePct: 5 })).toBe('none');
+    expect(ruleOf({ ...BLANK_INPUTS, redemptionMonths: 0, redemptionRatePct: 5 }, { sheriff: REDEMPTION_RULES.sheriff })).toBe('custom');
+  });
+});
+
 describe('maximum safe bid', () => {
   it('leaves exactly the target profit at the max bid, after every cost', () => {
     const r = maxSafeBid(base);
@@ -249,6 +256,9 @@ describe('maximum bid as a subtraction', () => {
       const steps = maxBidSteps(i);
       expect(steps[0].label).toBe('Resale value after repairs');
       expect(steps.reduce((a, s) => a + s.amount, 0)).toBe(maxSafeBid(i).profitBid);
+      // A profit a few dollars over the target (whole-dollar price) names the target beside it.
+      const last = steps[steps.length - 1];
+      if (-last.amount !== Math.round(requiredProfit(i))) expect(last.label).toMatch(/your target: \$[\d,]+/);
     }
   });
 

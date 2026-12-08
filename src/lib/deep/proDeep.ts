@@ -43,8 +43,8 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
       {
         text: "Nevada: acting for both sides without each party’s written consent breaks state law (NRS 645.252).",
         source: {
-          label: "Nevada Real Estate Commission: Findings of Fact, Conclusions of Law and Order, Case 2017-64 (Jun 2019)",
-          url: "https://red.nv.gov/uploadedFiles/rednvgov/Content/Meetings/REC/2019/Orders/LeBeau-Witty_Patricia_2017-64.pdf"
+          label: "Nevada Revised Statutes 645.252: duties of a licensee acting for more than one party",
+          url: "https://www.leg.state.nv.us/NRS/NRS-645.html#NRS645Sec252"
         }
       },
       {
@@ -110,18 +110,6 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
       },
       {
         tone: "caution",
-        who: "A cash buyer of a home in Henderson, Nevada",
-        year: "2016",
-        title: "Agent sold her own home, acted for both sides, then tried to change the deal",
-        happened: "A licensee wrote a contract to sell her own home. She listed herself as agent for both seller and buyer, without the required duties-owed form or written consent. She then tried to remove the buyer’s 3% closing-cost credit and threatened to relist the home. The buyer cancelled when HOA resale packages never arrived. In 2019 the Nevada Real Estate Commission downgraded her license and fined her $11,616.64 including costs.",
-        lesson: "Be careful when the “agent” is also the seller or represents both sides. Insist on the written disclosures your state requires.",
-        source: {
-          label: "Nevada Real Estate Commission: Findings of Fact, Conclusions of Law and Order, Case 2017-64 (Jun 2019)",
-          url: "https://red.nv.gov/uploadedFiles/rednvgov/Content/Meetings/REC/2019/Orders/LeBeau-Witty_Patricia_2017-64.pdf"
-        }
-      },
-      {
-        tone: "caution",
         who: "A buyer of a Malibu, California, luxury home (one brokerage on both sides)",
         year: "2016",
         title: "Marketed as 15,000 sq ft; public records said about 9,400",
@@ -139,8 +127,8 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
         url: "https://tcss.legis.texas.gov/resources/OC/htm/OC.1101.htm#1101.559"
       },
       {
-        label: "Nevada Real Estate Commission: Findings of Fact, Conclusions of Law and Order, Case 2017-64 (Jun 2019)",
-        url: "https://red.nv.gov/uploadedFiles/rednvgov/Content/Meetings/REC/2019/Orders/LeBeau-Witty_Patricia_2017-64.pdf"
+        label: "Nevada Revised Statutes 645.252: duties of a licensee acting for more than one party",
+        url: "https://www.leg.state.nv.us/NRS/NRS-645.html#NRS645Sec252"
       },
       {
         label: "Nevada Real Estate Commission: Stipulation and Order, Case 2021-93 (Feb 2023)",
@@ -199,7 +187,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
       "Ask whether the rate is locked, for how long, and what it costs to extend.",
       "Look for a prepayment penalty or balloon payment and ask about other options if you see one.",
       "If a builder or agent pushes a “preferred lender”, get an outside quote too. Compare total cost, not just the incentive.",
-      "Never wire closing money based on an email. Call a known number first."
+      "Email wire instructions are a common fraud: before you send money, call escrow at a number you looked up yourself to confirm them."
     ],
     facts: [
       {
@@ -494,7 +482,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
       "Escrow and settlement fees are listed on the Loan Estimate and Closing Disclosure and can be compared across providers (CFPB)."
     ],
     checklist: [
-      "Check that the title or escrow company is licensed with your state’s regulator and has been in business a while.",
+      "Check that the title or escrow company is licensed with the state regulator (the lookup on this page names it) and has been in business a while.",
       "Ask for the preliminary title report early and read every lien and exception. It’s an offer to insure, not a guarantee that title is clean.",
       "Ask about an owner’s policy. If you will own vacant land or a rental, also ask about post-closing forgery coverage (ALTA 49 endorsements).",
       "At the start, get the escrow officer’s phone number in person or from the company’s official website. Check all wire instructions by calling that number.",
@@ -820,7 +808,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
   inspector: {
     overview: [
       "A home inspector walks the property and writes a report on its systems and structure. That covers the roof, foundation, plumbing, electrical, heating and cooling. The report warns you about expensive problems before you’re locked in. You can use it to ask the seller for repairs or a credit, or to cancel under an inspection contingency.",
-      "Rules differ by state. Look the inspector up on your state’s official license lookup, confirm the license level and the insurance they carry, and ask in writing what the inspection leaves out. In Nevada, the state certifies “inspectors of structures”: a residential inspector needs at least 40 hours of pre-licensing education, a state exam, and proof of $100,000 errors-and-omissions and $100,000 general liability insurance. In Texas, TREC licenses three levels (apprentice inspector, real estate inspector and professional inspector), each with its own education, experience and exam requirements, and every inspector must show financial responsibility, such as liability insurance of at least $100,000 per occurrence (Occupations Code 1102.101-.103, 1102.1141).",
+      "Look the inspector up on the state’s official license lookup, confirm the license level and the insurance they carry, and ask in writing what the inspection leaves out. In Nevada, the state certifies “inspectors of structures”: a residential inspector needs at least 40 hours of classroom education, 25 inspections observed with a certified general or master inspector or an approved instructor (an inspector certified in another state may submit 25 of their own reports instead), a state exam, and proof of $100,000 errors-and-omissions and $100,000 general liability insurance. In Texas, TREC licenses three levels (apprentice inspector, real estate inspector and professional inspector), each with its own education, experience and exam requirements, and every inspector must show financial responsibility, such as liability insurance of at least $100,000 per occurrence (Occupations Code 1102.101-.103, 1102.1141).",
       "Forced-sale caution: at many tax-deed and trustee’s sales you can’t get inside before bidding. So no inspection is possible, and you buy “as is”. Bank-owned homes usually allow an inspection period. In 2021’s hot market, many buyers waived inspections to win bids. Some paid for it after moving in."
     ],
     bestFor: [
@@ -842,7 +830,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
       "Nevada inspectors must carry $100,000 errors-and-omissions and $100,000 general liability insurance (Nevada Real Estate Division)."
     ],
     checklist: [
-      "In every state, check the inspector’s credential where one exists, and ask about insurance. In Nevada, check it with the Real Estate Division. In Arizona, check it with the Board of Technical Registration. In Utah, check the private home inspector license (since 2026) with the Division of Professional Licensing. In Texas, check it with TREC. California doesn’t license home inspectors.",
+      "Check the inspector’s credential where one exists, and ask about insurance. In Nevada, check it with the Real Estate Division. In Arizona, check it with the Board of Technical Registration. In Utah, check the private home inspector license (since 2026) with the Division of Professional Licensing. In Texas, check it with TREC. California doesn’t license home inspectors.",
       "Ask for a sample report and what is excluded (roof walk, crawlspace, sewer line, pool, solar).",
       "Attend the inspection and ask questions on site.",
       "Order specialist inspections for anything flagged: sewer scope, roof, structure, pests, mold.",
@@ -851,7 +839,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
     ],
     facts: [
       {
-        text: "Nevada residential inspectors need at least 40 hours of pre-licensing education (50 general, 60 master).",
+        text: "Nevada residential inspectors need at least 40 hours of classroom education (50 general, 60 master), plus 25 inspections observed with a certified general or master inspector or an approved instructor (NAC 645D.210).",
         source: {
           label: "Nevada Real Estate Division: Inspectors of Structures, Initial Certification Requirements",
           url: "https://red.nv.gov/Content/IOS/Initial_Certification_Requirements/"
@@ -936,7 +924,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
     overview: [
       "A licensed contractor is a builder or tradesperson the state has tested and licensed for a type of work. Investors who buy at auction or buy bank-owned homes usually need repairs, so picking the contractor is often the biggest money decision after the purchase itself. In Nevada, the license comes from the Nevada State Contractors Board (NSCB). In California, the license comes from the Contractors State License Board (CSLB). In Arizona, the license comes from the Registrar of Contractors (ROC). In Utah, the license comes from the Division of Professional Licensing (DOPL).",
       "In Nevada, the license matters most when something goes wrong. A state recovery fund can repay homeowners hurt by a licensed contractor, and people who hire an unlicensed worker usually lose that protection. The NSCB also warns that unlicensed workers often skip workers’ compensation insurance and trade exams. In Arizona, the license is what protects you when a job goes wrong. A state recovery fund can repay homeowners hurt by a licensed contractor, and people who hire an unlicensed worker usually lose that protection. In Utah, the license matters if a supplier files a lien on your home. You can clear a supplier’s lien on a home you or your tenant live in if you paid a licensed contractor under a written contract, and people who hire an unlicensed worker usually lose that protection.",
-      "In Nevada, read the fine print on the recovery fund before counting on it. The Residential Recovery Fund covers owners who own and live in a single-family home, so a rental or flip you don’t live in may not qualify. In Arizona, check the recovery fund’s limits before counting on it. It covers work on the homeowner’s primary residence, so a rental or flip you don’t live in may not qualify, and it has paid only part of some losses when many victims claim against the same contractor."
+      "In Nevada, read the fine print on the recovery fund before counting on it. The Residential Recovery Fund covers owners who own and live in a single-family home, so a rental or flip you don’t live in may not qualify. It also doesn’t cover work done when you planned to rent or sell the home within a year, even if you live there (NRS 624.510). In Arizona, check the recovery fund’s limits before counting on it. It covers work on the homeowner’s primary residence, so a rental or flip you don’t live in may not qualify, and it has paid only part of some losses when many victims claim against the same contractor."
     ],
     bestFor: [
       "Buyers of foreclosure or bank-owned homes that need roof, plumbing, electrical or structural repair. Permits and licensed trades protect resale and insurance.",
@@ -945,7 +933,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
       "Anyone financing repairs with a loan that requires licensed, permitted work."
     ],
     notFor: [
-      "Owners who want to pay cash to the lowest bidder with no contract. Nevada's contractor board (NSCB) tells homeowners never to pay in cash.",
+      "Owners who want to pay cash to the lowest bidder with no contract. Nevada's contractor board (NSCB) advises homeowners not to pay contractors in cash.",
       "Rental or flip owners who assume a recovery fund will cover them. In Nevada and Arizona, the recovery funds focus on owner-occupied homes.",
       "Projects where a contractor asks for a large deposit up front. In California the down payment limit is 10% or $1,000, whichever is less.",
       "People who can’t take the time to check a license number against the state board’s website."
@@ -958,7 +946,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
       "Recovery fund limits: Arizona’s fund pays at most $30,000 per claim and $200,000 per contractor license (ARS 32-1132.01, 32-1139). It has prorated (shared out) awards when many people claim against one license."
     ],
     money: [
-      "Pay in stages tied to finished work, not up front. Nevada's contractor board (NSCB) tells homeowners to put payment schedules in a detailed contract and never pay in cash.",
+      "Pay in stages tied to finished work, not up front. Nevada's contractor board (NSCB) advises homeowners to put payment schedules in a detailed contract and not to pay in cash.",
       "In California the legal cap on a home-improvement down payment is 10% or $1,000, whichever is less.",
       "In Texas, also hold back 10% of the contract price until 30 days after the work is done (Property Code 53.101), and pay that part only then; if you don’t, unpaid subs and suppliers who gave the required notices can claim a lien for that amount (53.105).",
       "Keep receipts, contracts and photos. Arizona’s ROC asks for these documents when a homeowner files a recovery fund claim."
@@ -968,7 +956,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
       "In Texas, there’s no statewide general contractor license, but electricians and air-conditioning contractors need a state license from TDLR, plumbers need one from the Texas State Board of Plumbing Examiners, and your city may require registration and permits.",
       "Get at least three written bids and call references.",
       "Sign a detailed written contract listing materials, scope, timeline and payment schedule.",
-      "Don’t pay cash, and keep any deposit small.",
+      "The contractor board advises against paying cash; a small deposit limits what you could lose.",
       "Ask about workers’ compensation and liability insurance and permits before work starts.",
       "Keep proof of every payment. In Utah, proof of a written contract and full payment is what lets you clear a supplier’s lien on a home you or your tenant lives in. In Texas, you can ask for a sworn statement that the contractor has paid its subcontractors and suppliers before you pay (Property Code 53.085).",
       "In Nevada, check whether your property qualifies for the state recovery fund before relying on it (the fund covers owner-occupied homes).",
@@ -976,7 +964,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
     ],
     facts: [
       {
-        text: "Nevada’s Residential Recovery Fund (created 1999) has paid about $15 million to harmed homeowners. It covers owners who live in the single-family home where the work was done. You must file a complaint within four years after the work was finished, and the fund pays at most $40,000 per claim (NRS 624.480, 624.510).",
+        text: "Nevada’s Residential Recovery Fund (created 1999) has paid about $15 million to harmed homeowners, a news report says.* It covers owners who live in the single-family home where the work was done. You must file a complaint within four years after the work was finished, and the fund pays at most $40,000 per claim (NRS 624.480, 624.510).",
         source: {
           label: "KTNV Las Vegas: Homeowners harmed by contractors awarded almost $400K through recovery fund (Jan. 23, 2024)",
           url: "https://www.ktnv.com/news/homeowners-harmed-by-contractors-awarded-almost-400k-through-recovery-fund"
@@ -1419,7 +1407,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
   },
   property_manager: {
     overview: [
-      "A property manager finds and screens tenants, collects rent, handles repairs and keeps owners’ and tenants’ money in trust accounts. In Nevada, managing rentals for others requires a real estate license plus a property management permit. In Texas, collecting rent for someone else from a tenant in a single-family home counts as real estate brokerage, which needs a TREC license (Occupations Code 1101.002). Check your state’s real estate regulator for the licensing rules that apply to managers there.",
+      "A property manager finds and screens tenants, collects rent, handles repairs and keeps owners’ and tenants’ money in trust accounts. In Nevada, managing rentals for others requires a real estate license plus a property management permit. In Texas, collecting rent for someone else from a tenant in a single-family home counts as real estate brokerage, which needs a TREC license (Occupations Code 1101.002). Check the state real estate regulator for the licensing rules that apply to managers there.",
       "The biggest risk is the trust account. If a manager mixes or spends owner rents and tenant deposits, owners can lose months of rent. They can still owe tenants their deposits back. Nevada regulators found one Las Vegas broker’s security deposit account held $15 when his records said $185,343.",
       "A license lets you check that the manager is allowed to do the work, see any discipline, and file a complaint with the state regulator. Separately, a state recovery fund can repay some losses caused by licensees, but only certain claimants and claims qualify, usually after a court judgment, and only up to set limits. A recovery fund doesn’t insure your investment or cover every rental problem. In California, it’s the Department of Real Estate’s Consumer Recovery Account. In Nevada, it’s the Real Estate Education, Research and Recovery Fund. In Arizona, it’s the Real Estate Recovery Fund. In Texas, it’s the Real Estate Recovery Trust Account. In Utah, it’s the Real Estate Education, Research, and Recovery Fund (Utah Code 61-2f-503)."
     ],
@@ -1440,7 +1428,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
       "Legal and court costs to get a judgment. In California, Arizona and Texas, the recovery fund pays only after a court judgment."
     ],
     money: [
-      "Ask how the manager is paid: flat fee or share of rent, leasing fees, repair markups. Get it in the management agreement. No reliable sourced typical-fee data was found for these states.",
+      "Ask how the manager is paid: flat fee or share of rent, leasing fees, repair markups. Get it in the management agreement. We didn’t find a reliable source for typical fees, so compare written fee schedules from two or three managers.",
       "Make sure rent and deposits go into a separate trust account. You should get monthly statements you can check against your own bank deposits."
     ],
     checklist: [
@@ -1561,7 +1549,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
   eviction: {
     overview: [
       "Eviction is a court process. A landlord cannot legally remove a tenant by changing the locks, shutting off utilities or taking the tenant’s belongings. In California only a sheriff or marshal, with a court order, may carry out an eviction. In Arizona, tenants locked out or cut off from essential services can sue for damages set by law. In Nevada, tenants locked out or cut off from essential services can sue for damages set by law. In Texas, a landlord may change the locks for unpaid rent only under strict rules, and must give the tenant a new key at any hour, even if they don’t pay (Property Code 92.0081).",
-      "Each state runs its own process. In Nevada, an eviction for unpaid rent starts with a 7-court-day notice to pay or quit (weekends and court holidays don’t count). In Nevada, Clark County says evictions take anywhere from 10 to 180 days depending on the case, so budget for the long end. In Nevada, Clark County says its fast “summary eviction” can’t be used to remove a former owner, or the former owner’s tenant, after a foreclosure. California’s “unlawful detainer” case requires the landlord to file and serve a lawsuit. Arizona requires written notice before filing, such as 10 days for many lease violations. In Utah, an eviction for unpaid rent starts with a 3-business-day notice to pay or leave (Utah Code 78B-6-802). In Texas, the landlord gives at least 3 days’ written notice to vacate, unless a written lease sets a different time, then files in justice court. If the only reason is unpaid rent and the tenant had never been late before that month, the notice must be a notice to pay rent or vacate (since January 1, 2026). The trial is set 10 to 21 days after filing (Property Code 24.005 and 24.005106; Tex. R. Civ. P. 510). In every state, an eviction attorney helps you serve the right notice, file correctly and avoid defenses that restart the clock.",
+      "Each state runs its own process. In Nevada, an eviction for unpaid rent starts with a 7-court-day notice to pay or quit (weekends and court holidays don’t count). In Nevada, Clark County says evictions take anywhere from 10 to 180 days depending on the case, so budget for the long end. In Nevada, Clark County says its fast “summary eviction” generally can’t be used to remove a former owner, or the former owner’s tenant, after a foreclosure; the rules differ for a tenant who later stops paying the new owner (NRS 40.255).* California’s “unlawful detainer” case requires the landlord to file and serve a lawsuit. Arizona requires written notice before filing, such as 10 days for many lease violations. In Utah, an eviction for unpaid rent starts with a 3-business-day notice to pay or leave (Utah Code 78B-6-802). In Texas, the landlord gives at least 3 days’ written notice to vacate, unless a written lease sets a different time, then files in justice court. If the only reason is unpaid rent and the tenant had never been late before that month, the notice must be a notice to pay rent or vacate (since January 1, 2026). The trial is set 10 to 21 days after filing (Property Code 24.005 and 24.005106; Tex. R. Civ. P. 510). In every state, an eviction attorney helps you serve the right notice, file correctly and avoid defenses that restart the clock.",
       "Investors who buy occupied homes at foreclosure auctions or as REOs must also go through the courts to remove occupants. After a foreclosure, tenants who rented from the former owner usually get at least 90 days’ notice under federal law, and a real lease signed before the foreclosure sale transferred title may run to its end unless the buyer will live there. Self-help, like changing the locks yourself, can turn a rent dispute into a damages award against you."
     ],
     bestFor: [
@@ -1622,7 +1610,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
         }
       },
       {
-        text: "Nevada: Clark County says evictions may take anywhere from 10 to 180 days, and its fast summary eviction can’t be used against a former owner or the former owner’s tenant.",
+        text: "Nevada: Clark County says evictions may take anywhere from 10 to 180 days, and its fast summary eviction generally can’t be used against a former owner or the former owner’s tenant (a tenant who later stops paying the new owner is different, NRS 40.255).*",
         source: {
           label: "Clark County (NV): Las Vegas Township eviction process",
           url: "https://www.clarkcountynv.gov/government/departments/constable/constable_las_vegas_township/services/eviction-process"
@@ -1773,8 +1761,8 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
       { text: "Fannie Mae says an appraisal is done “as is” for minor wear. But it must be “subject to” repairs for problems that affect safety or structure, such as roof leaks or foundation settlement.", source: { label: "Fannie Mae Selling Guide B4-1.2-05", url: "https://selling-guide.fanniemae.com/sel/b4-1.2-05/requirements-verifying-completion-and-postponed-improvements" } },
     ],
     stories: [
-      { tone: 'caution', who: "A state-licensed appraiser in Southern California", year: "2010", title: "Inflated appraisals lead to prison", happened: "Federal prosecutors said the appraiser’s reports usually valued homes at about three times what they really cost. She used comps that were bigger, fancier and in better neighborhoods, then reused her own inflated homes as comps. She got three years in prison and was ordered to repay more than $46 million.", lesson: "Always read the comparable sales. If they are bigger, nicer or farther away than the home you’re buying, the value may be inflated.", source: { label: "U.S. Attorney, C.D. California (Jan. 29, 2010)", url: "https://www.justice.gov/archive/usao/cac/Pressroom/pr2010/020.html" } },
-      { tone: 'caution', who: "Beginner investors in a Utah investing group", year: "2012", title: "False appraisals sold to new investors", happened: "Organizers pitched out-of-state homes to novice investors using appraisals that about doubled their market value. One home under contract for $355,000 appraised at $645,000. The buyer couldn’t resell it, and the lender sold it in a short sale for $282,500. Organizers and an appraiser went to federal prison.", lesson: "Never rely on an appraisal supplied by the person selling you the deal. Get your own from an appraiser you check yourself.", source: { label: "U.S. Attorney, S.D. West Virginia (Nov. 5, 2012)", url: "https://www.justice.gov/archive/usao/wvs/press_releases/Nov2012/attachments/110512Morris-sentencing.html" } },
+      { tone: 'caution', who: "A state-licensed appraiser in Southern California", year: "2010", title: "Inflated appraisals lead to prison", happened: "Federal prosecutors said the appraiser’s reports usually valued homes at about three times what they really cost. She used comps that were bigger, fancier and in better neighborhoods, then reused her own inflated homes as comps. She got three years in prison and was ordered to repay more than $46 million.", lesson: "Read the comparable sales. If they are bigger, nicer or farther away than the home you’re buying, the value may be inflated.", source: { label: "U.S. Attorney, C.D. California (Jan. 29, 2010)", url: "https://www.justice.gov/archive/usao/cac/Pressroom/pr2010/020.html" } },
+      { tone: 'caution', who: "Beginner investors in a Utah investing group", year: "2012", title: "False appraisals sold to new investors", happened: "Organizers pitched out-of-state homes to novice investors using appraisals that about doubled their market value. One home under contract for $355,000 appraised at $645,000. The buyer couldn’t resell it, and the lender sold it in a short sale for $282,500. Organizers and an appraiser went to federal prison.", lesson: "An appraisal supplied by the person selling you the deal may not be independent: get your own from an appraiser you check yourself.", source: { label: "U.S. Attorney, S.D. West Virginia (Nov. 5, 2012)", url: "https://www.justice.gov/archive/usao/wvs/press_releases/Nov2012/attachments/110512Morris-sentencing.html" } },
       { tone: 'caution', who: "A certified residential appraiser in Nevada", year: "2023", title: "Nevada revokes a license over a Las Vegas appraisal", happened: "Nevada’s Commission of Appraisers found that a 2020 report on a Las Vegas home had no support for the adjustments in its comparable sales grid. The report also said in different places that the inspection was exterior-only and that it was interior and exterior. The commission revoked the license and ordered $5,252.14 in costs and fees.", lesson: "Check that the report clearly says whether the appraiser went inside, and that each adjustment to a comparable sale is explained.", source: { label: "Nevada Real Estate Division, Case No. 2020-638", url: "https://red.nv.gov/uploadedFiles/rednvgov/Content/Meetings/CARE/2025/Supporting_Materials/April/Beebe-Don-E-Jr_2020-638_Order.pdf" } },
       { tone: 'good', who: "A Black couple refinancing in Baltimore", year: "2022–2024", title: "A second appraisal and a lender policy change", happened: "The couple said their home appraised at $472,000 while family photos were up. A new appraisal, after they took the photos down, came in at $750,000. In 2024 the lender settled. It agreed to tell customers about their right to a reconsideration of value and to set standards for free second appraisals. The lender denied breaking any law, and the appraiser disputed the claim.", lesson: "If an appraisal looks wrong, ask for a reconsideration of value and bring your evidence. A second opinion can change the result.", source: { label: "Insurance Journal (Mar. 26, 2024)", url: "https://amp.insurancejournal.com/news/east/2024/03/26/766474.htm" } },
     ],

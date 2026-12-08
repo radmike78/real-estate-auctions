@@ -567,7 +567,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       label: "Fees",
-      value: "A processing fee of up to $10 per lien (ARS 42-18116). Counties may add others. Confirm with your county treasurer"
+      value: "A processing fee of up to $10 per lien (ARS 42-18116), not repaid, and a $10 fee for each certificate (ARS 42-18118), repaid with interest if the owner redeems (ARS 42-18153). Counties may add others. Confirm with your county treasurer"
     },
     {
       label: "Owner can redeem",
@@ -601,7 +601,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "Pay on time",
-      detail: "Pay the full amount in cash by the treasurer’s deadline, no later than 15 days after the sale closes. Add a processing fee of up to $10 per lien. If you don’t pay, the treasurer resells the lien if the sale is still open. If it has closed, the treasurer can sue you for the amount or bar you from Arizona tax lien sales for up to one year (ARS 42-18116)."
+      detail: "Pay the full amount in cash by the treasurer’s deadline, no later than 15 days after the sale closes. Add a processing fee of up to $10 per lien and the $10 certificate fee (ARS 42-18118). If you don’t pay, the treasurer resells the lien if the sale is still open. If it has closed, the treasurer can sue you for the amount or bar you from Arizona tax lien sales for up to one year (ARS 42-18116)."
     },
     {
       title: "Hold the certificate and track redemptions",
@@ -640,7 +640,7 @@ export const STATE_GUIDES: Playbook[] = [
   mistakes: [
     {
       mistake: "Treating the certificate as a way to get cheap property",
-      prevent: "Owners usually pay off these liens. Plan for interest income. Bid only on parcels you would actually want to own."
+      prevent: "Owners usually pay off these liens.* Plan for interest income. Bid only on parcels you would actually want to own."
     },
     {
       mistake: "Bidding on a parcel you never researched",
@@ -680,6 +680,10 @@ export const STATE_GUIDES: Playbook[] = [
     {
       label: "ARS 42-18116: Payment within 15 days; processing fee",
       url: "https://www.azleg.gov/ars/42/18116.htm"
+    },
+    {
+      label: "ARS 42-18118: Certificate of purchase; $10 fee",
+      url: "https://www.azleg.gov/ars/42/18118.htm"
     },
     {
       label: "ARS 42-18121: Payment of subsequent taxes",
@@ -1582,7 +1586,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "Set your maximum bid",
-      detail: "Add up any surviving loan balance and unpaid property taxes. Add the dues that keep coming after you buy, and repairs. If a first deed of trust stays on the home, its lender can foreclose on you if the loan isn’t paid. Use Analyze a deal (Fix and sell) to find your walk-away price."
+      detail: "Add up any surviving loan balance and unpaid property taxes. Add the dues that keep coming after you buy, and repairs. If a first deed of trust stays on the home, its lender can foreclose on you if the loan isn’t paid. Use Analyze a deal (Fix and flip) to find your walk-away price."
     },
     {
       title: "Bid and pay",
@@ -1757,7 +1761,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "Plan for 180 days",
-      detail: "The property can be bought back (redeemed) for 180 days. Whoever redeems pays you your price plus 20% a year interest (26 U.S.C. 6337; IRM 5.10.6.8). If it’s vacant you may enter only as needed to prevent damage. If it’s occupied, the IRS and its lawyers decide whether a court order is needed (IRM 5.10.5.19). Don’t renovate yet."
+      detail: "The property can be bought back (redeemed) for 180 days. Whoever redeems pays you your price plus interest at 20% a year, compounded daily (26 U.S.C. 6337(b), 6622; IRM 5.10.6.8). If it’s vacant you may enter only as needed to prevent damage. If it’s occupied, the IRS and its lawyers decide whether a court order is needed (IRM 5.10.5.19). Remodeling before the 180 days end puts that money at risk: a redemption repays your price plus interest, not improvements."
     },
     {
       title: "Get and record the deed",
@@ -2018,7 +2022,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://www.boe.ca.gov/proptaxes/faqs/changeinownership.htm"
     }
   ],
-  team: [TEAM.agent, TEAM.mortgage, TEAM.title, TEAM.offerInspector, TEAM.insurance],
+  team: [TEAM.agent, TEAM.mortgage, TEAM.offerTitle, TEAM.offerInspector, TEAM.offerInsurance],
   lastReviewed: "2026-10-03",
   state: 'CA'
 },
@@ -2165,7 +2169,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=CIV&sectionNum=1102.2"
     }
   ],
-  team: [TEAM.agent, TEAM.mortgage, TEAM.title, TEAM.attorney, TEAM.offerInspector],
+  team: [TEAM.agent, TEAM.mortgage, TEAM.offerTitle, TEAM.offerInspector, TEAM.offerAttorney, TEAM.offerInsurance],
   lastReviewed: "2026-10-03",
   state: 'CA'
 },
@@ -2386,7 +2390,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "Set your maximum bid",
-      detail: "Add these to your price: the surviving first mortgage, unpaid property taxes, any mechanic’s liens and repairs. Mechanic’s liens keep their place in line, since the HOA lien doesn’t change their priority (A.R.S. 33-1807). If the total is near the home’s value, the deal may leave little or no room for profit or surprises; many buyers pass at that point. Use Analyze a deal (Fix and sell) to find your walk-away price."
+      detail: "Add these to your price: the surviving first mortgage, unpaid property taxes, any mechanic’s liens and repairs. Mechanic’s liens keep their place in line, since the HOA lien doesn’t change their priority (A.R.S. 33-1807). If the total is near the home’s value, the deal may leave little or no room for profit or surprises; many buyers pass at that point. Use Analyze a deal (Fix and flip) to find your walk-away price."
     },
     {
       title: "Confirm the sale is still on",
@@ -2830,7 +2834,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://azdor.gov/sites/default/files/2023-03/PROPERTY_PropertyClassification.pdf"
     }
   ],
-  team: [TEAM.agent, TEAM.mortgage, TEAM.title, TEAM.offerInspector, TEAM.insurance],
+  team: [TEAM.agent, TEAM.mortgage, TEAM.offerTitle, TEAM.offerInspector, TEAM.offerInsurance],
   lastReviewed: "2026-10-03",
   state: 'AZ'
 },
@@ -2972,7 +2976,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "#/short-sales"
     }
   ],
-  team: [TEAM.agent, TEAM.mortgage, TEAM.title, TEAM.offerInspector, TEAM.attorney],
+  team: [TEAM.agent, TEAM.mortgage, TEAM.offerTitle, TEAM.offerInspector, TEAM.offerAttorney, TEAM.offerInsurance],
   lastReviewed: "2026-10-03",
   state: 'AZ'
 },
@@ -2980,7 +2984,7 @@ export const STATE_GUIDES: Playbook[] = [
   key: "azcommercial",
   title: "Arizona commercial property",
   short: "Commercial property",
-  oneLine: "Stores, offices, industrial buildings, apartments with 5+ units and commercial land sold in Arizona. They are sold at trustee, sheriff and tax sales, by receivers, and by bank or government sellers.",
+  oneLine: "Stores, offices, industrial buildings, apartments with 5+ units and commercial land in Arizona. They are sold at trustee, sheriff and tax sales, by receivers, and by bank or government sellers.",
   youGet: "The same kind of deed you’d get buying a home the same way. But you don’t get home-buyer protections, and the property often comes with tenants, leases, city rent taxes and environmental history.",
   forSale: true,
   glance: [
@@ -3211,7 +3215,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "Set your maximum bid",
-      detail: "Add up the surviving mortgage balance, unpaid property taxes, future dues, repairs and your holding costs. Use Analyze a deal (Fix and sell) to find your walk-away price. A cheap opening bid can be very expensive once the first mortgage is added."
+      detail: "Add up the surviving mortgage balance, unpaid property taxes, future dues, repairs and your holding costs. Use Analyze a deal (Fix and flip) to find your walk-away price. A cheap opening bid can be very expensive once the first mortgage is added."
     },
     {
       title: "Bid and pay as directed",
@@ -3386,7 +3390,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "Set your maximum bid",
-      detail: "Add any senior mortgage, unpaid Utah property taxes, repairs, and 180 days of holding costs. Use Analyze a deal (Fix and sell) to find your walk-away price."
+      detail: "Add any senior mortgage, unpaid Utah property taxes, repairs, and 180 days of holding costs. Use Analyze a deal (Fix and flip) to find your walk-away price."
     },
     {
       title: "Bid and pay as the notice requires",
@@ -3655,7 +3659,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "#/bank-owned"
     }
   ],
-  team: [TEAM.agent, TEAM.mortgage, TEAM.title, TEAM.offerInspector, TEAM.insurance],
+  team: [TEAM.agent, TEAM.mortgage, TEAM.offerTitle, TEAM.offerInspector, TEAM.offerInsurance],
   lastReviewed: "2026-10-03",
   state: 'UT'
 },
@@ -3793,7 +3797,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "#/short-sales"
     }
   ],
-  team: [TEAM.agent, TEAM.mortgage, TEAM.title, TEAM.offerInspector, TEAM.attorney],
+  team: [TEAM.agent, TEAM.mortgage, TEAM.offerTitle, TEAM.offerInspector, TEAM.offerAttorney, TEAM.offerInsurance],
   lastReviewed: "2026-10-03",
   state: 'UT'
 },

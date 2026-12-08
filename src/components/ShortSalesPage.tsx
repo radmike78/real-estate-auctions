@@ -7,7 +7,7 @@ import { IconCheckList, IconFlag, IconGavel, IconLayers, IconSteps, IconStop } f
 import SaleDocsPanel from './SaleDocsPanel';
 import ByState, { hasLines } from './ByState';
 import StatePicker from './StatePicker';
-import { useMyState } from '../lib/myState';
+import { getMyState, nameYourState, useMyState } from '../lib/myState';
 import { stateByCode } from '../lib/regions';
 import { DEFICIENCY, DISCLOSURES, NOTES, OWNERS } from '../lib/states/shortSales';
 import AdSpot from './AdSpot';
@@ -32,7 +32,7 @@ function MySaleDocs() {
 
 const STEPS: [string, string][] = [
   ['Get pre-approved or show proof of funds', 'The lender reviewing a short sale wants to know you can close. Send a pre-approval letter or bank statement in with your offer.'],
-  ['Hire a buyer’s agent who has closed short sales', 'Short sales are listed on the MLS (the database agents use), marked “Short Sale” or “Subject to lender approval.” An experienced agent can find them, including new listings, and knows how each lender works.'],
+  ['Many buyers hire a buyer’s agent who has closed short sales', 'Short sales are listed on the MLS (the database agents use), marked “Short Sale” or “Subject to lender approval.” An experienced agent can find them, including new listings, and knows how each lender works.'],
   ['Make an offer “subject to lender approval”', 'The seller accepts first. Then the listing agent sends your offer, the seller’s hardship documents and a net sheet to the lender or lenders. Your earnest money is usually held in escrow.'],
   ['Wait for the lender’s decision', 'Approval often takes weeks to a few months, and longer when there is a second mortgage, mortgage insurance or an HOA balance. The lender may approve, reject or counter at a higher price.'],
   ['Get the approval letter, then finish due diligence', 'Read the approval terms: price, closing deadline, and who pays which costs. Complete your inspection and appraisal within your contract periods.'],
@@ -46,7 +46,7 @@ const RISKS: [string, string][] = [
   ['Foreclosure can happen first', 'If the owner is in foreclosure, the trustee sale may go ahead before approval arrives. Ask whether a sale date has been postponed for the short sale.'],
   ['Usually sold as-is', 'Sellers rarely make repairs or give credits. Budget for repairs and get a full inspection.'],
   ['“Approved” prices aren’t always bargains', 'Lenders approve prices close to market value, based on their own appraisal or a broker’s price opinion.'],
-  ['Watch for fraud', 'Never pay a side fee to a seller, agent or "negotiator" outside escrow. Any payment must be disclosed to the lender. Be wary of anyone asking you to wire money.'],
+  ['Watch for fraud', 'A side fee paid to a seller, agent or "negotiator" outside escrow doesn’t appear on the closing statement the lender approved, so the lender doesn’t know about it; it can void the approval or be mortgage fraud.* Be wary of anyone asking you to wire money.'],
   ['Occupied homes', 'Confirm the home will be vacant at closing, and whether any tenant has rights under a lease.'],
 ];
 
@@ -130,15 +130,15 @@ export const SECTIONS: DrillSection[] = [
     title: "Don’t contact homeowners",
     icon: <IconStop />,
     tone: 'stop',
-    summary: 'Why you should find short sales through an agent, never by approaching owners',
+    summary: 'Finding short sales through listings and agents, not by approaching owners',
     content: () => (
       <>
         <p>
           Don’t go looking for short sales by contacting homeowners who are behind on payments. If an owner decides to sell, a licensed
           agent usually lists the home on the MLS; ask your agent. To follow a property’s foreclosure status without contacting anyone,
-          use the <a href="#/pre-foreclosures">pre-foreclosure tracker</a>.
+          the <a href="#/pre-foreclosures">pre-foreclosure tracker</a> says where the notices are filed.
         </p>
-        <h3 className="topic-head">The law in your state</h3>
+        <h3 className="topic-head">{nameYourState('The law in your state', getMyState())}</h3>
         <ByState lines={OWNERS} />
       </>
     ),
@@ -167,7 +167,7 @@ export default function ShortSalesPage({ section }: { section?: string }) {
       {!open && (
         <div className="notice" role="note">
           <strong>How to find short sales:</strong> no government list exists. They’re listed on the MLS, the database agents use, marked
-          “Short Sale.” Work with a licensed buyer’s agent. <a href="#/pros/agent">How to find a short-sale agent&nbsp;→</a>
+          “Short Sale.” Many buyers work with a licensed buyer’s agent who knows short sales. <a href="#/pros/agent">How to find a short-sale agent&nbsp;→</a>
         </div>
       )}
 
@@ -176,7 +176,7 @@ export default function ShortSalesPage({ section }: { section?: string }) {
         : 'How short sales work, how to buy one step by step, the risks, and the rules in Nevada, California, Arizona, Utah and Texas. Pick your state to see only its rules.'}</p>}
       <StatePicker label="Where is the home?" />
 
-      <DrillDown sections={SECTIONS} active={section} baseHref="#/short-sales" label="Short sale guide" />
+      <DrillDown sections={SECTIONS.map((x) => ({ ...x, title: nameYourState(x.title, state) }))} active={section} baseHref="#/short-sales" label="Short sale guide" />
 
       <p className="muted small ss-general">General information only, not legal, tax or financial advice. If you’re the seller, ask a tax professional and an attorney whether you could still owe the lender afterward (a deficiency) and what the tax consequences are.</p>
       <Disclaimer kind="sales" compact />

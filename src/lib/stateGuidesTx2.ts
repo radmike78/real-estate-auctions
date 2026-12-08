@@ -74,7 +74,7 @@ export const TX_GUIDES_2: Playbook[] = [
     },
     {
       title: "Set your maximum bid",
-      detail: "Add any senior mortgage, unpaid Texas property taxes, repairs, and 180 days of holding costs. Use Analyze a deal (Fix and sell) to find your walk-away price."
+      detail: "Add any senior mortgage, unpaid Texas property taxes, repairs, and 180 days of holding costs. Use Analyze a deal (Fix and flip) to find your walk-away price."
     },
     {
       title: "Bid and pay as the notice requires",
@@ -364,7 +364,7 @@ export const TX_GUIDES_2: Playbook[] = [
       url: "#/bank-owned"
     }
   ],
-  team: [TEAM.agent, TEAM.mortgage, TEAM.title, TEAM.offerInspector, TEAM.insurance],
+  team: [TEAM.agent, TEAM.mortgage, TEAM.offerTitle, TEAM.offerInspector, TEAM.offerInsurance],
   lastReviewed: "2026-10-05",
   state: 'TX'
 },
@@ -506,7 +506,7 @@ export const TX_GUIDES_2: Playbook[] = [
       url: "#/short-sales"
     }
   ],
-  team: [TEAM.agent, TEAM.mortgage, TEAM.title, TEAM.offerInspector, TEAM.attorney],
+  team: [TEAM.agent, TEAM.mortgage, TEAM.offerTitle, TEAM.offerInspector, TEAM.offerAttorney, TEAM.offerInsurance],
   lastReviewed: "2026-10-05",
   state: 'TX'
 },

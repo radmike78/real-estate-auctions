@@ -86,13 +86,10 @@ function bidForAllIn(i: BuyInputs, limit: number): number {
   return Math.max(0, Math.floor((limit - fixed) / perBid));
 }
 
-/**
- * The loan at a price: on the lower of price and value for a purchase loan, on the value for a later refinance (on the
- * price until a value is entered: no example value inflates it).
- */
+/** The loan at a price: on the lower of price and value for a purchase loan, on the value for a later refinance. */
 export function loanAt(i: LoanInputs, price: number, onPrice = false): number {
   const pct = Math.min(nz(i.loanPct), 100) / 100;
-  if (!onPrice) return (nz(i.value) || nz(price)) * pct;
+  if (!onPrice) return nz(i.value) * pct;
   const base = nz(i.value) > 0 ? Math.min(nz(price), nz(i.value)) : nz(price);
   return base * pct;
 }
@@ -188,7 +185,8 @@ function hold(i: BuyInputs & LoanInputs, noi: number, limit: (loanNet: number, c
     reserves: r2(reserves),
     debtService: r2(debtService),
     cashFlow: r2(cashFlow),
-    dscr: dscr === null ? null : Math.round(dscr * 100) / 100,
+    // Full precision: dscrText rounds it down for display, so a hair under a minimum never reads as meeting it.
+    dscr,
     // Eligibility uses full precision; rounding is presentation only.
     loanOk: dscr === null || dscr >= nz(minDscr),
     loanNet: r2(loanNet),
@@ -266,7 +264,7 @@ export function rentAtPrice(i: RentInputs, price: number, onPrice = false) {
     cashOnCash: cashIn > 0 ? cashFlow / cashIn : null,
     capOnPrice: nz(price) > 0 ? n.noi / nz(price) : null,
     capOnCost: allIn > 0 ? n.noi / allIn : null,
-    dscr: debtService > 0 ? Math.round((n.noi / debtService) * 100) / 100 : null,
+    dscr: debtService > 0 ? n.noi / debtService : null,
   };
 }
 
@@ -275,9 +273,10 @@ export function rentStress(i: RentInputs, price = nz(i.value), onPrice = false):
   const at = (patch: Partial<RentInputs>, oneOff = 0) => r2(rentMonthlyCashFlow({ ...i, ...patch }, price, onPrice) - oneOff / 12);
   const rows = [
     { key: 'base', label: 'As entered', monthly: at({}) },
-    { key: 'rent', label: 'Rent 10% lower', monthly: at({ monthlyRent: nz(i.monthlyRent) * 0.9 }) },
+    // (No rent counted: a lower rent or an empty spell changes nothing.)
+    ...(nz(i.monthlyRent) > 0 ? [{ key: 'rent', label: 'Rent 10% lower', monthly: at({ monthlyRent: nz(i.monthlyRent) * 0.9 }) }] : []),
     { key: 'insurance', label: 'Insurance up $1,200 a year', monthly: at({ insuranceYear: nz(i.insuranceYear) + 1200 }) },
-    { key: 'vacant', label: 'Empty for two months', monthly: at({ vacancyPct: Math.max(nz(i.vacancyPct), 100 / 6) }) },
+    ...(nz(i.monthlyRent) > 0 ? [{ key: 'vacant', label: 'Empty for two months', monthly: at({ vacancyPct: Math.max(nz(i.vacancyPct), 100 / 6) }) }] : []),
     { key: 'tax', label: 'Property tax 20% higher', monthly: at({ propertyTaxYear: nz(i.propertyTaxYear) * 1.2 }) },
     { key: 'repair', label: 'A $5,000 repair this year', monthly: at({}, 5000) },
   ];
@@ -286,15 +285,19 @@ export function rentStress(i: RentInputs, price = nz(i.value), onPrice = false):
 }
 
 /** The deal in plain words: what it earns, what could break it, and what to check before going further. */
-export function explainRent(i: RentInputs, price = nz(i.value), onPrice = false): string[] {
+export function explainRent(i: RentInputs, price = nz(i.value), onPrice = false, living = false, auction = false, after = false): string[] {
   const money = (n: number) => `$${Math.round(Math.abs(n)).toLocaleString('en-US')}`;
   const stress = rentStress(i, price, onPrice);
   const base = stress[0].monthly;
   const out: string[] = [];
-  if (base <= 0) {
-    out.push(`With your numbers, this rental loses about ${money(base)} a month after all costs${nz(i.loanPct) > 0 ? ' and the loan payment' : ''}. Unless the rent can be higher or the costs lower, it isn’t a rental that pays for itself.`);
+  if (living && Math.round(Math.abs(base)) === 0) {
+    out.push('With these numbers, the rent you collect about breaks even with every cost. Compare what living there costs you with what you pay to live where you are now.');
+  } else if (base <= 0 && living) {
+    out.push(`With these numbers, living there costs you about ${money(base)} a month${nz(i.monthlyRent) > 0 ? ' after the rent you collect' : ''}${nz(i.loanPct) > 0 ? `${nz(i.monthlyRent) > 0 ? ' and' : ', with'} the loan payment` : ''}. Compare that with what you pay to live where you are now.`);
+  } else if (base <= 0) {
+    out.push(`With these numbers, this rental loses about ${money(base)} a month after all costs${nz(i.loanPct) > 0 ? ' and the loan payment' : ''}. Unless the rent can be higher or the costs lower, it isn’t a rental that pays for itself.`);
   } else {
-    out.push(`With your numbers, this rental brings in about ${money(base)} a month after all costs${nz(i.loanPct) > 0 ? ' and the loan payment' : ''}.`);
+    out.push(living ? `With these numbers, the rent you collect covers every cost${nz(i.loanPct) > 0 ? ' and the loan payment' : ''}, with about ${money(base)} a month to spare.` : `With these numbers, this rental brings in about ${money(base)} a month after all costs${nz(i.loanPct) > 0 ? ' and the loan payment' : ''}.`);
     const breaks = stress.slice(1).filter((s) => s.monthly < 0);
     if (breaks.length) out.push(`It turns negative if any of these happen: ${breaks.map((s) => s.label.toLowerCase()).join('; ')}.`);
     const ins = stress.find((s) => s.key === 'insurance')!;
@@ -302,9 +305,11 @@ export function explainRent(i: RentInputs, price = nz(i.value), onPrice = false)
     if (!breaks.length) out.push('It stays positive in every stress test below.');
   }
   if (!(nz(i.capexPct) > 0)) out.push('You set nothing aside for big replacements like the roof, HVAC and water heater. Leaving them out is the most common way rental numbers look better than they are.');
-  if (nz(i.vacancyPct) < 5) out.push(`Your vacancy of ${nz(i.vacancyPct)}% is below the 5–8% that’s common for homes.`);
-  if (!(nz(i.managementPct) > 0)) out.push('You assumed you’ll manage it yourself. If you later hire a property manager, that fee comes out of your cash flow.');
-  out.push('Before you go further, check the rent against homes that actually rented nearby, get an insurance quote, ask the county what the property tax will be after you buy, and have the roof and systems inspected.');
+  if (nz(i.monthlyRent) > 0 && nz(i.vacancyPct) < 5) out.push(`Your vacancy of ${nz(i.vacancyPct)}% is below the 5–8% that’s common for homes.`);
+  const rented = nz(i.monthlyRent) > 0;
+  if (rented && !(nz(i.managementPct) > 0)) out.push('You assumed you’ll manage it yourself. If you later hire a property manager, that fee comes out of your cash flow.');
+  if (after) { out.push(rented ? 'Now that you’ve won or bought it: check the rent against homes that actually rented nearby (after any redemption period, when you can rent it), keep the insurance current, and confirm the property tax after purchase with the county.' : 'Now that you’ve won or bought it: keep the insurance current and confirm the property tax after purchase with the county.'); return out; }
+  out.push(rented ? `Before you go further, check the rent against homes that actually rented nearby, get an insurance quote, ask the county what the property tax will be after you buy, and ${auction ? 'look the outside over from the street (at an auction you usually can’t see inside, so budget for what you can’t check)' : 'have the roof and systems inspected'}.` : `Before you go further, get an insurance quote, ask the county what the property tax will be after you buy, and ${auction ? 'look the outside over from the street (at an auction you usually can’t see inside, so budget for what you can’t check)' : 'have the roof and systems inspected'}.`);
   return out;
 }
 
@@ -383,7 +388,7 @@ export function lienYield(raw: LienInputs): { interest: number; payoff: number; 
 export const RENT_DEFAULTS: RentInputs = {
   cashAvailable: 0, buyerPremiumPct: 0, transferTaxPer500: 2.55, survivingLiens: 0, titleLegal: 500, possession: 300, repairs: 25_000, contingencyPct: 15,
   monthlyRent: 2_200, vacancyPct: 6, propertyTaxYear: 2_400, insuranceYear: 1_400, hoaMonthly: 0, managementPct: 8, maintenancePct: 5, capexPct: 5,
-  value: 0, loanPct: 0, ratePct: 7.5, years: 30, loanCostPct: 2, targetCocPct: 8, minDscr: 1.25, reserveCash: 0, atPrice: 0,
+  value: 350_000, loanPct: 0, ratePct: 7.5, years: 30, loanCostPct: 2, targetCocPct: 8, minDscr: 1.25, reserveCash: 0, atPrice: 0,
 };
 
 export const COMMERCIAL_DEFAULTS: CommercialInputs = {
@@ -526,7 +531,7 @@ export function lenderView(i: RentInputs, price: number, onPrice = false) {
     /** 75% of the rent minus PITIA: what a conventional lender adds to (or takes from) your monthly income. */
     conventionalNet: r2(rent * 0.75 - pitia),
     /** Rent ÷ PITIA; null with no payment. */
-    dscr: pitia > 0 ? Math.round((rent / pitia) * 100) / 100 : null,
+    dscr: pitia > 0 ? rent / pitia : null,
     loan: base.loan,
   };
 }
@@ -582,8 +587,102 @@ export function strCompare(i: RentInputs, s: StrInputs, strTaxFactor = 1) {
 
 /**
  * Before the loan on a listed home was sized on your price, its rent calculator started with a $350,000 appraised value
- * example. Numbers saved then still hold it, unmarked: unless you typed it, it's dropped (the loan uses your price).
+ * example. A listed home's numbers saved then still hold it, unmarked: unless you typed it, it's dropped (the loan uses
+ * your price). An auction rental keeps its value: it's the example value after repairs that a later refinance uses.
  */
-export function withoutOldValueExample(v: RentInputs, _offer: boolean, typed: ReadonlySet<string>): RentInputs {
-  return v.value === 350_000 && !typed.has('value') ? { ...v, value: 0 } : v;
+export function withoutOldValueExample(v: RentInputs, offer: boolean, typed: ReadonlySet<string>): RentInputs {
+  return offer && v.value === RENT_DEFAULTS.value && !typed.has('value') ? { ...v, value: 0 } : v;
+}
+
+/**
+ * An auction rental's later refinance with no real value after repairs yet (a loan entered, the value still our example,
+ * or blank): its loan and return aren't the property's. A blank value means no refinance is counted at all.
+ */
+export function refiOnExampleValue(v: RentInputs, offer: boolean, typed: ReadonlySet<string>): boolean {
+  return !offer && v.loanPct > 0 && (!(v.value > 0) || (v.value === RENT_DEFAULTS.value && !typed.has('value')));
+}
+
+/** How a refinance with no real value after repairs is figured, in words (for refiOnExampleValue's case). */
+export const refiValueWords = (value: number) => (value > 0 ? `the loan is on our example value after repairs` : 'no refinance is counted until you enter the value after repairs');
+
+/**
+ * A listed home's "cash you can put in" starts from My plan's investable cash. Until you type your own figure there, it
+ * follows My plan (so changing My plan updates the deal everywhere); a figure you typed stays yours.
+ */
+export function withPlanCash<T extends { cashAvailable: number }>(v: T, offer: boolean, typed: ReadonlySet<string>, planCash: number): T {
+  if (!offer || typed.has('cashAvailable')) return v;
+  const cash = planCash > 0 ? Math.round(planCash) : 0;
+  return v.cashAvailable === cash ? v : { ...v, cashAvailable: cash };
+}
+
+/**
+ * No realistic price fits your cash: the cash you can put in caps the price at nothing (it doesn't cover the repairs
+ * and costs), or at under a tenth of what the deal itself supports (or of the value, when nothing else caps it). Only
+ * the cash is to blame: when the deal fails without the cash limit too, it's the property's numbers, not this.
+ */
+export function noRealisticPrice(r: HoldResult, uncapped: HoldResult, value: number): boolean {
+  if (r.limitedBy !== 'cash' || uncapped.noBidWorks) return false;
+  // The deal's own price is under a tenth of the value: the property's numbers are the problem, so more cash wouldn't fix
+  // it (cashAndPropertyWeak words that case).
+  if (nz(value) > 0 && Number.isFinite(uncapped.maxBid) && uncapped.maxBid < nz(value) * 0.1) return false;
+  // The cash doesn't even cover the costs, while the deal works without that limit: the cash is short.
+  if (r.noBidWorks) return true;
+  if (!Number.isFinite(r.maxBid)) return false;
+  // What the deal itself supports, else a tenth of the value, else (no target, no value) a year of its income.
+  const floor = Number.isFinite(uncapped.maxBid) && uncapped.maxBid > 0 ? uncapped.maxBid * 0.1 : nz(value) > 0 ? nz(value) * 0.1 : Math.max(0, r.noi);
+  return floor > 0 && r.maxBid < floor;
+}
+
+/** The cash doesn't cover the costs, and the deal itself supports under a tenth of the value: both are short. */
+export function cashAndPropertyWeak(r: HoldResult, uncapped: HoldResult, value: number): boolean {
+  return r.noBidWorks && r.limitedBy === 'cash' && !uncapped.noBidWorks && Number.isFinite(uncapped.maxBid) && nz(value) > 0 && uncapped.maxBid < nz(value) * 0.1;
+}
+
+/**
+ * FHA's yearly mortgage insurance, per month, on a purchase loan over 80% of the price (HUD Mortgagee Letter 2023-05,
+ * loans over 15 years): 0.50% / 0.55% a year (95% or less / over 95% of value) up to a $726,200 base loan, 0.70% / 0.75%
+ * above it. Null when it doesn't apply (no price, 80% or less, or a 15-year loan, which pays a lower rate).
+ */
+export function fhaMonthlyMi(v: Pick<RentInputs, 'atPrice' | 'value' | 'loanPct' | 'years'>): { rate: number; monthly: number } | null {
+  if (!(nz(v.atPrice) > 0) || !(nz(v.loanPct) > 80) || (nz(v.years) > 0 && nz(v.years) <= 15)) return null;
+  const base = nz(v.value) > 0 ? Math.min(nz(v.atPrice), nz(v.value)) : nz(v.atPrice);
+  const loan = base * nz(v.loanPct) / 100;
+  const rate = (loan > 726200 ? 0.70 : 0.50) + (nz(v.loanPct) > 95 ? 0.05 : 0);
+  return { rate, monthly: Math.round(loan * rate / 100 / 12) };
+}
+
+/** Income coverage for display: two decimals, rounded down (a hair under a minimum never reads as meeting it). */
+export const dscrText = (x: number) => (Math.floor(x * 100 + 1e-6) / 100).toFixed(2);
+/** Return on cost (a fraction) misses a cap-rate target (%), with float slack: an exact 7.25% isn't a miss (0.0725 × 100 = 7.2499…). */
+// Targets with more than six decimals are compared as numbers (the figure shown stops at six).
+export const capMisses = (x: number, targetPct: number) => ((String(targetPct).split('.')[1]?.length ?? 0) > 6 ? x * 100 < targetPct * (1 - 1e-12) : Number(capText(x, targetPct)) < targetPct - 1e-12);
+
+/** A return on cost (a fraction) as a percent with one decimal, rounded down, so 8.96% never reads as a 9% target met. */
+export const capText = (x: number, target = 0) => {
+  // As many decimals as the target has (one to six: two for a 7.25% target), so a met target never reads below itself.
+  const d = Math.min(6, Math.max(1, String(target).split('.')[1]?.length ?? 0));
+  const f = 10 ** (d + 2);
+  // Toward zero for a loss too, so a tiny loss reads 0.0%, not -0.1%.
+  const v = Math.sign(x) * Math.floor(Math.abs(x) * f + 1e-6) / 10 ** d;
+  return (v === 0 ? 0 : v).toFixed(d);
+};
+
+/** What to do when no realistic price fits your cash, one wording for the calculators and the packet. */
+export function noRealisticAdvice(offer: boolean, hasLoan: boolean): string {
+  if (hasLoan) return 'Bring more cash, or skip this one.';
+  return offer ? 'Bring more cash, plan a loan with a lender, or skip this one.' : 'Bring more cash, line up financing with a lender before the sale (an auction wants the full amount by its payment deadline), or skip this one.';
+}
+
+/**
+ * Keep and rent's verdict at your price, one rule for Analyze, My deals and the packet: short of cash is bad; a
+ * refinance on our example value, or a monthly cost of living there, is neutral (not this property's result); living
+ * there with rent to spare is good (the investor's return target doesn't apply); otherwise good when cash flow is
+ * positive and the return meets the target.
+ */
+export function rentVerdict(o: { cashFlow: number; cashOnCash: number | null; targetPct: number; cashShort: boolean; exampleRefi: boolean; living: boolean; /** The income covers the loan payments by less than the minimum set (an investor's test). */ coverageShort?: boolean }): 'good' | 'bad' | 'neutral' {
+  if (o.cashShort) return 'bad';
+  if (o.coverageShort && !o.living && !o.exampleRefi) return 'bad';
+  if (o.exampleRefi || (o.living && o.cashFlow <= 0)) return 'neutral';
+  if (o.living) return 'good';
+  return o.cashFlow > 0 && (o.cashOnCash === null || !capMisses(o.cashOnCash, o.targetPct)) ? 'good' : 'bad';
 }

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { stateByCode } from '../lib/regions';
+import { countyName, stateByCode } from '../lib/regions';
+import { useMyArea } from '../lib/myArea';
+import { COUNTY_OFFICES } from '../lib/countyOffices';
 import { isCertificateSourceUrl, isOfficialUrl } from '../feed/verify';
 import SidCertificates from './SidCertificates';
 import IrsSales from './IrsSales';
@@ -48,6 +50,12 @@ export default function LivePage() {
   const [cls, setCls] = useState<ClassFilter>('all');
   // County sales: the visitor's state only, until they ask for every state.
   const [myState] = useMyState();
+  // (A Nevada reader's own county: its treasurer's sale page, not Clark's, when another county is chosen.)
+  const [area] = useMyArea();
+  const nvCounty = area?.state === 'NV' && area.county ? area.county : 'Clark';
+  const nvOffice = COUNTY_OFFICES[`NV/${nvCounty}`];
+  const nvSaleUrl = nvCounty === 'Clark' ? 'https://treasurer.clarkcountynv.gov/auction/Auction/AuctionList' : nvOffice?.taxSale?.url ?? nvOffice?.treasurer?.url ?? '#/find-deals';
+  const nvTreasurer = `${countyName(nvCounty)} Treasurer`;
 
   // Keep "x min ago" and the expiry check current in an open tab.
   useEffect(() => {
@@ -76,7 +84,7 @@ export default function LivePage() {
         Counties post their own property lists for these sales. Open the list on the county’s site to see every property, its parcel number
         and minimum bid. Lists change up to the sale as owners pay their taxes, so check the county’s latest list before you bid.
       </p>
-      {countySales.length > 0 ? <CountySales sales={countySales} /> : <OwlNote>No upcoming county tax sales listed for {stateName} yet.</OwlNote>}
+      {countySales.length > 0 ? <CountySales sales={countySales} /> : <OwlNote>{stateName ? `No upcoming county tax sales listed for ${stateName} yet.` : 'Choose your state to see its upcoming county tax sales.'}</OwlNote>}
 
     </section>
   );
@@ -84,7 +92,7 @@ export default function LivePage() {
     <main className="page">
       <PageHero
         title={<>Live <span className="grad">tax sales</span></>}
-        sub={`Upcoming ${stateName ?? 'local'} county tax sales and verified IRS sales in your selected state. Read each official sale notice before bidding.`}
+        sub={`Upcoming ${stateName ?? 'local'} county tax sales and verified IRS sales in ${stateName ?? 'your selected state'}. Read each official sale notice before bidding.`}
       />
       {!result && <p>Verifying listings…</p>}
       {result && nothingLive && otherState && !blocked && !expired && (
@@ -99,18 +107,18 @@ export default function LivePage() {
       {otherState && countySection}
 
       {result && nothingLive && !(otherState && !blocked && !expired) && (
-        <EmptyState title={blocked ? 'No live listings shown' : expired ? 'Listings are being re-verified' : 'No verified listings in your selected state right now'}>
+        <EmptyState title={blocked ? 'No live listings shown' : expired ? 'Listings are being re-verified' : `No verified listings in ${stateName ?? 'your selected state'} right now`}>
           <p>
             {blocked
               ? "The latest data didn't pass our security checks, so for your safety nothing is shown until verified data is published."
               : expired
                 ? 'The last verification has expired, so listings are hidden until fresh data is published.'
-                : 'No property sales are verified for your selected state right now. Check your county’s official lists through Find deals.'}
+                : `No property sales are verified for ${stateName ?? 'your selected state'} right now. Check your county’s official lists through Find deals.`}
           </p>
           <p>
             Meanwhile, check the{' '}
-            <a href={myState === 'NV' ? 'https://treasurer.clarkcountynv.gov/auction/Auction/AuctionList' : '#/find-deals'}>
-              {myState === 'NV' ? 'Clark County Treasurer’s official sale list ↗' : 'Your county’s official sale lists →'}
+            <a href={myState === 'NV' ? nvSaleUrl : '#/find-deals'}>
+              {myState === 'NV' ? (nvCounty === 'Clark' ? 'Clark County Treasurer’s official sale list ↗' : nvOffice?.taxSale?.contactOnly ? `${nvTreasurer} (contact the office for the next sale) ↗` : `${nvTreasurer}’s tax sale page ↗`) : 'your county’s official sale lists →'}
             </a>{' '}
             and the{' '}
             <a href="https://www.irsauctions.gov/" target="_blank" rel="noreferrer noopener">
@@ -161,7 +169,7 @@ export default function LivePage() {
       ) : (
         <section aria-labelledby="treasurer-head">
           <h2 id="treasurer-head">Before you register: ask the Treasurer</h2>
-          <ScriptBox to={SALE_SCRIPTS.deed[0].to} script={SALE_SCRIPTS.deed[0].script} note="Call or email the Clark County Treasurer’s tax sale office using the contact on the official notice. Then read the full checklist in the tax sale guide." />
+          <ScriptBox to={SALE_SCRIPTS.deed[0].to} script={SALE_SCRIPTS.deed[0].script} note={`Call or email the ${myState === 'NV' ? nvTreasurer : 'county treasurer'}’s tax sale office using the contact on the official notice. Then read the full checklist in the tax sale guide.`} />
           <p><a className="btn" href="#/playbooks/tax/documents">Documents for a tax sale&nbsp;→</a></p>
         </section>
       )}

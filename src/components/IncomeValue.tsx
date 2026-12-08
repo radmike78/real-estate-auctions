@@ -63,7 +63,7 @@ export default function IncomeValue({ propertyId, onUse }: { propertyId: string;
           ))}
           </div>
         </fieldset>
-        <div className="income-result" aria-live="polite">
+        <div className="income-result" data-result>
           <dl className="mini">
             <div><dt>Gross rent a year</dt><dd>{fmtMoney(r.grossAnnual)}</dd></div>
             <div><dt>Collected after vacancy</dt><dd>{fmtMoney(r.collected)}</dd></div>

@@ -297,7 +297,7 @@ export const PROPERTY_WHY = {
       },
       {
         who: "Mall and big-box investors",
-        text: "Department stores and large chains have closed many locations as shopping habits change. Don’t buy a mall or big-box store on a low price alone.",
+        text: "Department stores and large chains have closed many locations as shopping habits change. A low price alone may not make a mall or big-box store a good buy: check the tenants and the local demand first.",
         example: "In October 2018, Sears Holdings filed for Chapter 11. It said it would close 142 more Sears and Kmart stores.",
         source: {
           label: "Associated Press via PBS NewsHour (Oct. 15, 2018)",
@@ -557,7 +557,7 @@ export const PROPERTY_WHY = {
       {
         who: "Buyers at government auctions",
         text: "Government agencies sometimes sell land at public auction, with clear rules and published terms. Clear rules don’t mean a good lot, so check access, water and zoning before you bid.",
-        example: "In January 2014, the BLM auctioned 440 acres in 28 parcels in Clark County, Nevada. Buyers paid 20% down on sale day and the rest within 180 days.",
+        example: "In January 2014, the BLM auctioned 440 acres in 28 parcels in Clark County, Nevada. Winning bidders were required to pay 20% by 3:30 p.m. on sale day and the rest within 180 days.",
         source: {
           label: "Bureau of Land Management press release (Jan. 2014)",
           url: "https://www.blm.gov/press-release/blm-sell-440-acres-auction"
@@ -585,7 +585,7 @@ export const PROPERTY_WHY = {
       },
       {
         who: "Anyone who may need cash quickly",
-        text: "Fewer lenders make land loans, and fewer buyers shop for land, so it can take a long time to sell. Only buy land with money you won’t need for years."
+        text: "Fewer lenders make land loans, and fewer buyers shop for land, so it can take a long time to sell. Money put into land can be tied up for years: whether that fits depends on your situation, finances and risk tolerance."
       },
       {
         who: "Buyers who skip due diligence",

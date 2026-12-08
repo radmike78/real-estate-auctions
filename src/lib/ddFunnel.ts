@@ -26,14 +26,28 @@ export const DD_STEPS: DdStep[] = [
   { key: 'land', title: 'Review access, zoning and environment', why: 'Landlocked lots, flood zones, code cases and open permits all cost money.', how: 'The plat and easements, FEMA flood map, code enforcement and permit history.', areas: ['Easements and restrictions', 'Flood, wildfire, environmental', 'Code violations / demolition', 'Building permits'] },
   { key: 'occupancy', title: 'Assess occupancy and condition', why: 'You usually can’t go inside, and occupants may have to be evicted.', how: 'Drive by, look for signs of occupancy, and budget repairs from the outside plus a contingency.', who: 'Contractor or inspector', areas: ['Occupancy', 'Repair exposure'] },
   { key: 'redemption', title: 'Check redemption and title insurance', why: 'Redemption periods tie up your money; some deeds can’t be insured right away.', how: 'Read the redemption rules for this sale type and ask a title company what they’ll insure.', who: 'Title company', areas: ['Redemption rights', 'Title insurance availability'] },
-  { key: 'max-bid', title: 'Set your maximum bid', why: 'Overbidding is the most common way a good property becomes a bad deal.', how: 'Run Analyze a deal (Fix and sell) with your own comps and quotes, and decide your walk-away number.', areas: [] },
+  { key: 'max-bid', title: 'Set your maximum bid', why: 'Overbidding is the most common way a good property becomes a bad deal.', how: 'Run Analyze a deal (Fix and flip) with your own comps and quotes, and decide your walk-away number.', areas: [] },
   { key: 'review', title: 'Get a professional review', why: 'Lien priority and sale validity are legal questions.', how: 'Have a title company or real estate attorney review your findings before you bid.', who: 'Title company or attorney', areas: [] },
 ];
 
+/** A bank-owned home is bought by offer through escrow: the steps that assume an auction are worded for that. */
+const REO_STEP: Record<string, Partial<DdStep>> = {
+  status: { title: 'Confirm it’s still for sale', why: 'A bank-owned home can go under contract with another buyer at any time.', how: 'Ask the listing broker, or check the lender’s site, before you write an offer.' },
+  occupancy: { why: 'You can usually inspect during the contract’s inspection period, and someone may still live there.', how: 'Schedule an inspection within the contract’s deadline, and ask the listing broker whether the home will be delivered vacant.' },
+  parcel: { why: 'Make sure the listing is the home you think it is: the parcel, its lot and what the lender is selling.' },
+  value: { why: 'Our value is an estimate. Your profit depends on real sold comps, not the asking price.' },
+  redemption: { title: 'Confirm title insurance', why: 'A bank-owned home has no redemption period after you buy, but you still want an owner’s title insurance policy.', how: 'Ask the title company to confirm it will issue an owner’s policy, and read its exceptions.' },
+  'max-bid': { title: 'Set your maximum offer', why: 'Overpaying is the most common way a good property becomes a bad deal.' },
+  liens: { why: 'Most liens are paid off at closing, but some can stay with the property.', how: 'Read the title commitment: it lists every lien and which ones escrow will pay off.' },
+  courts: { why: 'A pending lawsuit can cloud title.', how: 'Ask the title company whether any court case affects the property.' },
+  review: { why: 'Title problems and the lender’s addendum can shift costs to you.', how: 'Have a title company or real estate attorney review the contract, the lender’s addendum and the title commitment before your deadlines pass.' },
+};
 export function ddSteps(p: Property): (DdStep & { checks: Check[]; worst: Check['result'] | null })[] {
   const report = diligenceReport(p);
+  const reo = p.sale?.saleType === 'REO';
   const rank = { flag: 3, review: 2, manual: 1, ok: 0 } as const;
-  return DD_STEPS.map((s) => {
+  return DD_STEPS.map((s0) => {
+    const s = reo && REO_STEP[s0.key] ? { ...s0, ...REO_STEP[s0.key] } : s0;
     const checks = report.filter((c) => s.areas.includes(c.area));
     const worst = checks.reduce<Check['result'] | null>((w, c) => (w === null || rank[c.result] > rank[w] ? c.result : w), null);
     return { ...s, checks, worst };
