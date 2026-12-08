@@ -2973,7 +2973,7 @@ describe('round 39: Eureka sealed-bid sale', () => {
     saveDeals([ph]);
     const pr = { ...EMPTY_PACKET, dates: [...rows, { when: '', what: 'SID certificate payoff', who: 'City of Henderson' }] };
     const ask = stageTasks(ph, 'contract', pr, now).find((x) => x.key === 'sid-affidavit')!;
-    expect(ask.label).toMatch(/Did a city, town or county file an SID affidavit for another payoff to City of Henderson/);
+    expect(ask.label).toMatch(/Did a city, town or county file an SID affidavit for a payoff to City of Henderson too, on /);
     expect(ask.label).not.toMatch(/^Asked/);
     expect(ask.undo?.undatedOnly).toBe(true);
     // (A reader's reminder to the same payee moves into that payee's blank row, case aside.)
@@ -3019,7 +3019,7 @@ describe('round 39: Eureka sealed-bid sale', () => {
     // TOOLS-4: after the deadline, the reopened question still names the payee whose row has no date.
     const p4 = { ...EMPTY_PACKET, dates: [...set(paid, /^SID certificate payoff/, { when: '2026-11-22', who: 'City of Las Vegas', resolved: true }), { when: '', what: 'SID certificate payoff', who: 'City of Henderson' }] };
     const ask = stageTasks(cl, 'contract', p4, new Date('2026-12-03T20:00:00Z')).find((x) => x.key === 'sid-affidavit')!;
-    expect(ask.label).toMatch(/Was an SID affidavit filed for another payoff to City of Henderson .* paid by Nov 30, 2026/);
+    expect(ask.label).toMatch(/Was an SID affidavit filed for a payoff to City of Henderson too, on .* paid by Nov 30, 2026/);
     expect(ask.record?.label).toMatch(/City of Henderson/);
     expect(ask.tick?.label).toMatch(/sale is void/);
     expect(ask.undo?.undatedOnly).toBe(true);
@@ -3091,7 +3091,7 @@ describe('round 39: Eureka sealed-bid sale', () => {
     const pc = { ...EMPTY_PACKET, dates: [...set(paid, /^SID certificate payoff/, { when: '2026-11-20', who: 'City of Las Vegas', resolved: true }), { when: '', what: 'SID certificate payoff', who: 'City of Henderson' }, { when: '2026-11-27', what: 'SID certificate payoff', who: 'Me', own: true }] };
     savePacket(`analyzed:${cl.id}`, pc);
     expect(sidSiteFor(pc, pc.dates[pc.dates.length - 1])).toBe(-1);
-    expect(dealNextTask(cl, pc, new Date('2026-11-25T20:00:00Z'), 'contract').label).toMatch(/SID affidavit for another payoff to City of Henderson/);
+    expect(dealNextTask(cl, pc, new Date('2026-11-25T20:00:00Z'), 'contract').label).toMatch(/SID affidavit for a payoff to City of Henderson too, on /);
     // TOOLS-4: once every SID row is paid, a "Me" reminder is done.
     const pd = { ...pc, dates: pc.dates.map((x) => (x.who === 'City of Henderson' ? { ...x, when: '2026-11-24', resolved: true } : x)) };
     expect(handledCopy(pd, pd.dates[pd.dates.length - 1])).toBe(true);
