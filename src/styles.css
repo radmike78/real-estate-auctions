@@ -139,6 +139,10 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
 .badge.tone-wait { background: var(--wait-bg); color: var(--wait); }
 .badge.tone-stop { background: var(--stop-bg); color: var(--stop); }
 .badge.tone-info { background: var(--info-bg); color: var(--info); }
+.badge.tone-plain { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+.status-slot:empty { margin: 0; }
+.hero-ctas .btn, .path-next .btn { overflow-wrap: anywhere; min-width: 0; max-width: 100%; }
+.deal-card h3, .deal-card h3 .linkish { overflow-wrap: anywhere; min-width: 0; }
 
 /* Map */
 .map-wrap { position: relative; }

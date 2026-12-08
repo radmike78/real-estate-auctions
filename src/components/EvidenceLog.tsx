@@ -46,7 +46,7 @@ export default function EvidenceLog({ dealId, name, kind, initiallyOpen = false,
                 <label className="field"><span>Open question</span><input type="text" maxLength={600} value={r.open} onChange={(e) => set(a.key, { open: e.target.value })} /></label>
                 <label className="field"><span>Who handles it, by when</span><input type="text" maxLength={200} value={r.owner} onChange={(e) => set(a.key, { owner: e.target.value })} /></label>
               </div>
-              {r.done && r.open.trim() && <p className="muted small" role="status">This area is ticked, so its question counts as closed. If it still needs an answer, untick “{a.title}”.</p>}
+              <p className="muted small status-slot" role="status">{r.done && r.open.trim() ? `This area is ticked, so its question counts as closed. If it still needs an answer, untick “${a.title}”.` : ''}</p>
             </li>
           );
         })}
@@ -97,7 +97,7 @@ export function EvidenceArea({ dealId, dealName, area, askFinding, kind }: { dea
         <label className="field"><span>Who handles it, by when</span><input type="text" maxLength={200} value={r.owner} onChange={(e) => set({ owner: e.target.value })} /></label>
       </div>
       <label className="evidence-done"><input type="checkbox" checked={r.done} onChange={() => set({ done: !r.done })} /> <span>I’ve reviewed this area for this deal</span></label>
-      {r.done && r.open.trim() && <p className="muted small" role="status">This area is ticked, so its question counts as closed. If it still needs an answer, untick it.</p>}
+      <p className="muted small status-slot" role="status">{r.done && r.open.trim() ? 'This area is ticked, so its question counts as closed. If it still needs an answer, untick it.' : ''}</p>
       {askFinding && !r.finding.trim() && <p className="caution" role="status">You marked this step done. Write what you found above, so this deal’s evidence log shows it.</p>}
     </div>
   );

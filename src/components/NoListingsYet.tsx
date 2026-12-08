@@ -40,7 +40,7 @@ const TYPES = [
   { href: '#/short-sales', icon: <IconHome />, title: 'Short sales', summary: 'Sold below the loan balance with the lender’s approval, through an agent' },
   { href: '#/playbooks/commercial', icon: <IconSteps />, title: 'Commercial property', summary: 'Stores, offices, industrial buildings and apartments at forced sales' },
   { href: '#/business-assets', icon: <IconTools />, title: 'Business assets & closures', summary: 'Equipment and businesses sold by courts, trustees and receivers' },
-  { href: '#/pre-foreclosures', icon: <IconClock />, title: 'Pre-foreclosures', summary: 'Not for sale yet. Follow the notices toward an auction', tone: 'stop' as const },
+  { href: '#/pre-foreclosures', icon: <IconClock />, title: 'Pre-foreclosures', summary: 'Not for sale yet. How a foreclosure reaches the auction', tone: 'stop' as const },
 ];
 
 export default function NoListingsYet({ what = 'Property listings' }: { what?: string }) {
