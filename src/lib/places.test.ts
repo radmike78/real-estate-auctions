@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchPlaces, type Place } from './places';
+import { exactPlace, matchPlaces, type Place } from './places';
 import { STATES } from './regions';
 import nv from '../data/places/nv.json';
 import ca from '../data/places/ca.json';
@@ -37,5 +37,14 @@ describe('places (Census 2020)', () => {
     expect(matchPlaces(ca, 'la canada')[0].name).toBe('La Cañada Flintridge'); // accents don't matter
     expect(matchPlaces(nv, '')).toEqual([]);
     expect(matchPlaces(ca, 'san', 5)).toHaveLength(5);
+  });
+
+  it('takes a city typed out in full as that city, when only one place has the name', () => {
+    expect(exactPlace(nv, 'Henderson')?.counties).toEqual(['Clark']);
+    expect(exactPlace(nv, '  henderson ')?.name).toBe('Henderson'); // letter case and spaces don't matter
+    expect(exactPlace(az, 'Peoria')?.counties).toEqual(['Maricopa', 'Yavapai']); // the picker then asks which county
+    expect(exactPlace(nv, 'Hender')).toBeNull(); // part of a name isn't a choice
+    expect(exactPlace(ca, 'Paradise')).toBeNull(); // two places share the name: pick from the list
+    expect(exactPlace(nv, '')).toBeNull();
   });
 });

@@ -706,7 +706,7 @@ export const TX_GUIDES_2: Playbook[] = [
       url: "https://www.ada.gov/topics/title-iii/"
     }
   ],
-  team: [TEAM.commercialBroker, TEAM.title, TEAM.attorney, TEAM.environmental, TEAM.commercialLender, TEAM.insurance, TEAM.contractor, TEAM.propertyManager, TEAM.cpa],
+  team: [TEAM.commercialBroker, TEAM.title, TEAM.attorney, TEAM.environmental, TEAM.commercialLender, TEAM.insurance, TEAM.commercialContractor, TEAM.propertyManager, TEAM.cpa],
   lastReviewed: "2026-10-05",
   state: 'TX'
 }

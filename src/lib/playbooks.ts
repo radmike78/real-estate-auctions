@@ -21,7 +21,8 @@ export interface Playbook {
   plain?: string;
   forSale: boolean;
   glance: { label: string; value: string }[];
-  steps: { title: string; detail: string }[];
+  /** `link`: a page on this site the step names (shown after its text). */
+  steps: { title: string; detail: string; link?: { label: string; href: string } }[];
   survives: { wipedOut: string[]; mayStay: string[] };
   mistakes: { mistake: string; prevent: string }[];
   example: { title: string; story: string; lesson: string };
@@ -174,7 +175,7 @@ const NEVADA: Playbook[] = [
       { label: 'Where listed', value: 'Recorded notices of sale (County Recorder), the trustee named in the notice, and legal newspapers' },
     ],
     steps: [
-      { title: 'Follow the notices', detail: 'Track the notice of default and notice of sale. The pre-foreclosure tracker explains each stage and says where the notices are filed. The notice of sale gives the date, place and trustee.' },
+      { title: 'Follow the notices', detail: 'Track the notice of default and notice of sale. The pre-foreclosure tracker explains each stage and says where the notices are filed. The notice of sale gives the date, place and trustee.', link: { label: 'Pre-foreclosure tracker', href: '#/pre-foreclosures' } },
       { title: 'Identify which loan is foreclosing', detail: 'If it’s a second mortgage or another junior lien, the first mortgage stays with the house, and it becomes your problem. Get a title search.' },
       { title: 'Check for senior debts', detail: 'Property taxes, HOA dues (the super-priority part: up to 9 months of dues, plus some upkeep charges and capped costs), IRS liens and city liens may survive.' },
       { title: 'Look at the property', detail: 'From the outside only. Assume it may be occupied and need major repairs. There is no seller disclosure form at a trustee sale. But the trustee and the lender must tell you in writing about defects they know of, at the latest when the property is transferred to you or when you ask. So ask (NRS 113.130).' },
@@ -431,7 +432,7 @@ const NEVADA: Playbook[] = [
       story: 'A buyer won a small retail building at a tax sale for a fraction of its value. One former tenant was a dry cleaner. Soil tests found solvent contamination that cost more than the purchase price to clean up.',
       lesson: 'Check past uses and environmental records before bidding, and get a Phase I assessment when you can.',
     },
-    team: [T.commercialBroker, T.title, T.attorney, T.environmental, T.commercialLender, T.insurance, T.contractor, T.propertyManager, T.cpa],
+    team: [T.commercialBroker, T.title, T.attorney, T.environmental, T.commercialLender, T.insurance, T.commercialContractor, T.propertyManager, T.cpa],
     sources: [
       { label: 'NRS Chapter 107: deeds of trust and trustee sales', url: NRS('107') },
       { label: 'NRS Chapter 361: property tax and tax sales', url: NRS('361') },

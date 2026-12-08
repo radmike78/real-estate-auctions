@@ -37,7 +37,7 @@ export const BUSINESS_SOURCES: BusinessSource[] = [
     name: 'Clark County Sheriff: civil section',
     owner: 'Clark County',
     url: 'https://www.clarkcountynv.gov/government/departments/sheriff_civil/',
-    what: 'Sales under a writ of execution, to pay a court judgment. Business property can be seized and sold this way (NRS Chapter 21).',
+    what: 'Sales under a writ of execution (a court order to seize and sell property), to pay a court judgment. Business property can be seized and sold this way (NRS Chapter 21).',
     howToUse: 'Check the sheriff’s notices: each one sets the payment terms. Property is sold as-is.',
   },
   {

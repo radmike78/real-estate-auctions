@@ -2328,7 +2328,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://www.epa.gov/brownfields/brownfields-all-appropriate-inquiries"
     }
   ],
-  team: [TEAM.commercialBroker, TEAM.title, TEAM.attorney, TEAM.environmental, TEAM.commercialLender, TEAM.insurance, TEAM.contractor, TEAM.propertyManager, TEAM.cpa],
+  team: [TEAM.commercialBroker, TEAM.title, TEAM.attorney, TEAM.environmental, TEAM.commercialLender, TEAM.insurance, TEAM.commercialContractor, TEAM.propertyManager, TEAM.cpa],
   lastReviewed: "2026-10-03",
   state: 'CA'
 },
@@ -3150,7 +3150,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://azre.gov/sites/default/files/2025-08/Buyer%20Advisory%20January%202025.pdf"
     }
   ],
-  team: [TEAM.commercialBroker, TEAM.title, TEAM.attorney, TEAM.environmental, TEAM.commercialLender, TEAM.insurance, TEAM.contractor, TEAM.propertyManager, TEAM.cpa],
+  team: [TEAM.commercialBroker, TEAM.title, TEAM.attorney, TEAM.environmental, TEAM.commercialLender, TEAM.insurance, TEAM.commercialContractor, TEAM.propertyManager, TEAM.cpa],
   lastReviewed: "2026-10-03",
   state: 'AZ'
 },
@@ -3972,7 +3972,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://www.ada.gov/topics/title-iii/"
     }
   ],
-  team: [TEAM.commercialBroker, TEAM.title, TEAM.attorney, TEAM.environmental, TEAM.commercialLender, TEAM.insurance, TEAM.contractor, TEAM.propertyManager, TEAM.cpa],
+  team: [TEAM.commercialBroker, TEAM.title, TEAM.attorney, TEAM.environmental, TEAM.commercialLender, TEAM.insurance, TEAM.commercialContractor, TEAM.propertyManager, TEAM.cpa],
   lastReviewed: "2026-10-03",
   state: 'UT'
 },

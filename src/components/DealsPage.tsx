@@ -16,7 +16,7 @@ import EvidenceLog from './EvidenceLog';
 import { removeLog } from '../lib/evidence';
 import { noRedemptionShort, shortestRedemptionWords, waitWords } from '../lib/dealPacket';
 import { kindLabel, loadDeals as loadAnalyzed, makeRealDeal, openDeal, savingPractice, SALE_KINDS, checklistFor, type Deal } from '../lib/analyze';
-import { progressChanged } from '../lib/roadmapState';
+import { focusDealId, progressChanged } from '../lib/roadmapState';
 import { ownedSummary, loadOwned } from '../lib/owned';
 import { projectedMonthly, useOwned } from './OwnedTracker';
 import { countyName } from '../lib/regions';
@@ -309,7 +309,7 @@ export default function DealsPage() {
                       })()}
                       {!d.locationConfirmed && <p className="muted">Its location isn’t confirmed: open it in Analyze and confirm it, so its costs follow its state and county.</p>}
                       {madeReal === d.id && !d.practice && <p className="note" tabIndex={-1} id={`made-real-${d.id}`}>“{d.name}” is now a real deal, so My plan can follow it.</p>}
-                      <p><strong>Next action.</strong> {nextAction(d).text}{(() => { const t = dealNextTask(d); return t.tick || t.advance || (t.advance2 && !/^Find your next /.test(t.label)) || t.undo || t.redate ? <> {t.href.startsWith('#/toolkit') && !t.answer ? <a href={t.href}>Open its step in My plan&nbsp;→</a> : <a href={`#/deals/packet/${d.id}`}>{t.answer && t.key !== 'sid-refund' ? 'Answer it in its deal packet' : 'Do it in its deal packet'}&nbsp;→</a>}</> : null; })()}</p>
+                      <p><strong>Next action.</strong> {nextAction(d).text}{(() => { const t = dealNextTask(d); return t.tick || t.advance || (t.advance2 && !/^Find your next /.test(t.label)) || t.undo || t.redate ? <> {/* (My plan shows one property: its link only when the link names this property or My plan is already on it, else My plan would open another property's step.) */ t.href.startsWith('#/toolkit') && !t.answer && (/[?&]deal=/.test(t.href) || focusDealId() === `analyzed:${d.id}`) ? <a href={t.href}>Open its step in My plan&nbsp;→</a> : <a href={`#/deals/packet/${d.id}`}>{t.answer && t.key !== 'sid-refund' ? 'Answer it in its deal packet' : 'Do it in its deal packet'}&nbsp;→</a>}</> : null; })()}</p>
                     </div>
                     <div className="deal-actions">
                       <a className="btn" href={`#/deals/packet/${d.id}`} aria-label={`Deal packet: ${d.name}`}>Deal packet&nbsp;→</a>

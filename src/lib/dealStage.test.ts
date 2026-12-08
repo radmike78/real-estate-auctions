@@ -4326,6 +4326,8 @@ describe('round 39: Eureka sealed-bid sale', () => {
     // A short sale walked by the step buttons: the approval step names the button that adds its row.
     const sOnly = stageTasks({ ...short, id: 's145' }, 'contract', only, at).find((x) => x.key === 'short-approval')!;
     expect(sOnly.produces).toMatch(/if that row isn’t there yet, press “Add the usual dates that are missing” in Key dates first/);
+    // An empty packet shows the other button, so the step names that one.
+    expect(stageTasks({ ...short, id: 's145' }, 'contract', EMPTY_PACKET, at).find((x) => x.key === 'short-approval')!.produces).toMatch(/if that row isn’t there yet, press “Start with the usual dates for this sale” in Key dates first/);
     expect(stageTasks({ ...short, id: 's145' }, 'contract', { ...only, dates: [...only.dates, { when: '', what: appr, who: '' }] }, at).find((x) => x.key === 'short-approval')!.produces).not.toMatch(/isn’t there yet/);
     // Not on an auction win.
     expect(dealNextTask({ ...nvFlip, stage: 'contract' as const }, mk('2026-12-08'), at, 'contract').label).not.toMatch(/Also still open/);
