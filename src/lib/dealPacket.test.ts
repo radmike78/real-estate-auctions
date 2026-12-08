@@ -97,7 +97,18 @@ describe('the deal packet', () => {
   it('follows the evidence log and professionals’ answers', () => {
     const log = cleanLog({ rows: { title: { open: 'Does the 2023 roofing lien survive?', owner: 'Title company, Friday' } } });
     saveLog('analyzed:d1', log);
-    expect(nextAction(deal, EMPTY_PACKET, now).text).toBe('Get an answer to: Does the 2023 roofing lien survive? (Title company, Friday).');
+    // (Round 149 clarity: the step says what closes it, the area's tick.)
+    const closes = nextAction(deal, EMPTY_PACKET, now).text;
+    expect(closes).toMatch(/^Get an answer to: Does the 2023 roofing lien survive\? \(Title company, Friday\)\. Write the answer under “[^”]+” in the evidence log, then tick that area to close the question\.$/);
+    // A trailing space adds no stray full stop; a question of spaces only isn't a question.
+    saveLog('analyzed:d1', cleanLog({ rows: { title: { open: 'Is there a senior lien? ' } } }));
+    expect(nextAction(deal, EMPTY_PACKET, now).text).toMatch(/^Get an answer to: Is there a senior lien\? Write the answer under “/);
+    saveLog('analyzed:d1', cleanLog({ rows: { title: { open: '   ' } } }));
+    expect(nextAction(deal, EMPTY_PACKET, now).text).not.toMatch(/^Get an answer to/);
+    // Ticking the area closes it.
+    saveLog('analyzed:d1', cleanLog({ rows: { title: { open: 'Does the 2023 roofing lien survive?', owner: 'Title company, Friday', done: true } } }));
+    expect(nextAction(deal, EMPTY_PACKET, now).text).not.toMatch(/^Get an answer to/);
+    saveLog('analyzed:d1', log);
     const p = { ...EMPTY_PACKET, qa: [{ role: 'title', q: 'Will you insure it?', a: '', on: '' }] };
     expect(packetSections(deal, p, now).find((s) => s.key === 'pros')?.status).toBe('started');
   });

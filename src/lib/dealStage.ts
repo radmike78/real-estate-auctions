@@ -1861,10 +1861,11 @@ function nextTaskFor(d: Deal, p: PacketData, now: Date, stage: DealStage): PlanT
     }
     const tasksLeadWithPayoff = stageTasks(d, stage, p, now).find((x) => !x.done)?.key === 'payoff';
     const log = loadLog(`analyzed:${d.id}`);
-    const openRow = areasFor(d.kind, liveIn(d)).map((a) => ({ a, r: log.rows[a.key] })).find(({ r }) => r?.open && !r.done);
+    const openRow = areasFor(d.kind, liveIn(d)).map((a) => ({ a, r: log.rows[a.key] })).find(({ r }) => r?.open?.trim() && !r.done);
     /* (A payoff being collected leads: an open question never hides its “I was repaid” and “Undo” answers.) */ const collecting = redeemedIn(p) && !ticked(p, REDEEMED_ROW) && tasksLeadWithPayoff;
     if (openRow && !collecting) {
-      const text = `Get an answer to: ${openRow.r.open}${openRow.r.owner ? ` (${openRow.r.owner}).` : /[?!.]\s*$/.test(openRow.r.open ?? '') ? '' : '.'}`;
+      const q = (openRow.r.open ?? '').trim();
+      /* (It says what closes it: the area's tick.) */ const text = `Get an answer to: ${q}${openRow.r.owner?.trim() ? ` (${openRow.r.owner.trim()}).` : /[?!.]$/.test(q) ? '' : '.'} Write the answer under “${openRow.a.title}” in the evidence log, then tick that area to close the question.`;
       return { key: 'open', label: text, produces: `the answer recorded under “${openRow.a.title}” in its evidence log`, href: `#/deals/packet/${d.id}/evidence`, support: [], done: false, urgent: true, text };
     }
     const waiting = p.qa.find((x) => x.q && !x.a);
