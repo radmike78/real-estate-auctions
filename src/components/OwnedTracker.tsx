@@ -2,10 +2,10 @@ import OwlNote from './OwlNote';
 import { calculatorInputError, midNumber, parseCalcInput } from './CalcFields';
 import { useEffect, useRef, useState } from 'react';
 import type { Deal } from '../lib/analyze';
-import { flipBudget, flipBudgetLine, flipSaleLine, loadPacket, sameDate, sameEvent, savedNumbers } from '../lib/dealPacket';
+import { flipBudget, flipBudgetLine, flipSaleLine, loadPacket, sameDate, savedNumbers } from '../lib/dealPacket';
 import { loadOwned, OWNED_EVENT, ownedSummary, saveOwned, type Owned } from '../lib/owned';
 import { fmtMoney } from '../lib/status';
-import { readerDay, sealedBid, firstFullMonth, setDealHome, sidState, trackerAsksHome, certificateFirst, finishedDeal, liveIn, prettyDay, redeemingNow, setDealStage, stageLabel, stageOf, wayOf } from '../lib/dealStage';
+import { readerDay, sealedBid, firstFullMonth, trackerStart, rentWaitsForDeed, deedDay, holdMonths, setDealHome, sidState, trackerAsksHome, certificateFirst, finishedDeal, liveIn, prettyDay, redeemingNow, setDealStage, stageLabel, stageOf, wayOf } from '../lib/dealStage';
 
 /** The monthly cash flow the deal was bought on, from its Keep and rent numbers (null without them). */
 export function projectedMonthly(d: Deal): number | null {
@@ -49,13 +49,8 @@ function openMonth(o?: Owned): string {
   return '';
 }
 
-function boughtDate(d: Deal): string {
-  // An auction: you bought it when you paid (the money went in at the sale, not when the deed came).
-  if (wayOf(d) !== 'offer') { const pk = loadPacket(`analyzed:${d.id}`); const paid = pk.dates.filter((x) => x.when && x.resolved && sameDate(x, 'Payment deadline')).map((x) => x.when).sort().pop() ?? pk.dates.find((x) => x.when && sameEvent(x, 'Sale day'))?.when; if (paid && paid <= today()) return paid; }
-  const rows = loadPacket(`analyzed:${d.id}`).dates.filter((x) => x.when && (x.resolved || sameEvent(x, 'Closing')) && ['Closing', 'Deed recorded', 'Treasurer’s deed recorded', 'Certificate of sale recorded', 'Sale day'].some((n) => sameEvent(x, n)));
-  const latest = rows.map((x) => x.when).sort().pop();
-  return latest && latest <= today() ? latest : today();
-}
+/** The starting "Bought on" date: a rental that waits for its deed (a sale with a redemption period) starts at the deed. */
+const boughtDate = (d: Deal): string => trackerStart(d, loadPacket(`analyzed:${d.id}`), today());
 
 /** A flip's sale, once it's at "Fixing and selling": the closing date and price, which finish the deal (its last task). */
 function SoldForm({ o, put, deal }: { o: Owned; put: (next: Owned | null) => void; deal: Deal }) {
@@ -132,7 +127,7 @@ export default function OwnedTracker({ deal }: { deal: Deal }) {
     const ask = bought ? 'Start tracking it to' : 'Did you buy it? Mark it as yours to';
     return (
       <div>
-        <p>{flip ? (budgetLine ? `${ask} record what you pay each month for repairs and holding, against your budget from Fix and flip. ${budgetLine}` : `${ask} record what you pay each month for repairs and holding, and compare it yourself with the repairs and holding costs under Fix and flip in Analyze.`) : liveIn(deal) ? `${bought ? 'Start tracking your home to' : 'Did you buy it? Mark it as your home to'} record what it really costs each month (and any rent from a room or unit), against what you planned.` : `${ask} track the real rent and costs each month against the cash flow you planned.`}</p>
+        <p>{flip ? (budgetLine ? `${ask} record what you pay each month for repairs and holding, against your budget from Fix and flip. ${budgetLine}` : `${ask} record what you pay each month for repairs and holding, and compare it yourself with the repairs and holding costs under Fix and flip in Analyze.`) : liveIn(deal) ? `${ask} record the other units’ rent and what the building really costs each month, against what you planned.` : `${ask} track the real rent and costs each month against the cash flow you planned.`}</p>
         <button type="button" className="btn btn-secondary" onClick={() => { { const start = { boughtOn: boughtDate(deal), months: [] }; put(start); setMonth(openMonth(start as Owned)); } if (!['closed', 'owned'].includes(stageOf(deal))) setDealStage(deal.id, 'closed'); setTimeout(() => document.getElementById('owned-bought-on')?.focus(), 0); }}>{bought ? 'Start tracking it' : 'I bought this property'}</button>
       </div>
     );
@@ -166,30 +161,40 @@ export default function OwnedTracker({ deal }: { deal: Deal }) {
     pickedMonth.current = false;
     setMonth(openMonth(nextO));
   };
-  // A home whose recorded rent now covers its costs: ask whether you still live there (never switch it on its own).
+  // Living in one unit, and the other units' recorded rent now covers the costs: ask whether you still live there (never switch it on its own).
   const rentCovers = trackerAsksHome(deal);
+  // A rental that waits for its deed (a sale with a redemption period): the record starts at the deed, and months
+  // before it are holding time, not missed rent. A saved "Bought on" is kept; the reader can move it either way.
+  const waits = rentWaitsForDeed(deal);
+  const pk = waits ? loadPacket(`analyzed:${deal.id}`) : null;
+  const deedOn = pk ? deedDay(pk, today()) : '';
+  const saleOn = pk?.dates.find((x) => sameDate(x, 'Sale day') && x.when)?.when ?? '';
+  const held = pk ? holdMonths(deal, o, pk, today()) : 0;
+  const heldWords = held > 0 ? ` ${held === 1 ? 'One recorded month is' : `${held} of the recorded months are`} from before the deed, when little or no rent was realistic. That pulls the average down, and on its own it doesn’t mean the rental is behind plan.` : '';
   return (
     <div>
       {/^\d{4}-\d{2}$/.test(month) && month > maxMonth && <p className="caution" role="note">That month isn’t over yet: record it once it ends.</p>}
-      {month === '' && !o.sold && <p className="muted" id="owned-all-in" tabIndex={-1} role="status">{o.months.length ? 'Every finished month is recorded. Come back once this month ends, or pick an earlier month to change it.' : `Your first full month ends ${prettyDay((() => { const [y, m] = firstFullMonth(o); const t = new Date(y, m, 0); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; })())}. Come back after that to record what it ${liveIn(deal) || deal.plan === 'flip' ? 'cost' : 'brought in and cost'}${Number(o.boughtOn.slice(8, 10)) > 1 ? `, including what you paid from ${prettyDay(o.boughtOn)}` : ''}.`}</p>}
-      {wayOf(deal) !== 'offer' && (() => { const s = loadPacket(`analyzed:${deal.id}`).dates.find((x) => sameDate(x, 'Sale day') && x.when)?.when; return s && o.boughtOn < s ? <p className="caution" role="note">You bought it at the {prettyDay(s)} sale: check the Bought on date.</p> : null; })()}
+      {month === '' && !o.sold && <p className="muted" id="owned-all-in" tabIndex={-1} role="status">{o.months.length ? 'Every finished month is recorded. Come back once this month ends, or pick an earlier month to change it.' : `Your first full month ends ${prettyDay((() => { const [y, m] = firstFullMonth(o); const t = new Date(y, m, 0); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; })())}. Come back after that to record what it ${deal.plan === 'flip' ? 'cost' : 'brought in and cost'}${Number(o.boughtOn.slice(8, 10)) > 1 ? `, including what you paid from ${prettyDay(o.boughtOn)}` : ''}.`}</p>}
+      {wayOf(deal) !== 'offer' && (() => { const s = loadPacket(`analyzed:${deal.id}`).dates.find((x) => sameDate(x, 'Sale day') && x.when)?.when; return s && o.boughtOn < s ? <p className="caution" role="note">{waits ? `The sale was ${prettyDay(s)}, and the deed came after it: check the Bought on date.` : `You bought it at the ${prettyDay(s)} sale: check the Bought on date.`}</p> : null; })()}
+      {waits && !o.sold && deedOn && o.boughtOn >= deedOn && <p className="muted" role="note">This record starts at the deed ({prettyDay(deedOn)}){saleOn && saleOn < deedOn ? `, not the sale day (${prettyDay(saleOn)})` : ''}: rent can realistically start once the deed is yours. The wait before it was holding time, not missed rent, so those months aren’t asked for. If a tenant paid you rent during the wait, change Bought on to an earlier date to record those months.</p>}
+      {waits && !o.sold && deedOn && o.boughtOn < deedOn && (!saleOn || o.boughtOn >= saleOn) && <p className="muted" role="note">This record starts {prettyDay(o.boughtOn)}, before the deed ({prettyDay(deedOn)}). Months before the deed are holding time, not missed rent: record them only if a tenant paid you rent then, or to keep their costs on record. {o.months.some((m) => m.month < deedOn.slice(0, 7)) ? `To start the record at the deed instead, remove the earlier months, then change Bought on to ${prettyDay(deedOn)}.` : <button type="button" className="linkish" onClick={() => put({ ...o, boughtOn: deedOn })}>Start the record at the deed date instead</button>}</p>}
       {!o.months.length && !o.sold && Number(o.boughtOn.slice(8, 10)) > 1 && month === `${firstFullMonth(o)[0]}-${String(firstFullMonth(o)[1]).padStart(2, '0')}` && <p className="muted" role="note">Include what you paid from {prettyDay(o.boughtOn)} in this first full month.</p>}
       {/^\d{4}-\d{2}$/.test(month) && month < o.boughtOn.slice(0, 7) && <p className="caution" role="note">That month is before you bought it ({prettyDay(o.boughtOn)}): pick a later month.</p>}
       {o.months.some((m) => m.month < o.boughtOn.slice(0, 7)) && <p className="caution" role="note">{o.months.filter((m) => m.month < o.boughtOn.slice(0, 7)).map((m) => monthWords(m.month)).join(', ')} {o.months.filter((m) => m.month < o.boughtOn.slice(0, 7)).length === 1 ? 'is' : 'are'} before the date you bought it ({prettyDay(o.boughtOn)}): remove {o.months.filter((m) => m.month < o.boughtOn.slice(0, 7)).length === 1 ? 'it' : 'them'} or check the date.</p>}
-      {!rentCovers && deal.home === 'live' && deal.homeFrom !== 'plan' && s.months > 0 && s.rent > 0 && s.rent >= s.costs && <p className="muted small">Rent now covers this home’s costs. Still your home? You can change it under “Your plan and buy box”.</p>}
+      {!rentCovers && deal.home === 'live' && deal.homeFrom !== 'plan' && s.months > 0 && s.rent > 0 && s.rent >= s.costs && <p className="muted small">The other units’ rent now covers the building’s costs. Still living in one unit? You can change it under “Your plan and buy box”.</p>}
       {rentCovers && (
         <fieldset className="packet-fit">
-          <legend>Rent now covers this home’s costs. Do you still live there?</legend>
-          <label className="check"><input type="radio" name={`still-home-${deal.id}`} onChange={() => { setDealHome(deal.id, 'live'); setTimeout(() => { const h = document.getElementById('packet-owned'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } }, 0); }} /> Yes, it’s my home</label>
-          <label className="check"><input type="radio" name={`still-home-${deal.id}`} onChange={() => { setDealHome(deal.id, 'rent'); setTimeout(() => { const h = document.getElementById('packet-owned'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } }, 0); }} /> No, it’s a rental now</label>
+          <legend>The other units’ rent now covers the building’s costs. Do you still live in one unit?</legend>
+          <label className="check"><input type="radio" name={`still-home-${deal.id}`} onChange={() => { setDealHome(deal.id, 'live'); setTimeout(() => { const h = document.getElementById('packet-owned'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } }, 0); }} /> Yes, I still live in one unit</label>
+          <label className="check"><input type="radio" name={`still-home-${deal.id}`} onChange={() => { setDealHome(deal.id, 'rent'); setTimeout(() => { const h = document.getElementById('packet-owned'); if (h) { h.setAttribute('tabindex', '-1'); h.focus(); } }, 0); }} /> No, I don’t live there now</label>
         </fieldset>
       )}
-      {!o.sold && <p className="muted">{flip ? (budgetLine ?? 'Record what you pay each month, and compare it yourself with the repairs and holding costs under Fix and flip in Analyze.') : liveIn(deal) && projected === null ? 'Record what your home costs each month (and any rent from a room or unit). Save its numbers in Analyze to compare with your plan.' : projected === null ? 'Renting it out? Save this deal’s numbers in Buy and hold to compare each month with your plan. Fixing it to sell? Record what you pay each month, with $0 rent.' : liveIn(deal) ? `You planned on about ${signed(-projected)} a month to live there${savedNumbers(deal).rent?.noRent ? '' : ' (after any rent you collect)'}${(savedNumbers(deal).rent?.mi ?? 0) > 0 ? `, before mortgage insurance (about ${fmtMoney(Math.round(savedNumbers(deal).rent!.mi))} a month more)` : ''}.` : `You planned on ${signed(projected)} a month of cash flow.`}</p>}
+      {!o.sold && <p className="muted">{flip ? (budgetLine ?? 'Record what you pay each month, and compare it yourself with the repairs and holding costs under Fix and flip in Analyze.') : liveIn(deal) && projected === null ? 'Record the other units’ rent and what the building costs each month. Save its numbers in Analyze to compare with your plan.' : projected === null ? 'Renting it out? Save this deal’s numbers in Buy and hold to compare each month with your plan. Fixing it to sell? Record what you pay each month, with $0 rent.' : liveIn(deal) ? `You planned on about ${signed(-projected)} a month to live in your unit${savedNumbers(deal).rent?.noRent ? '' : ' (after the other units’ rent)'}${(savedNumbers(deal).rent?.mi ?? 0) > 0 ? `, before mortgage insurance (about ${fmtMoney(Math.round(savedNumbers(deal).rent!.mi))} a month more)` : ''}.` : `You planned on ${signed(projected)} a month of cash flow.`}</p>}
       {o.sold ? <p className="muted">Bought on {prettyDay(o.boughtOn)}. Sold: the months you recorded are below.</p> : <div className="row owned-add">
         <label className="field"><span>Bought on</span><input id="owned-bought-on" type="date" value={o.boughtOn} max={today()} onChange={(e) => /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) && put({ ...o, boughtOn: e.target.value })} /></label>
         {month === '' && !o.months.length ? null : <>
         <label className="field"><span>Month</span><input id="owned-month" type="month" value={month} min={o.boughtOn.slice(0, 7)} max={maxMonth} onChange={(e) => { pickedMonth.current = true; setMonth(e.target.value); }} /></label>
-        {!flip && <label className="field"><span>{liveIn(deal) ? 'Rent you collected ($)' : 'Rent collected ($)'}</span><input type="text" inputMode="decimal" value={rent} aria-invalid={showBad(rent, 'rent') || undefined} onFocus={() => setFocusBox('rent')} onBlur={() => setFocusBox(null)} onChange={(e) => setRent(e.target.value)} /></label>}
+        {!flip && <label className="field"><span>{liveIn(deal) ? 'Rent from the other units ($)' : 'Rent collected ($)'}</span><input type="text" inputMode="decimal" value={rent} aria-invalid={showBad(rent, 'rent') || undefined} onFocus={() => setFocusBox('rent')} onBlur={() => setFocusBox(null)} onChange={(e) => setRent(e.target.value)} /></label>}
         <label className="field"><span>Everything you paid ($)</span><input type="text" inputMode="decimal" value={costs} aria-invalid={showBad(costs, 'costs') || undefined} onFocus={() => setFocusBox('costs')} onBlur={() => setFocusBox(null)} onChange={(e) => setCosts(e.target.value)} /></label>
         <label className="field"><span>Note (optional)</span><input type="text" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. water heater replaced" /></label>
         <button type="button" className="btn" disabled={rentIn === '' || costs === '' || negative || unreadable || month < o.boughtOn.slice(0, 7) || month > maxMonth} onClick={add}>{o.months.some((m) => m.month === month) ? 'Replace this month' : 'Add month'}</button>
@@ -198,7 +203,7 @@ export default function OwnedTracker({ deal }: { deal: Deal }) {
       </div>}
       {(showBad(rent, 'rent') || showBad(costs, 'costs')) && <p className="caution small" role="status">Check the rent and costs: use commas only between thousands, like 1,250.</p>}
       {negative && <p className="caution small" role="alert">Enter rent and costs as $0 or more. Record a refund to a tenant as a cost.</p>}
-      {!o.sold && <p className="small muted">{liveIn(deal) ? 'Count what you paid that month for the loan, taxes, insurance and HOA. Leave out utilities, repairs and repair savings, so it compares with Analyze’s monthly cost. Rent: only what a room or unit you rent out brought in.' : (flip ? 'Count everything you paid that month: the loan, taxes, insurance, HOA, utilities and repairs.' : 'Count everything you paid that month: the loan, taxes, insurance, HOA, repairs, management and utilities, and any money you moved into your repair savings.')}</p>}
+      {!o.sold && <p className="small muted">{liveIn(deal) ? 'Count what you paid that month for the loan, taxes, insurance and HOA. Leave out utilities, repairs and repair savings, so it compares with Analyze’s monthly cost. Rent: only what the other units brought in.' : (flip ? 'Count everything you paid that month: the loan, taxes, insurance, HOA, utilities and repairs.' : 'Count everything you paid that month: the loan, taxes, insurance, HOA, repairs, management and utilities, and any money you moved into your repair savings.')}</p>}
       {s.months > 0 ? (
         <>
           <dl className="calc-kv">
@@ -208,7 +213,7 @@ export default function OwnedTracker({ deal }: { deal: Deal }) {
             {flip && budget && <div><dt>Paid so far, against your {fmtMoney(Math.round(budget.total))} budget</dt><dd>{fmtMoney(Math.round(s.costs))} {s.costs > budget.total ? `(${fmtMoney(Math.round(s.costs - budget.total))} over)` : `(${fmtMoney(Math.round(budget.total - s.costs))} left)`}</dd></div>}
             {s.gapMonthly !== null && <div><dt>Against your plan, a month</dt><dd>{signed(s.gapMonthly)} {s.gapMonthly < 0 ? '(behind)' : '(ahead)'}</dd></div>}
           </dl>
-          {s.gapMonthly !== null && s.gapMonthly < -50 && <p className="caution small" role="note">{liveIn(deal) ? 'It’s costing more than you planned. Look at which costs ran over and whether your savings can carry it.' : <>It’s earning less than you planned. Look at which costs ran over, whether the rent matches new leases nearby, and whether your repair savings can carry it. Review it before you buy the next one.</>}</p>}
+          {s.gapMonthly !== null && s.gapMonthly < -50 && <p className="caution small" role="note">{liveIn(deal) ? 'It’s costing more than you planned. Look at which costs ran over, whether the other units’ rent matches new leases nearby, and whether your savings can carry it.' : <>It’s earning less than you planned.{heldWords} Look at which costs ran over, whether the rent matches new leases nearby, and whether your repair savings can carry it. Review it before you buy the next one.</>}</p>}
           <table className="lesson-table owned-table">
             <thead><tr><th>Month</th>{(!flip || flipRent) && <th>Rent</th>}<th>Paid</th>{!flip && <th>{liveIn(deal) ? 'After rent' : 'Cash flow'}</th>}<th>Note</th><th><span className="sr-only">Remove</span></th></tr></thead>
             <tbody>
@@ -222,7 +227,7 @@ export default function OwnedTracker({ deal }: { deal: Deal }) {
           </table>
         </>
       ) : (
-        month === '' && !o.months.length ? null : <OwlNote>{flip ? 'No months recorded yet. Add the first month’s costs.' : liveIn(deal) ? 'No months recorded yet. After your first full month in the home, add what it cost, plus any rent from a room or unit (or $0).' : 'No months recorded yet. Add the first one when the rent comes in.'}</OwlNote>
+        month === '' && !o.months.length ? null : <OwlNote>{flip ? 'No months recorded yet. Add the first month’s costs.' : liveIn(deal) ? 'No months recorded yet. After your first full month there, add the other units’ rent (or $0) and what the building cost.' : 'No months recorded yet. Add the first one when the rent comes in.'}</OwlNote>
       )}
       {flip && stageOf(deal) === 'owned' && (
         <>

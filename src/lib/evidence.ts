@@ -35,9 +35,9 @@ const LIEN_AREAS: Record<string, Pick<EvidenceArea, 'title' | 'what'>> = {
 };
 
 /** The evidence areas for a kind of sale: a lien certificate's are about the lien. */
-/** A home you'll live in: the same nine areas, with the two investor ones asked about living there. */
+/** A 2-to-4-unit building you'll live in one unit of: the same nine areas, with the two investor ones asked about living there. */
 const HOME_AREAS: Record<string, Pick<EvidenceArea, 'title' | 'what'>> = {
-  income: { title: 'Monthly costs', what: 'Tax after purchase, HOA, insurance, utilities, and any rent from a room or unit you’ll rent out.' },
+  income: { title: 'Monthly costs', what: 'Tax after purchase, HOA, insurance, utilities, and the rent from the other units.' },
   exit: { title: 'Savings and a fallback', what: 'Cash left after closing for repairs and surprises, and what you’d do if your plans change.' },
 };
 

@@ -338,12 +338,15 @@ it('asks whether you won once sale day has passed, ahead of later dates, and cou
   expect(stageTasks({ ...hoa, stage: 'contract' }, 'contract', paid, now).find((x) => x.key === 'ev-terms')?.done).toBe(true);
 });
 
-it('gives a home you’ll live in no rental tasks', () => {
+it('gives a building you’ll live in one unit of the other units’ rental task, worded for one unit', () => {
   localStorage.setItem('deedowl.decide.v1', JSON.stringify({ answers: { borrow: 'live' } }));
   const home: Deal = { ...deal, id: 'dl7', state: 'NV', county: 'Washoe', kind: 'reo', plan: 'rent' };
   const keys = stageTasks(home, 'closed', EMPTY_PACKET, now).map((t) => `${t.key}:${t.label}`).join(' | ');
-  expect(keys).not.toMatch(/rental-lease|before renting/);
-  expect(keys).toMatch(/as your home/);
+  // (The other units are rented, so the lease task stays; nothing calls the property "your home".)
+  expect(keys).toMatch(/rental-lease:Rent 123 Main St’s other units lawfully/);
+  expect(keys).not.toMatch(/before renting|your home/);
+  expect(keys).toMatch(/as owned, living in one unit/);
+  expect(stageTasks(home, 'closed', EMPTY_PACKET, now).find((t) => t.key === 'owned')!.produces).toMatch(/the other units’ rent and what the building actually costs/);
   localStorage.removeItem('deedowl.decide.v1');
 });
 
@@ -380,9 +383,9 @@ it('round 4: researching past sale day, two answers, deed ends the redemption re
   const irs: Deal = { ...deal, id: 'di9', state: 'NV', county: 'Clark', kind: 'irs', plan: 'rent' };
   expect(dateGuide(irs).map((g) => g.what)).not.toContain('Redemption period ends');
   expect(rentWaitNote('NV', 'irs', 'di9')).toBeNull();
-  // A home you live in, once owned: "Living there".
+  // A duplex, triplex or fourplex you live in one unit of, once owned: "Living in one unit".
   localStorage.setItem('deedowl.decide.v1', JSON.stringify({ answers: { borrow: 'live' } }));
-  expect(stageLabel('owned', { ...deal, id: 'dl9', state: 'NV', kind: 'reo', plan: 'rent' })).toBe('Living there');
+  expect(stageLabel('owned', { ...deal, id: 'dl9', state: 'NV', kind: 'reo', plan: 'rent' })).toBe('Living in one unit');
   localStorage.removeItem('deedowl.decide.v1');
 });
 

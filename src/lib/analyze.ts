@@ -75,7 +75,7 @@ export interface Deal {
   practice?: boolean;
   /** The county was picked for this property (not just your area's or the state's starting county). */
   countyChosen?: boolean;
-  /** For a reader buying a home to live in (Decide): whether this property is that home or a rental. */
+  /** Whether the investor lives in one unit of this 2-to-4-unit building ('live') or doesn't live there ('rent'). */
   home?: 'live' | 'rent';
   /** The answer was filled in from Decide (not chosen for this property yet). */
   homeFrom?: 'plan';
@@ -218,11 +218,11 @@ export function checklistFor(d: Pick<Deal, 'state' | 'county' | 'kind' | 'plan'>
     money.push({ id: 'arv', text: 'Base your resale value on sold homes already in finished condition, not asking prices.' });
     money.push({ id: 'contractor', text: st === 'TX' ? 'Get written bids with a scope and payment schedule. Texas has no state license for general contractors or remodelers: check the trade licenses (electrician, plumber, air conditioning) for that work, the city’s registration and permits, insurance and references.' : `Get a bid from a contractor licensed in ${state}, and check permits with the building department.`, href: '#/pros/contractor' });
   }
-  // Living there (no rent counted): the same items, for a home rather than a rental.
+  // Living in one unit of a 2-to-4-unit building: the same items, for the unit you live in and the ones you rent.
   if (d.plan === 'rent' && o.liveIn) {
-    money.push({ id: 'rent', text: 'Compare the monthly cost with what you pay to live where you are now.' });
-    money.push({ id: 'landlord', text: `If you’ll rent out a room or unit, read ${state}’s landlord-tenant rules first.` });
-    money.push({ id: 'insurance', text: 'Get a homeowner’s insurance quote before you commit (tell the insurer about any part you’ll rent out).', href: '#/pros/insurance' });
+    money.push({ id: 'rent', text: 'Check the other units’ rent against nearby rentals, then compare your monthly cost after that rent with what you pay to live where you are now.' });
+    money.push({ id: 'landlord', text: `Read ${state}’s landlord-tenant rules before you rent out the other units.` });
+    money.push({ id: 'insurance', text: 'Get an insurance quote before you commit (tell the insurer you’ll live in one unit and rent the others).', href: '#/pros/insurance' });
   } else if (d.plan === 'rent') {
     money.push({ id: 'rent', text: 'Check the rent against HUD’s Fair Market Rents and nearby rentals, and count vacancy, repairs and management.', href: '#/learn/tools' });
     money.push({ id: 'landlord', text: st === 'CA' ? 'California limits most rent increases to 10%, or 5% plus inflation if lower, in 12 months. Check whether your property is covered.' : `Read ${state}’s landlord-tenant rules before you rent it out.` });

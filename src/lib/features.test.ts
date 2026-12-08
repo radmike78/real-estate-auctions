@@ -540,14 +540,16 @@ describe('investing roadmap', () => {
 
 describe('build your team', () => {
   it('suggests an answer for "not sure", and fits the team to the answers', async () => {
-    const { teamFor, resolved } = await import('./teamBuilder');
+    const { teamFor, resolved, TEAM_QUESTIONS } = await import('./teamBuilder');
     expect(resolved({}).property).toBe('home');
     expect(resolved({ buy: 'auction', pay: 'unsure' }).pay).toBe('cash');
     const auction = teamFor({ property: 'home', buy: 'auction', pay: 'cash', plan: 'flip', condition: 'major' }).map((t) => t.pro);
     expect(auction).toEqual(expect.arrayContaining(['title', 'attorney', 'eviction', 'appraiser', 'contractor']));
     expect(auction).not.toContain('inspector');
     const home = teamFor({ property: 'home', buy: 'agent', pay: 'loan', plan: 'live', condition: 'ready' }).map((t) => t.pro);
-    expect(home).toEqual(['agent', 'lender', 'title', 'appraiser', 'inspector', 'insurance']);
+    // (Living in one unit of a duplex, triplex or fourplex: the other units' rent is rental income, so a CPA is on the team.)
+    expect(home).toEqual(['agent', 'lender', 'title', 'appraiser', 'inspector', 'insurance', 'cpa']);
+    expect(TEAM_QUESTIONS.find((q) => q.key === 'plan')!.options.find((o) => o.value === 'live')).toMatchObject({ label: 'Live in one unit', hint: 'Only a duplex, triplex or fourplex: live in one unit, rent the others' });
     expect(teamFor({ property: 'commercial', buy: 'agent', pay: 'loan', plan: 'rent', condition: 'ready' }).map((t) => t.pro)).toContain('environmental');
   });
 });

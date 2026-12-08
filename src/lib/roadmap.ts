@@ -85,7 +85,7 @@ export const ROADMAP: RoadmapStep[] = [
   // 1. Get ready
   {
     id: 'goal', phase: 1, title: 'Write your goal',
-    text: 'Decide what you want from investing: monthly income, long-term growth, a home to live in and rent part of, or a one-time profit.',
+    text: 'Decide what you want from investing: monthly income, long-term growth, a small building where you live in one unit and rent the rest, or a one-time profit.',
     outcome: 'One sentence: your goal, how long you’ll hold, and how many hours a week you can give it.',
     steps: ['Answer the Decide questions about your money, time and comfort with risk.', 'Write your goal in one sentence, for example: “A rental I’ll hold 10 years, where the rent covers the costs.”', 'Write how many hours a week you can really give it.'],
     doneWhen: 'Your goal is written down in one sentence.',

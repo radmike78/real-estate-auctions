@@ -55,7 +55,7 @@ export const QUESTIONS: Question[] = [
     ask: 'How would you pay for it?',
     label: 'how you’d pay',
     options: [
-      { value: 'live', text: 'A home loan, and I’d live in the property', why: 'would use a home loan and live in the property' },
+      { value: 'live', text: 'A home loan on a duplex, triplex or fourplex: I’d live in one unit and rent the rest', why: 'would use a home loan and live in one unit of a duplex, triplex or fourplex' },
       { value: 'invest', text: 'A loan for an investment property I won’t live in', why: 'would use a loan for a property you won’t live in' },
       { value: 'cash', text: 'Cash only', why: 'would pay cash only' },
       { value: 'unsure', text: 'Not sure what I’d qualify for', why: 'aren’t sure what loan you’d qualify for' },

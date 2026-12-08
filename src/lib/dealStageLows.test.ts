@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveDeals, type Deal } from './analyze';
 import { dealPacketText, loadPacket, packetSections, type PacketData } from './dealPacket';
-import { dealNextTask, stageTasks, type PlanTask } from './dealStage';
+import { dealNextTask, stageTasks, trackerStart, holdMonths, rentWaitsForDeed, deedDay, LIVE_IN_ASK, LIVE_IN_NOTE, LIVE_IN_YES, LIVE_IN_NO, type PlanTask } from './dealStage';
+import { loadOwned } from './owned';
+import { checklistFor } from './analyze';
+import { QUESTIONS } from './decide';
 
 // Small Nevada fixes inside the deal step engine (worklist class C, low risk). Each test seeds one saved deal with a
 // fixed clock, as the reviewers' harness did, and pins the wording or the button the fix changed.
@@ -349,5 +352,110 @@ describe('offers under contract and the reader’s rows (class C lows)', () => {
     };
     expect(text('Who can redeem?')).toContain('WHAT YOU’VE VERIFIED, AND WHAT’S OPEN [partly filled in]');
     expect(text('')).toContain('WHAT YOU’VE VERIFIED, AND WHAT’S OPEN [partly filled in: from before you won]');
+  });
+});
+
+describe('B30: a rental’s record starts when rent can realistically be collected', () => {
+  const cert = (when: string): Row => ({ when, what: 'Certificate of sale recorded', who: 'Me', resolved: true });
+  const ended = (when: string): Row => ({ when, what: 'Redemption period ends', who: 'Me', resolved: true });
+  const deed = (when: string, resolved = true): Row => ({ when, what: 'Deed delivered (if no one redeemed)', who: 'The sheriff', resolved });
+  const won = [sale('2026-12-15'), paid('2026-12-15'), cert('2026-12-22')];
+
+  it('a sheriff, HOA or IRS rental starts at the deed’s date, not the sale day', () => {
+    for (const [kind, end, got] of [['court', '2027-12-15', '2027-12-20'], ['hoa', '2027-02-13', '2027-02-20'], ['irs', '2027-06-13', '2027-06-20']] as const) {
+      const s = seed({ id: `b30${kind}`, kind, plan: 'rent', stage: 'owned' }, [...won, ended(end), deed(got)], '2028-01-10');
+      expect(rentWaitsForDeed(s.d)).toBe(true);
+      expect(deedDay(s.p, '2028-01-10')).toBe(got);
+      expect(trackerStart(s.d, s.p, '2028-01-10')).toBe(got);
+    }
+  });
+
+  it('a trustee or tax-sale rental still starts the day it was paid for, and a listing at its closing', () => {
+    for (const kind of ['trustee', 'taxSale'] as const) {
+      const s = seed({ id: `b30${kind}`, kind, plan: 'rent', stage: 'owned' }, [sale('2026-12-15'), paid('2026-12-16'), { when: '2026-12-28', what: kind === 'trustee' ? 'Deed recorded' : 'Treasurer’s deed recorded', who: 'Me', resolved: true }], '2028-01-10');
+      expect(rentWaitsForDeed(s.d)).toBe(false);
+      expect(trackerStart(s.d, s.p, '2028-01-10')).toBe('2026-12-16');
+    }
+    const l = seed({ id: 'b30l', kind: 'listing', plan: 'rent', stage: 'closed' }, offer([{ when: '2026-12-01', what: 'Closing', who: 'Title', resolved: true }]), '2026-12-08');
+    expect(rentWaitsForDeed(l.d)).toBe(false);
+    expect(trackerStart(l.d, l.p, '2026-12-08')).toBe('2026-12-01');
+  });
+
+  it('a flip still starts the day it was paid for; a deed marked with no date starts today; no deed yet keeps the sale day', () => {
+    const flip = seed({ id: 'b30f', kind: 'court', plan: 'flip', stage: 'owned' }, [...won, ended('2027-12-15'), deed('2027-12-20')], '2028-01-10');
+    expect(rentWaitsForDeed(flip.d)).toBe(false);
+    expect(trackerStart(flip.d, flip.p, '2028-01-10')).toBe('2026-12-15');
+    const undated = seed({ id: 'b30u', kind: 'court', plan: 'rent', stage: 'owned' }, [...won, ended('2027-12-15'), deed('')], '2028-01-10');
+    expect(trackerStart(undated.d, undated.p, '2028-01-10')).toBe('2028-01-10');
+    // (Tracking started during the wait, say with a tenant paying: the day it was paid for, as before.)
+    const waiting = seed({ id: 'b30w', kind: 'court', plan: 'rent', stage: 'closed' }, won, '2027-03-10');
+    expect(trackerStart(waiting.d, waiting.p, '2027-03-10')).toBe('2026-12-15');
+  });
+
+  it('a saved “Bought on” is kept, and the step names the months before the deed as holding time', () => {
+    const rows = [...won, ended('2027-12-15'), deed('2027-12-20')];
+    const old = seed({ id: 'b30k', kind: 'court', plan: 'rent', stage: 'owned', name: '9 Oak St' }, rows, '2028-01-10', { 'deedowl.owned.v1': { b30k: { boughtOn: '2026-12-15', months: [] } } });
+    const month = stageTasks(old.d, 'owned', old.p, old.now).find((x) => x.key === 'month')!;
+    expect(month.label).toBe('Record Jan 2027’s costs for 9 Oak St, or start its record at the deed (Dec 20, 2027)');
+    expect(month.produces).toMatch(/months before the deed are holding time, not missed rent/);
+    // (Nothing rewrote the stored date.)
+    expect(loadOwned().b30k.boughtOn).toBe('2026-12-15');
+    // Started at the deed: no back months, only the first full month after it.
+    const fresh = seed({ id: 'b30k', kind: 'court', plan: 'rent', stage: 'owned', name: '9 Oak St' }, rows, '2028-01-10', { 'deedowl.owned.v1': { b30k: { boughtOn: '2027-12-20', months: [] } } });
+    expect(stageTasks(fresh.d, 'owned', fresh.p, fresh.now).find((x) => x.key === 'month')!.label).toBe('9 Oak St’s first full month ends Jan 31, 2028: then record its rent and costs');
+    // No tracker yet: the first full month is still counted from the deed, not the certificate's recording.
+    const none = seed({ id: 'b30k', kind: 'court', plan: 'rent', stage: 'owned', name: '9 Oak St' }, rows, '2028-01-10');
+    expect(stageTasks(none.d, 'owned', none.p, none.now).find((x) => x.key === 'month')!.label).toBe('9 Oak St’s first full month ends Jan 31, 2028: then record its rent and costs');
+  });
+
+  it('months recorded before the deed are counted as holding time, in the tracker’s numbers and the download', () => {
+    const rows = [...won, ended('2027-12-15'), deed('2027-12-20')];
+    const o = { boughtOn: '2026-12-15', months: [{ month: '2028-01', rent: 2000, costs: 900, note: '' }, { month: '2027-02', rent: 0, costs: 400, note: '' }, { month: '2027-01', rent: 0, costs: 400, note: '' }] };
+    const s = seed({ id: 'b30h', kind: 'court', plan: 'rent', stage: 'owned' }, rows, '2028-02-10', { 'deedowl.owned.v1': { b30h: o } });
+    expect(holdMonths(s.d, o, s.p, '2028-02-10')).toBe(2);
+    expect(dealPacketText(s.d, s.p, s.now)).toContain('2 of the recorded months are from before the deed: holding time, when little or no rent was realistic.');
+    // No deed yet: every recorded month is holding time. A trustee rental or a flip has none.
+    const wait = seed({ id: 'b30h', kind: 'court', plan: 'rent', stage: 'closed' }, won, '2027-03-10');
+    expect(holdMonths(wait.d, o, wait.p, '2027-03-10')).toBe(3);
+    expect(holdMonths({ ...s.d, kind: 'trustee' }, o, s.p, '2028-02-10')).toBe(0);
+    expect(holdMonths({ ...s.d, plan: 'flip' }, o, s.p, '2028-02-10')).toBe(0);
+    // Started at the deed: the download says where the record starts.
+    const at = seed({ id: 'b30h', kind: 'court', plan: 'rent', stage: 'owned' }, rows, '2028-02-10', { 'deedowl.owned.v1': { b30h: { boughtOn: '2027-12-20', months: [] } } });
+    expect(dealPacketText(at.d, at.p, at.now)).toContain('This record starts at the deed, not the sale day: the wait before the deed was holding time, not missed rent.');
+  });
+
+  it('before the deed, the tracking step waits for the deed', () => {
+    const s = seed({ id: 'b30c', kind: 'court', plan: 'rent', stage: 'closed', name: '9 Oak St' }, won, '2027-03-10');
+    const t = stageTasks(s.d, 'closed', s.p, s.now).find((x) => x.key === 'owned')!;
+    expect(t.label).toBe('Once you have the deed, start tracking 9 Oak St’s real rent and costs');
+    expect(t.produces).toMatch(/from the first full month after the deed/);
+    const tr = seed({ id: 'b30c', kind: 'trustee', plan: 'rent', stage: 'closed', name: '9 Oak St' }, [sale('2026-12-15'), paid('2026-12-15')], '2027-03-10');
+    expect(stageTasks(tr.d, 'closed', tr.p, tr.now).find((x) => x.key === 'owned')!.label).toBe('Start tracking 9 Oak St’s real rent and costs');
+  });
+});
+
+describe('living in the property means one unit of a duplex, triplex or fourplex', () => {
+  it('asks about one unit of a 2-to-4-unit building, never “my home”', () => {
+    expect(LIVE_IN_ASK).toBe('Will you live in one unit of this property?');
+    expect(LIVE_IN_NOTE).toBe('This applies only to a duplex, triplex or fourplex (2 to 4 units) where you live in one unit and rent out the rest. For any other property, choose No.');
+    expect(LIVE_IN_YES).toBe('Yes, it has 2 to 4 units and I’ll live in one');
+    expect(LIVE_IN_NO).toBe('No, I won’t live there');
+    const live = QUESTIONS.find((q) => q.key === 'borrow')!.options.find((o) => o.value === 'live')!;
+    expect(live.text).toBe('A home loan on a duplex, triplex or fourplex: I’d live in one unit and rent the rest');
+    expect(live.why).toBe('would use a home loan and live in one unit of a duplex, triplex or fourplex');
+  });
+
+  it('the checklist and the steps speak of the other units’ rent, and the stored answer still works', () => {
+    const items = checklistFor({ state: 'NV', county: 'Clark', kind: 'listing', plan: 'rent' }, { liveIn: true }).flatMap((g) => g.items);
+    expect(items.find((x) => x.id === 'landlord')!.text).toBe('Read Nevada’s landlord-tenant rules before you rent out the other units.');
+    expect(items.find((x) => x.id === 'insurance')!.text).toMatch(/you’ll live in one unit and rent the others/);
+    expect(items.map((x) => x.text).join(' ')).not.toMatch(/a room|homeowner’s insurance/);
+    // A deal saved with home: 'live' before this wording keeps its answer.
+    const s = seed({ id: 'lv1', kind: 'listing', plan: 'rent', stage: 'owned', name: '4 Plex Way', home: 'live' }, offer([{ when: '2026-11-20', what: 'Closing', who: 'Title', resolved: true }]), '2026-12-08', { 'deedowl.owned.v1': { lv1: { boughtOn: '2026-11-20', months: [] } } });
+    const month = stageTasks(s.d, 'owned', s.p, s.now).find((x) => x.key === 'month')!;
+    expect(month.label).toBe('4 Plex Way’s first full month ends Dec 31, 2026: then record the other units’ rent and its costs');
+    expect(month.produces).toBe('what living in your unit actually cost that month after the other units’ rent, against what you planned');
+    const run = stageTasks({ ...s.d, stage: 'researching' }, 'researching', s.p, s.now).map((t) => `${t.label} ${t.produces}`).join(' | ');
+    expect(run).not.toMatch(/your home|a room|space you’ll rent out/);
   });
 });
