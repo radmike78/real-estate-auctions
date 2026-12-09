@@ -1324,7 +1324,7 @@ describe('Nevada round 4 flow', () => {
     const p = { ...EMPTY_PACKET, dates: [{ when: '2026-10-01', what: 'Sale day', who: 'T', resolved: true }, { when: '2026-10-02', what: 'Payment deadline', who: 'Me', resolved: true }, { when: '2026-10-05', what: 'SID certificate payoff (affidavit filed)', who: 'Me', resolved: true }] };
     savePacket('analyzed:tx27', p);
     expect(stageTasks(tax, 'closed', p, now)[0].key).toBe('sid-paid-affidavit');
-    expect(stageHint('closed', tax)).toMatch(/^Paid on time: the Treasurer can’t issue the deed until the city or county files its affidavit/);
+    expect(stageHint('closed', tax)).toMatch(/^Paid on time: the Treasurer can’t issue the deed until the city, town or county files its affidavit/);
     const reo = { ...nvFlip, id: 'dord27', kind: 'reo' as const, plan: 'rent' as const, stage: 'researching' as const };
     saveDeals([reo]);
     savePacket('analyzed:dord27', { ...EMPTY_PACKET, dates: [...suggestedDates(reo).map((what) => ({ when: '', what, who: '' })), { when: '', what: 'Ask about the roof', who: '' }] });
@@ -1582,7 +1582,7 @@ describe('Nevada round 4 flow', () => {
     const lien = { ...nvFlip, kind: 'lien' as const, plan: 'lien' as const };
     saveDeals([{ ...lien, stage: 'closed' }]);
     const lp = { ...EMPTY_PACKET, dates: [{ when: '2026-09-01', what: 'Sale day', who: 'City', resolved: true }] };
-    expect(packetSections({ ...lien, stage: 'closed' }, lp, now).find((x) => x.key === 'dates')!.lines.join(' | ')).toMatch(/Still to add: the date for Earliest you may act \(unpaid lien\): 2 years after the certificate of sale \(the sale day\) if the parcel had a home or other significant permanent improvement at the sale, as the city or county decides; otherwise 120 days \(about Dec 30, 2026\)\. Plan on 2 years until the Treasurer confirms which applies \(NRS 271\.595\(1\)\)\*\. After that, the owner can still redeem until 60 days after the notice/);
+    expect(packetSections({ ...lien, stage: 'closed' }, lp, now).find((x) => x.key === 'dates')!.lines.join(' | ')).toMatch(/Still to add: the date for Earliest you may act \(unpaid lien\): 2 years after the certificate of sale \(the sale day\) if the parcel had a home or other significant permanent improvement at the sale, as the city, town or county decides; otherwise 120 days \(about Dec 30, 2026\)\. Plan on 2 years until the Treasurer confirms which applies \(NRS 271\.595\(1\)\)\*\. After that, the owner can still redeem until 60 days after the notice/);
   });
 
   it('round 12 verifier: the winning bid is marked; postponed summary; void recording rows; homes settled', async () => {
@@ -3988,8 +3988,8 @@ describe('round 39: Eureka sealed-bid sale', () => {
   it('round 136 content: a 20-day SID deadline on a weekend gets a caution', async () => {
     const { sidClosedNote } = await import('./dealStage');
     const p = { ...EMPTY_PACKET, dates: [{ when: '2026-11-02', what: 'Sale day', who: 'T', resolved: true }] };
-    expect(sidClosedNote({ county: 'Clark' }, p, new Date('2026-11-10T20:00:00Z'))).toMatch(/Nov 22, 2026 is a weekend day, when county and city offices are likely closed\*\. Pay by Nov 19, 2026, the last weekday before it that the offices are likely open\*, or ask the city or county you pay in writing/);
-    expect(sidClosedNote({ county: 'Clark' }, p, new Date('2026-11-20T20:00:00Z'))).toMatch(/was Nov 19, 2026\*: if you haven’t paid, ask the city or county you pay in writing today/);
+    expect(sidClosedNote({ county: 'Clark' }, p, new Date('2026-11-10T20:00:00Z'))).toMatch(/Nov 22, 2026 is a weekend day, when county and city offices are likely closed\*\. Pay by Nov 19, 2026, the last weekday before it that the offices are likely open\*, or ask the city, town or county you pay in writing/);
+    expect(sidClosedNote({ county: 'Clark' }, p, new Date('2026-11-20T20:00:00Z'))).toMatch(/was Nov 19, 2026\*: if you haven’t paid, ask the city, town or county you pay in writing today/);
     const q = { ...EMPTY_PACKET, dates: [{ when: '2026-11-03', what: 'Sale day', who: 'T', resolved: true }] };
     expect(sidClosedNote({ county: 'Clark' }, q, new Date('2026-11-10T20:00:00Z'))).toBe('');
   });
@@ -4005,7 +4005,7 @@ describe('round 39: Eureka sealed-bid sale', () => {
     const p = { ...EMPTY_PACKET, dates: [{ when: '2026-11-02', what: 'Sale day', who: 'T', resolved: true }] };
     expect(sidPayBy({ county: 'Clark' }, p, new Date('2026-11-10T20:00:00Z'))).toBe('2026-11-19');
     expect(sidPayBy({ county: 'Clark' }, p, new Date('2026-11-21T20:00:00Z'))).toBe('2026-11-22');
-    expect(sidClosedNote({ county: 'Clark' }, p, new Date('2026-11-24T20:00:00Z'))).toMatch(/was a weekend day.*If you paid on the next day the office was open, add your own date in Key dates named “SID payoff to <the city or county>” with the day you paid/);
+    expect(sidClosedNote({ county: 'Clark' }, p, new Date('2026-11-24T20:00:00Z'))).toMatch(/was a weekend day.*If you paid on the next day the office was open, add your own date in Key dates named “SID payoff to <the city, town or county>” with the day you paid/);
     expect(sidClosedNote({ county: 'Clark' }, { ...EMPTY_PACKET, dates: [{ when: '2026-11-06', what: 'Sale day', who: 'T', resolved: true }, { when: '', what: 'SID certificate payoff (if the Treasurer has an SID affidavit for the parcel)', who: 'City of Henderson' }] }, new Date('2026-11-20T20:00:00Z'))).toMatch(/Nov 26, 2026 is a Nevada legal holiday, when county and city offices are closed \(NRS 236\.015\)\. Pay by Nov 25, 2026.*ask City of Henderson in writing/);
     const tx: Deal = { ...deal, id: 'v137b', name: '2 B', state: 'NV', county: 'Clark', kind: 'taxSale', plan: 'flip', stage: 'contract' };
     saveDeals([tx]);
@@ -4023,7 +4023,7 @@ describe('round 39: Eureka sealed-bid sale', () => {
     expect(sidClosedNote({ county: 'Clark' }, p, new Date('2026-11-10T20:00:00Z'), 'City of Las Vegas')).toMatch(/ask City of Las Vegas in writing/);
     const q = { ...p, dates: [...p.dates.slice(0, 1), { when: '2026-11-20', what: SID, who: 'City of Henderson', resolved: true }, { when: '2026-11-22', what: SID, who: 'City of Las Vegas' }] };
     expect(sidClosedNote({ county: 'Clark' }, q, new Date('2026-11-25T20:00:00Z'), 'City of Las Vegas')).toMatch(/If you paid on the next day the office was open/);
-    expect(sidRowClosedNote({ county: 'Clark' }, p, { when: '2026-11-14' }, new Date('2026-11-10T20:00:00Z'))).toMatch(/Nov 14, 2026 is a weekend day.*pick a day the city or county you pay is open, no later than Nov 19, 2026\*/);
+    expect(sidRowClosedNote({ county: 'Clark' }, p, { when: '2026-11-14' }, new Date('2026-11-10T20:00:00Z'))).toMatch(/Nov 14, 2026 is a weekend day.*pick a day the city, town or county you pay is open, no later than Nov 19, 2026\*/);
     expect(sidRowClosedNote({ county: 'Clark' }, p, { when: '2026-11-17' }, new Date('2026-11-10T20:00:00Z'))).toBe('');
     expect(sidRowClosedNote({ county: 'Clark' }, p, { when: '2026-11-14' }, new Date('2026-11-20T20:00:00Z'))).toMatch(/was Nov 19, 2026\*: if you haven’t paid/);
     expect(sidRowClosedNote({ county: 'Clark' }, p, { when: '2026-11-14' }, new Date('2026-11-23T20:00:00Z'))).toBe('');
@@ -4031,7 +4031,7 @@ describe('round 39: Eureka sealed-bid sale', () => {
     expect(sidRowClosedNote({ county: 'Clark' }, mon, { when: '2026-11-21' }, new Date('2026-11-10T20:00:00Z'))).toMatch(/no later than Nov 23, 2026\*/);
     expect(sidRowClosedNote({ county: 'Clark' }, mon, { when: '2026-11-21' }, new Date('2026-11-23T18:00:00Z'))).toMatch(/no later than today\*/);
     expect(sidRowClosedNote({ county: 'Clark' }, { ...p, dates: [...p.dates, { when: '', what: 'SID payoff to City of Las Vegas', who: '', own: true }] }, { when: '2026-11-14', what: 'SID payoff to City of Las Vegas', who: '', own: true }, new Date('2026-11-10T20:00:00Z'))).toMatch(/pick a day City of Las Vegas is open/);
-    expect(sidClosedNote({ county: 'Clark' }, p, new Date('2026-11-10T20:00:00Z'))).toMatch(/ask the city or county you pay in writing/);
+    expect(sidClosedNote({ county: 'Clark' }, p, new Date('2026-11-10T20:00:00Z'))).toMatch(/ask the city, town or county you pay in writing/);
     const tx: Deal = { ...deal, id: 'v137c', name: '3 C', state: 'NV', county: 'Clark', kind: 'taxSale', plan: 'flip', stage: 'contract' };
     saveDeals([tx]);
     const r = { ...EMPTY_PACKET, dates: [{ when: '2026-11-02', what: 'Sale day', who: 'T', resolved: true }, { when: '2026-11-02', what: 'Payment deadline', who: 'Me', resolved: true }, { when: '2026-11-22', what: 'SID certificate payoff (affidavit filed)', who: 'Me' }] };
