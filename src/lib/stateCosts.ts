@@ -93,16 +93,17 @@ export function countyTaxLine(state: StateCode, county?: string): { short: strin
 }
 
 /**
- * What changes when you live in the home instead of renting it out, by state (each state's own program, not a
- * general "homestead exemption"). Ends with an asterisk: whether a home qualifies is the county's decision.
+ * What changes when you live in one unit of a 2-to-4-unit building instead of renting out every unit, by state (each
+ * state's own program, not a general "homestead exemption"). Most cover only the owner's own unit. Ends with an
+ * asterisk: how much of the building qualifies is the county's decision.
  */
 export function ownerOccupiedTaxNote(state: StateCode): string {
   switch (state) {
-    case 'TX': return 'That’s a rental’s figure: a home you live in can get the homestead exemption, which lowers the value it’s taxed on; apply with the appraisal district.*';
-    case 'NV': return 'In Nevada a home you live in pays the same rate as a rental, but its yearly tax increase is capped at 3% (a rental’s cap can be up to 8%); ask the county assessor.*';
-    case 'CA': return 'That’s a rental’s figure: a home that’s your main home on January 1 can get the homeowners’ exemption, a $7,000 reduction in its taxable value (about $70 a year at the 1% base rate); claim it with the county assessor.';
-    case 'AZ': return 'That’s a rental’s figure: a home you live in can get the homeowner rebate on part of the school tax (up to $600 a year); ask the county assessor.*';
-    case 'UT': return 'A home you live in as your main home gets Utah’s 45% residential exemption (it’s taxed on 55% of its value), like the rental rate here. After you buy, the county may ask you to file a residential exemption application; a unit you rent to a tenant as their main home needs the assessor’s tenant declaration (Utah Code 59-2-103, 59-2-103.5). Ask the county assessor.';
+    case 'TX': return 'That’s a rental’s figure: the unit you live in can get the homestead exemption, which lowers the value it’s taxed on. Texas counts a separately secured and occupied part of a building as a homestead, so the exemption covers your unit, not the units you rent out (Tax Code 11.13(j), (k)). Ask the appraisal district how it splits the value.*';
+    case 'NV': return 'In Nevada a building you live in pays the same rate as a rental. The yearly tax increase on an owner’s primary residence is capped at 3% (NRS 361.4723), but in a building where you live in one unit, that cap may cover only your unit’s share; the rented units get a rental’s cap, which can be up to 8%. Ask the county assessor.*';
+    case 'CA': return 'That’s a rental’s figure: the unit that’s your main home on January 1 can get the homeowners’ exemption, a $7,000 reduction in taxable value (about $70 a year at the 1% base rate). It covers only the unit you live in, not the units you rent out;* claim it with the county assessor.';
+    case 'AZ': return 'That’s a rental’s figure: the unit you live in can get the homeowner rebate on part of the school tax (up to $600 a year), while the units you rent out are taxed as rentals; ask the county assessor.*';
+    case 'UT': return 'Your unit, as your main home, gets Utah’s 45% residential exemption (it’s taxed on 55% of its value), and so can a unit you rent to a tenant as their main home, like the rental rate here. After you buy, the county may ask you to file a residential exemption application, and a unit you rent to a tenant needs the assessor’s tenant declaration (Utah Code 59-2-103, 59-2-103.5). Ask the county assessor.';
   }
 }
 
@@ -127,7 +128,7 @@ function propertyTaxRules(state: StateCode): { hint: string; more: string } {
   if (state === 'TX')
     return {
       hint: 'A rental gets no homestead exemption, so expect a higher bill than the seller’s. Check the appraisal district’s numbers for the property.',
-      more: 'In Texas, the appraisal district values the property and each local taxing unit (county, city, school district and special districts like MUDs) sets its own rate. A home you live in can get the homestead exemption, including $140,000 off the school district value (Tax Code 11.13). A rental or second home can’t, so its bill can be much higher than the seller’s. You can protest the value by May 15, or 30 days after the notice was delivered if that’s later (Tax Code 41.44).',
+      more: 'In Texas, the appraisal district values the property and each local taxing unit (county, city, school district and special districts like MUDs) sets its own rate. A home its owner lives in can get the homestead exemption, including $140,000 off the school district value (Tax Code 11.13). A rental or second home can’t, so its bill can be much higher than the seller’s. You can protest the value by May 15, or 30 days after the notice was delivered if that’s later (Tax Code 41.44).',
     };
   if (state === 'UT')
     return {

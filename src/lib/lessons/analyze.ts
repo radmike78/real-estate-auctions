@@ -13,25 +13,25 @@ export const analyze: Lesson = {
   ],
   sections: [
     {
-      heading: 'A home to live in vs. an investment',
+      heading: 'Buy on the numbers, not on feelings',
       blocks: [
-        'When you buy a home to live in, feelings count, and they should. It’s where you’ll live, so you might pay more for the right school or backyard, and fight to keep it if something goes wrong. An investment is different. You’re buying a set of numbers: what it costs, what it earns, and what it will sell for. If the numbers don’t work, it’s the wrong property, however much you like it.',
-        { table: { head: ['', 'A home to live in', 'An investment property'], rows: [
-          ['Why you buy it', 'You want to live there', 'To make money: rent, a profit when you sell, or both'],
-          ['What sets your price', 'What it’s worth to you, within what you can afford', 'What the numbers support: value, rent and every cost. Paying more means accepting a lower return.'],
-          ['The kitchen, the view, the yard', 'Can be worth paying extra for', 'Matter only if they raise the rent or the sale price'],
-          ['If the inspection or appraisal goes badly', 'You may stretch to keep the home you love', 'You renegotiate, or walk away'],
-          ['Walking away', 'Hard, and sometimes not worth it', 'Normal. Many properties you look at won’t fit your numbers.'],
+        'It’s easy to fall for a property: a kitchen you love, a view, a yard. An investment is bought differently. You’re buying a set of numbers: what it costs, what it earns, and what it will sell for. If the numbers don’t work, it’s the wrong property, however much you like it.',
+        { table: { head: ['', 'If feelings decide', 'If the numbers decide'], rows: [
+          ['Why you buy it', 'You like it', 'To make money: rent, a profit when you sell, or both'],
+          ['What sets your price', 'What it feels worth to you', 'What the numbers support: value, rent and every cost. Paying more means accepting a lower return.'],
+          ['The kitchen, the view, the yard', 'Feel worth paying extra for', 'Matter only if they raise the rent or the sale price'],
+          ['If the inspection or appraisal goes badly', 'You stretch to keep the property you’ve fallen for', 'You renegotiate, or walk away'],
+          ['Walking away', 'Hard', 'Normal. Many properties you look at won’t fit your numbers.'],
         ] } },
         'Ways to stay detached:',
         { list: [
           'Write your walk-away price (the most you’ll pay) before you see the property.',
           'Judge it on your analysis, not the tour.',
-          'Don’t picture yourself living there.',
+          'Picture the tenant or buyer it’s for, not yourself.',
           'Expect to lose some to other buyers or bidders.',
           'Have someone you trust check your numbers before you commit.',
         ] },
-        'If you’ll live in part of it and rent the rest, be honest about which choices are about your home and which are about the investment.',
+        'If you’ll live in one unit of a duplex, triplex or fourplex and rent the rest, your unit is also your home, so some choices about it are personal. Be honest about which choices are about your unit and which are about the investment, and check what the building would earn if you moved out and rented every unit.',
       ],
     },
     {
@@ -49,7 +49,7 @@ export const analyze: Lesson = {
       heading: 'Count every cost',
       blocks: [
         { list: [
-          'Buying: closing costs usually run 2% to 5% of the price for a home buyer, not counting the down payment. Forced sales can add their own costs, like auction deposits or fees.',
+          'Buying: closing costs usually run 2% to 5% of the price for a buyer, not counting the down payment. Forced sales can add their own costs, like auction deposits or fees.',
           'Repairs: get a contractor’s estimate, and add a cushion for what you can’t see.',
           'Holding: loan payments, property taxes, insurance, HOA dues, utilities and upkeep. Count each month you own it, even months it’s empty.',
           'Operating (for a rental): taxes, insurance, HOA dues, repairs and maintenance, vacancy, and property management if you hire it.',
@@ -69,7 +69,7 @@ export const analyze: Lesson = {
               ['California', 'A reassessable change in ownership generally resets the taxable value to current fair market value, often the purchase price (Proposition 13). Some transfers qualify for exclusions; confirm with the county assessor. The county also sends a separate “supplemental” bill for the rest of the tax year. It goes to you, and your lender’s impound account usually doesn’t pay it.', 'A seller who bought 20 years ago may pay $3,500 a year; at today’s price you might pay $7,500, plus a supplemental bill a few months after closing.'],
               ['Arizona', 'Owner-occupied homes get a rebate on part of the school tax, up to $600 a year (A.R.S. 15-972). A rental doesn’t. You must also register a rental with the county assessor; a newly bought rental that isn’t registered can be fined $1,000 plus $100 a month, and registering within 10 days of a complaint avoids the penalty. A city or town can also fine the owner of an unregistered rental $150 a day after notice (A.R.S. 33-1902).', 'Expect up to about $600 a year more than an owner-occupant paid.'],
               ['Utah', 'A main home is taxed on 55% of its value (a 45% exemption). A long-term rental counts when it’s the tenant’s main home, if you file the county assessor’s declaration that it’s a tenant’s main home (Utah Code 59-2-103.5). A second home or short-term rental doesn’t, so its bill is about 80% higher.', 'A home that pays $1,500 a year as a long-term rental pays about $2,700 as a short-term rental.'],
-              ['Texas', 'A home you live in can get the homestead exemption, including $140,000 off the school district value (Tax Code 11.13). A rental or second home can’t, so its bill can be much higher than the seller’s. You can protest the value by May 15, or 30 days after the notice was delivered if that’s later (Tax Code 41.44).', 'At an example school tax rate of $1 per $100 of value, the $140,000 exemption saves an owner who lives there $1,400 a year. A rental pays it.'],
+              ['Texas', 'A home its owner lives in can get the homestead exemption, including $140,000 off the school district value (Tax Code 11.13). If you live in one unit of a duplex, triplex or fourplex, it covers your unit, not the units you rent out (Tax Code 11.13(j), (k)). A rental or second home can’t, so its bill can be much higher than the seller’s. You can protest the value by May 15, or 30 days after the notice was delivered if that’s later (Tax Code 41.44).', 'At an example school tax rate of $1 per $100 of value, the $140,000 exemption saves an owner who lives there $1,400 a year. A rental pays it.'],
             ],
           },
         },

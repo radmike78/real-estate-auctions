@@ -79,7 +79,7 @@ function BuyingInState() {
 const STEPS: [string, string][] = [
   ['Get pre-approved or show proof of funds', 'Banks and agencies selling these homes want proof you can close. If you’re paying cash, you’ll need a recent bank statement.'],
   ['Choose a buyer’s agent', 'Almost every bank-owned home is sold through a listing agent. HUD homes need a HUD-registered broker to bid for you.'],
-  ['Check the first-look period', 'If you’ll live in the home, you may be able to buy before investors can. Investors must wait until it ends.'],
+  ['Check the first-look period', 'HUD, Fannie Mae and Freddie Mac give owner-occupants (buyers who will live in the home), public entities and some nonprofits the first chance to offer. As an investor, note the date that period ends: your offer can go in after it.'],
   ['Make an offer and read the addendum', 'The seller’s addendum overrides parts of the standard contract, including repairs, deadlines and per-day late fees.'],
   ['Inspect and appraise', 'Homes are sold as-is. Use your inspection period and get a title report.'],
   ['Close through escrow', 'Just like a normal purchase, with title insurance. The deed usually carries limited promises from the lender.'],

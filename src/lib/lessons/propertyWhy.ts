@@ -8,9 +8,9 @@ export const PROPERTY_WHY = {
   singleFamily: {
     yes: [
       {
-        who: "First-time investors with little cash",
-        text: "It’s the easiest kind of property to understand and to finance. If you’ll really live in it, an owner-occupant loan can mean a small down payment. FHA loans (government-insured loans with small down payments) generally expect you to move in within 60 days and live there at least a year. Ask your lender about any exceptions. If you won’t live there, look at investment-property loans instead. Tell the lender your real plans.",
-        example: "HUD says FHA loans allow a down payment as low as 3.5% of the price on 1–4 unit homes. This is for buyers who will live there.",
+        who: "First-time investors",
+        text: "It’s the easiest kind of property to understand, to rent out and to finance. A house you rent out needs an investment-property loan, which usually means a larger down payment than a loan for a property you live in. Small-down-payment loans such as FHA (government-insured) are only for a property you’ll live in: FHA loans generally expect you to move in within 60 days and live there at least a year. Ask your lender about any exceptions, and tell the lender your real plans.",
+        example: "HUD says FHA loans allow a down payment as low as 3.5% of the price on 1–4 unit homes, only for buyers who will live there. For an investor, that fits a duplex, triplex or fourplex where you live in one unit, not a house you rent out.",
         source: {
           label: "HUD: Loans (FHA)",
           url: "https://www.hud.gov/helping-americans/loans"
@@ -42,7 +42,7 @@ export const PROPERTY_WHY = {
     no: [
       {
         who: "Investors buying government-owned homes",
-        text: "Many government-owned homes go first to people who will live in them, and investors often only get a turn after that window closes, when the best homes may be gone. Check each listing’s investor bid date on the official site.",
+        text: "Many government-owned homes go first to owner-occupants (people who will live in them), and investors often only get a turn after that window closes, when the best homes may be gone. Check each listing’s investor bid date on the official site.",
         example: "For HUD homes listed since May 30, 2025, owner-occupants, government buyers and HUD-approved nonprofits get the first 15 days (5 days for homes marked “uninsured”). Investors can bid only after that (HUD Mortgagee Letter 2025-13).",
         source: {
           label: "HUD Mortgagee Letter 2025-13: 15-day exclusive listing period",

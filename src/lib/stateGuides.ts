@@ -130,7 +130,7 @@ export const STATE_GUIDES: Playbook[] = [
   ],
   example: {
     title: "Fictional example: a vacant lot in an online county auction",
-    story: "Dana, a first-time buyer, finds a vacant lot on a county’s tax sale list. The minimum bid is $8,000. She checks the county map and finds the lot has no legal road access, so she skips it. She picks another lot and confirms it has access. Then she asks a title company about recorded liens. The title company notes a sewer assessment that will stay with the lot. She wins at $14,000 and pays within the county’s deadline. She waits for the recorded tax deed before visiting to clear brush. She holds off on building until the one-year challenge window passes.",
+    story: "Dana, a first-time investor, finds a vacant lot on a county’s tax sale list. The minimum bid is $8,000. She checks the county map and finds the lot has no legal road access, so she skips it. She picks another lot and confirms it has access. Then she asks a title company about recorded liens. The title company notes a sewer assessment that will stay with the lot. She wins at $14,000 and pays within the county’s deadline. She waits for the recorded tax deed before visiting to clear brush. She holds off on building until the one-year challenge window passes.",
     lesson: "Research access and surviving liens first. Pay on time. Wait for the recorded deed and the challenge window before you invest more."
   },
   sources: [
@@ -1883,11 +1883,11 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       label: "Freddie Mac (HomeSteps)",
-      value: "First Look: for the first 30 days in the MLS, only owner-occupants, public entities and certain nonprofits can offer. Multi-family homes and vacant land are left out."
+      value: "First Look: for the first 30 days in the MLS, only owner-occupants, public entities and certain nonprofits can offer. Investors can offer after that. Multi-family homes and vacant land are left out."
     },
     {
       label: "Fannie Mae (HomePath)",
-      value: "Owner-occupant offers get priority. Owner-occupants promise they’ll move in within 60 days of closing and live there at least a year. First Look: for the first 30 days on HomePath, only owner-occupants, public entities and some nonprofits can offer."
+      value: "Owner-occupant offers get priority. Owner-occupants promise they’ll move in within 60 days of closing and live there at least a year. First Look: for the first 30 days on HomePath, only owner-occupants, public entities and some nonprofits can offer. Investors can offer after that."
     },
     {
       label: "Property taxes",
@@ -1959,9 +1959,9 @@ export const STATE_GUIDES: Playbook[] = [
     }
   ],
   example: {
-    title: "Fictional example: a HomeSteps house in First Look",
-    story: "Maria, a teacher buying her first home, finds a fictional Freddie Mac house on HomeSteps. It is 12 days into its First Look. Her agent submits her offer with a pre-approval letter, the HomeSteps addenda and her signed owner-occupant affidavit. The lender seller is exempt from the Transfer Disclosure Statement. So she orders a full inspection, which finds a leaking water heater. She asks for a credit, and Freddie Mac declines. She closes anyway, with the repair in her budget.",
-    lesson: "Owner-occupants can get an early shot at REO homes. But inspections replace the seller disclosures you’d normally get."
+    title: "Fictional example: a HomeSteps house after First Look",
+    story: "Maria, a teacher buying her first rental, finds a fictional Freddie Mac house on HomeSteps. It is 12 days into its First Look, which is for owner-occupants, so she doesn’t sign an owner-occupant affidavit. Her agent notes the date First Look ends and submits her offer the first day investors can, with a pre-approval letter and the HomeSteps addenda. The lender seller is exempt from the Transfer Disclosure Statement. So she orders a full inspection, which finds a leaking water heater. She asks for a credit, and Freddie Mac declines. She closes anyway, with the repair in her budget.",
+    lesson: "Owner-occupants get an early shot at these REO homes, so an investor plans for the day First Look ends. Inspections replace the seller disclosures you’d normally get."
   },
   sources: [
     { label: "HUD Mortgagee Letter 2025-13: 15-day exclusive listing period", url: "https://hud.gov/sites/dfiles/OCHCO/documents/2025-13hsgml.pdf" },
@@ -2124,7 +2124,7 @@ export const STATE_GUIDES: Playbook[] = [
   ],
   example: {
     title: "Fictional example: two lenders, one sale",
-    story: "Chris, a first-time buyer, offers $480,000 on a fictional short-sale condo listed by the owner’s agent. The first-loan lender approves after nine weeks. The second-loan holder asks for more money to release its lien. The listing agent negotiates through escrow for three more weeks. Chris keeps his loan approval current and never contacts the owner. He closes after both lenders sign written approvals.",
+    story: "Chris, a first-time investor, offers $480,000 on a fictional short-sale condo listed by the owner’s agent. The first-loan lender approves after nine weeks. The second-loan holder asks for more money to release its lien. The listing agent negotiates through escrow for three more weeks. Chris keeps his loan approval current and never contacts the owner. He closes after both lenders sign written approvals.",
     lesson: "Expect each lienholder to negotiate. Keep your financing ready. Let the listing agent and escrow handle every contact."
   },
   sources: [
@@ -2691,11 +2691,11 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       label: "Fannie Mae (HomePath)",
-      value: "Your agent must be registered in HomePath to submit offers. First Look: for the first 30 days on HomePath, only owner-occupants, public entities and some nonprofits can offer"
+      value: "Your agent must be registered in HomePath to submit offers. First Look: for the first 30 days on HomePath, only owner-occupants, public entities and some nonprofits can offer. Investors can offer after that"
     },
     {
       label: "Freddie Mac (HomeSteps)",
-      value: "First Look: during a home’s first 30 days in the MLS, it is reserved for owner-occupants, some nonprofits and public entities"
+      value: "First Look: during a home’s first 30 days in the MLS, it is reserved for owner-occupants, some nonprofits and public entities. Investors can offer after that"
     },
     {
       label: "Condition",
@@ -2745,7 +2745,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "Fix your property tax class",
-      detail: "While a bank or other lender owns a home it took back in foreclosure, the home is taxed as class 4 residential property (A.R.S. 42-12004). If you’ll live there, make sure the county assessor classifies it as your primary residence, class 3 (A.R.S. 42-12003). Confirm the steps with your county assessor."
+      detail: "While a bank or other lender owns a home it took back in foreclosure, the home is taxed as class 4 residential property (A.R.S. 42-12004). If you’ll live in one unit of a duplex, triplex or fourplex, ask the county assessor whether your unit can be classed as your primary residence, class 3 (A.R.S. 42-12003); units you rent out are generally taxed as residential rental property, class 4 (A.R.S. 42-12004).* Confirm the steps with your county assessor."
     }
   ],
   survives: {
@@ -2771,7 +2771,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       mistake: "Signing a false owner-occupant certification",
-      prevent: "Bid during First Look only if you’ll live there. A false Fannie Mae certification can cost $10,000 in damages. It can also bar you from future sales."
+      prevent: "As an investor, wait for First Look to end. Sign the certification only if you’ll really live there. A false Fannie Mae certification can cost $10,000 in damages. It can also bar you from future sales."
     },
     {
       mistake: "Using an unregistered agent",
@@ -2780,7 +2780,7 @@ export const STATE_GUIDES: Playbook[] = [
   ],
   example: {
     title: "Illustrative example (fictional)",
-    story: "Avery, a fictional buyer, offers on a Fannie Mae home in Mesa during First Look. Avery signs the owner-occupant certification. The inspection finds a failing roof and signs of old termite damage. The as-is addendum means no repairs. But Avery’s agent negotiates a lower price before the inspection period ends.",
+    story: "Avery, a fictional investor, finds a Fannie Mae home in Mesa during First Look. Avery doesn’t sign the owner-occupant certification, which is only for buyers who will live there, and offers once First Look ends. The inspection finds a failing roof and signs of old termite damage. The as-is addendum means no repairs. But Avery’s agent negotiates a lower price before the inspection period ends.",
     lesson: "Bank-owned homes are sold as is. But your inspection period still gives you room to renegotiate or walk away. Use it fully."
   },
   sources: [
@@ -2985,7 +2985,7 @@ export const STATE_GUIDES: Playbook[] = [
   title: "Arizona commercial property",
   short: "Commercial property",
   oneLine: "Stores, offices, industrial buildings, apartments with 5+ units and commercial land in Arizona. They are sold at trustee, sheriff and tax sales, by receivers, and by bank or government sellers.",
-  youGet: "The same kind of deed you’d get buying a home the same way. But you don’t get home-buyer protections, and the property often comes with tenants, leases, city rent taxes and environmental history.",
+  youGet: "The same kind of deed you’d get buying a home the same way. But you don’t get the protections that apply to homes, and the property often comes with tenants, leases, city rent taxes and environmental history.",
   forSale: true,
   glance: [
     {
@@ -3517,7 +3517,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       label: "Fannie Mae (HomePath)",
-      value: "Your agent must register on HomePath and submit offers online. Fannie Mae uses its own Residential Real Estate Purchase and Sale Contract. It won’t sign addenda that conflict with it. First Look: for the first 30 days on HomePath, only owner-occupants, public entities and some nonprofits can offer."
+      value: "Your agent must register on HomePath and submit offers online. Fannie Mae uses its own Residential Real Estate Purchase and Sale Contract. It won’t sign addenda that conflict with it. First Look: for the first 30 days on HomePath, only owner-occupants, public entities and some nonprofits can offer. Investors can offer after that."
     },
     {
       label: "Freddie Mac (HomeSteps)",
@@ -3525,7 +3525,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       label: "HUD homes",
-      value: "Bids go through a HUD-registered broker. For homes listed since May 30, 2025, owner-occupants, government entities and HUD-approved non-profits get the first 15 days (5 days for homes marked “uninsured”) (HUD Mortgagee Letter 2025-13)."
+      value: "Bids go through a HUD-registered broker. For homes listed since May 30, 2025, owner-occupants, government entities and HUD-approved non-profits get the first 15 days (5 days for homes marked “uninsured”). Investors can bid after that (HUD Mortgagee Letter 2025-13)."
     },
     {
       label: "Condition",
@@ -3614,8 +3614,8 @@ export const STATE_GUIDES: Playbook[] = [
   ],
   example: {
     title: "Illustrative example: a HomeSteps home in a fictional Utah suburb",
-    story: "Sam, a made-up first-time buyer, found a Freddie Mac home on day 12 of its First Look period. Sam’s agent sent the offer with a pre-approval letter, the HomeSteps addenda and certified earnest money. The inspection found a cracked sewer line. The addendum said the seller made no repairs. So Sam negotiated a lower price before the due diligence deadline.",
-    lesson: "Use the First Look window, send a complete offer, and inspect early. In an as-is sale, your due diligence period is when you can still change the deal."
+    story: "Sam, a made-up first-time investor, found a Freddie Mac home on day 12 of its First Look period, which is for owner-occupants. Sam’s agent noted when First Look ended and sent the offer then, with a pre-approval letter, the HomeSteps addenda and certified earnest money. The inspection found a cracked sewer line. The addendum said the seller made no repairs. So Sam negotiated a lower price before the due diligence deadline.",
+    lesson: "Know when the First Look window ends, send a complete offer then, and inspect early. In an as-is sale, your due diligence period is when you can still change the deal."
   },
   sources: [
     {
@@ -3806,7 +3806,7 @@ export const STATE_GUIDES: Playbook[] = [
   title: "Utah commercial property",
   short: "Commercial property",
   oneLine: "Stores, offices, industrial buildings, apartments with 5+ units and commercial land. They are sold at Utah tax, trustee, sheriff and IRS sales, or by banks and government sellers.",
-  youGet: "The same kind of deed you’d get buying a home the same way. But home-buyer programs don’t apply, and the property often comes with tenants, leases, water rights and environmental history.",
+  youGet: "The same kind of deed you’d get buying a home the same way. But owner-occupant programs don’t apply, and the property often comes with tenants, leases, water rights and environmental history.",
   forSale: true,
   glance: [
     {
@@ -3834,7 +3834,7 @@ export const STATE_GUIDES: Playbook[] = [
       value: "Utah water rights and shares can be sold with land or separately. A deed can come with a water rights addendum filed with the county recorder (57-3-109). Confirm what water comes with the property."
     },
     {
-      label: "No home-buyer programs",
+      label: "No owner-occupant programs",
       value: "There’s no owner-occupant First Look period. HomeSteps leaves multi-family homes and vacant land out of First Look. Financing is commercial, bridge or SBA (for a business using the building)."
     }
   ],

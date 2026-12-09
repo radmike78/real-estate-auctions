@@ -7,7 +7,7 @@ export const PRO_WHY = {
   agent: {
     yes: [
       {
-        who: "First-time buyer",
+        who: "First-time investor",
         text: "Worth it when you’re buying a listed home and haven’t written an offer before. A buyer’s agent walks you through offers, contingencies and deadlines, where new buyers can make costly mistakes."
       },
       {
@@ -55,7 +55,7 @@ export const PRO_WHY = {
   lender: {
     yes: [
       {
-        who: "First-time buyer",
+        who: "First-time investor",
         text: "Talk to one before you shop. A loan officer can tell you what you qualify for, which programs fit (FHA, VA, conventional) and how big a down payment you really need."
       },
       {
@@ -243,7 +243,7 @@ export const PRO_WHY = {
   inspector: {
     yes: [
       {
-        who: "First-time buyer",
+        who: "First-time investor",
         text: "An inspector checks the home’s condition. An appraiser gives an opinion of its value. They answer different questions, so you generally need both."
       },
       {
@@ -573,8 +573,8 @@ export const PRO_WHY = {
     ],
     no: [
       {
-        who: "Typical single-family home buyer",
-        text: "A Phase I is usually overkill for an ordinary house. A home inspection plus radon, mold or lead testing may fit better."
+        who: "Investor buying a house or a small multi-unit building",
+        text: "A Phase I is usually overkill for an ordinary house, duplex or fourplex.* A home inspection plus radon, mold or lead testing may fit better."
       },
       {
         who: "Investor in a hurry",

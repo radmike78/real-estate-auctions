@@ -205,7 +205,7 @@ export const TX_GUIDES_2: Playbook[] = [
     },
     {
       label: "Fannie Mae (HomePath)",
-      value: "Your agent must register on HomePath and submit offers online. Fannie Mae uses its own Residential Real Estate Purchase and Sale Contract. It won’t sign addenda that conflict with it. First Look: for the first 30 days on HomePath, only owner-occupants, public entities and some nonprofits can offer."
+      value: "Your agent must register on HomePath and submit offers online. Fannie Mae uses its own Residential Real Estate Purchase and Sale Contract. It won’t sign addenda that conflict with it. First Look: for the first 30 days on HomePath, only owner-occupants, public entities and some nonprofits can offer. Investors can offer after that."
     },
     {
       label: "Freddie Mac (HomeSteps)",
@@ -213,7 +213,7 @@ export const TX_GUIDES_2: Playbook[] = [
     },
     {
       label: "HUD homes",
-      value: "Bids go through a HUD-registered broker. Owner-occupants, government entities and HUD-approved non-profits get the first 15 days (5 days for homes marked “uninsured”) (HUD Mortgagee Letter 2025-13)."
+      value: "Bids go through a HUD-registered broker. Owner-occupants, government entities and HUD-approved non-profits get the first 15 days (5 days for homes marked “uninsured”). Investors can bid after that (HUD Mortgagee Letter 2025-13)."
     },
     {
       label: "Seller’s disclosure",
@@ -298,13 +298,13 @@ export const TX_GUIDES_2: Playbook[] = [
     },
     {
       mistake: "Signing an owner-occupant certification you won’t keep",
-      prevent: "First Look and HUD’s exclusive period are for buyers who will live in the home. Only certify if you will. A false certification can bring legal trouble."
+      prevent: "First Look and HUD’s exclusive period are for buyers who will live in the home. As an investor, wait for them to end, and certify only if you will really live there. A false certification can bring legal trouble."
     }
   ],
   example: {
     title: "Illustrative example: a HomeSteps home in a fictional Texas suburb",
-    story: "Sam, a made-up first-time buyer, found a Freddie Mac home on day 12 of its First Look period. Sam’s agent sent the offer with a pre-approval letter and the seller’s addenda. Sam paid a $300 option fee for a 7-day option period. The inspection found a cracked sewer line. The addendum said the seller made no repairs. So Sam negotiated a lower price before the option period ended.",
-    lesson: "Use the First Look window, send a complete offer, and inspect early. In an as-is sale, your option period is when you can still change the deal."
+    story: "Sam, a made-up first-time investor, found a Freddie Mac home on day 12 of its First Look period, which is for owner-occupants. Sam’s agent noted when First Look ended and sent the offer then, with a pre-approval letter and the seller’s addenda. Sam paid a $300 option fee for a 7-day option period. The inspection found a cracked sewer line. The addendum said the seller made no repairs. So Sam negotiated a lower price before the option period ended.",
+    lesson: "Know when the First Look window ends, send a complete offer then, and inspect early. In an as-is sale, your option period is when you can still change the deal."
   },
   sources: [
     {
@@ -515,7 +515,7 @@ export const TX_GUIDES_2: Playbook[] = [
   title: "Texas commercial property",
   short: "Commercial property",
   oneLine: "Stores, offices, industrial buildings, apartments with 5+ units and commercial land. They are sold at Texas tax, trustee, sheriff and IRS sales, or by banks and government sellers.",
-  youGet: "The same kind of deed you’d get buying a home the same way. But home-buyer programs don’t apply, and the property often comes with tenants, leases, deed restrictions and environmental history.",
+  youGet: "The same kind of deed you’d get buying a home the same way. But owner-occupant programs don’t apply, and the property often comes with tenants, leases, deed restrictions and environmental history.",
   forSale: true,
   glance: [
     {

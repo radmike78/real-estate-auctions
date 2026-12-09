@@ -12,7 +12,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
       "Auction buyers: Many forced-sale purchases, like county tax sales and trustee’s sales at the courthouse, happen without an agent at all. Agents matter most for bank-owned (REO) and Fannie Mae/Freddie Mac homes listed on the MLS. There, offers usually go through a licensed agent."
     ],
     bestFor: [
-      "First-time buyers who need someone to walk them through offers, deadlines and disclosures.",
+      "First-time investors who need someone to walk them through offers, deadlines and disclosures.",
       "Buyers of bank-owned (REO) or Fannie Mae/Freddie Mac homes. These are usually sold through listing agents and standard purchase contracts.",
       "Out-of-area buyers who can’t visit the property or neighborhood themselves.",
       "Buyers who want help comparing lenders and lining up inspectors, title and escrow."
@@ -98,7 +98,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
       },
       {
         tone: "good",
-        who: "A 28-year-old first-time buyer in Baton Rouge, Louisiana",
+        who: "A 28-year-old buyer in Baton Rouge, Louisiana",
         year: "2025",
         title: "Agent insisted she compare several lenders",
         happened: "Her agent refused to send her to just one loan officer. Instead, the agent gave her several to choose from. She almost skipped the extra applications. But the last lender offered 5.25%, when the others offered 6% to 7%. She closed in October 2025.",
@@ -236,7 +236,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
     stories: [
       {
         tone: "good",
-        who: "A 28-year-old first-time buyer in Baton Rouge, Louisiana",
+        who: "A 28-year-old buyer in Baton Rouge, Louisiana",
         year: "2025",
         title: "Last application brought the best rate",
         happened: "She applied with several lenders, even though it felt like a hassle. The last lender offered 5.25%. The others offered 6% to 7%, and the national average was in the mid-6% range. She closed in October 2025.",
@@ -715,7 +715,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
     stories: [
       {
         tone: "good",
-        who: "A home buyer in Massachusetts",
+        who: "A buyer in Massachusetts",
         year: "2017",
         title: "Fast calls to the FBI, his lawyer and his bank got $280,000 back",
         happened: "He got a fake email made to look like it came from his real estate agent. It told him to wire more than $280,000 to the closing attorney, and he did. He called the FBI, his lawyer and his bank right away. The bank issued a SWIFT recall that froze the money before it left the country. A local real estate lawyer told the station his firm now assigns an employee to watch email transactions.",
@@ -1089,7 +1089,7 @@ export const PRO_DEEP: Partial<Record<string, TopicDeep>> = {
   },
   insurance: {
     overview: [
-      "An insurance agent or broker helps you buy property and liability coverage. For investors the key decision is the type of policy. A standard homeowners policy is written for a home you live in. A rental (dwelling or landlord) policy is written for a home you rent out. Tell your agent how the home will actually be used.",
+      "An insurance agent or broker helps you buy property and liability coverage. For investors the key decision is the type of policy. A standard homeowners policy is written for a home its owner lives in. A rental (dwelling or landlord) policy is written for a home you rent out. Tell your agent how the property will actually be used, including whether you’ll live in one unit and rent the others.",
       "Vacant homes are a special risk. Many property policies limit coverage for some losses, such as water damage, once a building has been vacant for more than 60 straight days. A California appeals court ruled in 2020 that this count can include days before you owned the home. That matters for anyone buying an empty foreclosure or bank-owned house.",
       "In California’s wildfire areas, many owners can’t find private coverage. In California, they end up on the FAIR Plan, the state’s insurer of last resort. California’s FAIR Plan mainly covers fire, so most owners add a separate “wrap-around” policy for theft, water damage and liability. In California, compare the total of both quotes with any private offer before you bid.",
       "Most homeowners and renters policies don’t cover flood damage, so you usually need a separate flood policy."

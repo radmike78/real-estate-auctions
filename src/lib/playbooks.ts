@@ -349,7 +349,7 @@ const NEVADA: Playbook[] = [
       { label: 'Inspection', value: 'Usually allowed within your contingency period. Bank-owned doesn’t mean good condition, empty or clear title. Inspect, ask whether it will be delivered vacant, and read the title report' },
       { label: 'Disclosures', value: 'Nevada’s exemption from the seller disclosure form covers the trustee’s foreclosure sale itself (NRS 107, 113.130); a bank’s later resale generally isn’t exempt, though some banks say it is.* Ask for the form in your offer, but expect the bank to know little about the home. Your inspection is your main protection' },
       { label: 'Title', value: 'Normal title insurance and escrow' },
-      { label: 'HUD homes', value: 'Bid through a HUD-registered broker. For homes listed since May 30, 2025, owner-occupants, government entities and HUD-approved nonprofits get the first 15 days (5 days for homes marked “uninsured”) (HUD Mortgagee Letter 2025-13)' },
+      { label: 'HUD homes', value: 'Bid through a HUD-registered broker. For homes listed since May 30, 2025, owner-occupants, government entities and HUD-approved nonprofits get the first 15 days (5 days for homes marked “uninsured”) (HUD Mortgagee Letter 2025-13). Investors can bid after that' },
       { label: 'Fannie Mae & Freddie Mac', value: 'Owner-occupants, public entities and some nonprofits get a 30-day “First Look” period on Fannie Mae and Freddie Mac homes before investors can offer (since September 2021). The listing shows the days left' },
       { label: 'Lender-run auctions', value: 'Check the buyer’s premium and whether the lender must approve the winning bid. Make sure the lender is the owner of record' },
     ],
@@ -387,7 +387,7 @@ const NEVADA: Playbook[] = [
     title: 'Nevada commercial property',
     short: 'Commercial property',
     oneLine: 'Stores, offices, industrial buildings, apartments with 5+ units and commercial land. They are sold at tax, trustee, court and bank sales.',
-    youGet: 'The same deed as a home bought the same way, but without the protections home buyers get, and often with tenants, leases and environmental history.',
+    youGet: 'The same deed as a home bought the same way, but without the protections that apply to homes of 1–4 units, and often with tenants, leases and environmental history.',
     forSale: true,
     glance: [
       { label: 'How it’s sold', value: 'The same channels as homes: Treasurer tax sales, trustee sales, court and sheriff sales, court-appointed receivers, and bank or government sellers' },
@@ -396,7 +396,7 @@ const NEVADA: Playbook[] = [
       { label: 'Tenants', value: 'A lease can be wiped out unless there’s a non-disturbance agreement. That applies to a lease that comes after the loan being foreclosed, or one the tenant agreed to put behind it (subordination). If the lease is wiped out, you can remove the tenant, but the tenant can also leave. The federal tenant protection law (PTFA) covers residential tenants, including in apartment buildings. It does not cover stores, offices or other commercial tenants' },
       { label: 'Financing', value: 'Auctions usually want full payment (cash or certified funds) at the sale or soon after; your sale guide gives the exact deadline. Afterwards: commercial, bridge or hard-money loans. SBA 504 and 7(a) loans are for a business that will use the building, not rental investment' },
       { label: 'Zoning', value: 'Confirm with the city or county planning department that the use is allowed. Check open code cases and permits too' },
-      { label: 'No home-buyer programs', value: 'No owner-occupant first look. HUD Home Store, HomePath and HomeSteps sell homes with 1–4 units only. HUD sells some large apartment buildings through separate multifamily foreclosure sales' },
+      { label: 'No owner-occupant programs', value: 'No owner-occupant first look. HUD Home Store, HomePath and HomeSteps sell homes with 1–4 units only. HUD sells some large apartment buildings through separate multifamily foreclosure sales' },
     ],
     steps: [
       { title: 'Pin down what you’re buying', detail: 'Use the Assessor record for land use, building size, year built and sales. Use the parcel map to find the parcel and spot questions. The title company confirms legal access from recorded easements, and a survey confirms boundaries.' },

@@ -33,7 +33,7 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
       "Legal rules: fees and deposit deductions have to be disclosed and fair. Regulators do act on this; By the numbers below has one settlement."
     ],
     money: [
-      "Owner-occupied loans (FHA, VA, conventional) have the lowest down payments, but you have to really live in the home, and FHA’s 3.5% minimum needs a credit score of 580 or more (500–579 needs 10% down). Investment-property loans usually need larger down payments and higher rates.",
+      "Owner-occupied loans (FHA, VA, conventional) have the lowest down payments, but you have to really live in the property (for an investor, one unit of a duplex, triplex or fourplex), and FHA’s 3.5% minimum needs a credit score of 580 or more (500–579 needs 10% down). Investment-property loans usually need larger down payments and higher rates.",
       "Cash buyers often win in competitive markets. Investors ‘chase the same affordable properties that first-time buyers dependent on mortgages are also competing for’ (Bloomberg, 2022).",
       "Flips are often paid for with short-term, higher-cost loans, so every extra month you hold the house eats into your profit. Your exit plan (sell or rent) has to work at today’s rates."
     ],
@@ -105,7 +105,7 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
       },
       {
         tone: "good",
-        who: "A young first-time-buyer couple in Glendale, Arizona",
+        who: "A young couple in Glendale, Arizona",
         year: "2022",
         title: "Patient buyers got a deal from a forced seller",
         happened: "The couple had $20,000 saved. They found a two-bedroom house that Opendoor, a big corporate home flipper, had cut in price seven times, to $346,000. That was below what Opendoor paid. Their lender approved only $340,000, so they offered that. Opendoor accepted and also gave them an $8,000 credit toward closing costs.",
@@ -186,10 +186,10 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
       "Condos are often the cheapest way into a market, and the HOA handles outside upkeep. The risk is that you’re tied to your neighbors’ decisions. A board that kept dues low for years can leave a big bill for whoever owns the unit when repairs finally come due. Before you buy, read the budget, reserve study, board minutes and rules (including any limits on renting)."
     ],
     bestFor: [
-      "First-time buyers who want a lower price than a house and don’t want to do exterior maintenance.",
-      "Owners who plan to live in the unit and are comfortable following shared rules.",
+      "First-time investors who want a lower price than a house and don’t want to do exterior maintenance.",
+      "Investors comfortable following shared rules, including any HOA limits on renting the unit out.",
       "Buyers who carefully check the HOA’s finances and pick a well-funded, well-run association.",
-      "Retirees or people who travel, as long as they have savings to cover a surprise assessment."
+      "Hands-off investors, as long as they have savings to cover a surprise assessment."
     ],
     notFor: [
       "Buyers stretching to afford the mortgage with no savings left for a special assessment.",
@@ -389,7 +389,7 @@ export const PROPERTY_DEEP: Partial<Record<PropertyKey, TopicDeep>> = {
       "Rules depend on the state and county, so check local rules before you buy. In California, buildings with three or more units must have balconies, decks and stairs inspected (Health and Safety Code 17973, SB 721). Local rent control there may also limit increases."
     ],
     bestFor: [
-      "First-time buyers who will live in one unit and want rent to offset their mortgage.",
+      "First-time investors who will live in one unit and want rent to offset their mortgage.",
       "Veterans and service members who can use a VA loan (up to 4 units, owner-occupied).",
       "Handy, organized people willing to be on-site landlords.",
       "Buyers with steady jobs and savings, since lenders and good sense both call for reserves."
