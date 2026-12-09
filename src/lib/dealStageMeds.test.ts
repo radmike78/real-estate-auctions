@@ -80,7 +80,7 @@ describe('under contract on an offer: the inspection gets its own worded step (r
     expect(r.t.key).toBe('inspection-complete');
     expect(r.t.href).toBe('#/toolkit/roadmap?deal=analyzed%3Acl1&step=inspect');
     expect(r.t.produces).toBe('the report, repair bids and written decision before the deadline; mark the inspection roadmap task done');
-    expect(r.t.tick).toEqual({ label: 'Inspections done: mark it handled', row: 'Inspection period ends' });
+    expect(r.t.tick).toEqual({ label: 'Inspections done: mark it handled', row: 'Inspection period ends', step: 'inspect' });
     expect(r.t.advance2).toEqual({ stage: 'passed', label: 'I cancelled in writing: mark it passed' });
     expect(r.t.answer).toBeUndefined();
     // (More than a week out it isn't a countdown: no day count, not urgent.)
