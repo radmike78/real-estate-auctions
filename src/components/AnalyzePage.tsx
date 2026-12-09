@@ -1,4 +1,4 @@
-import { redeemedDeal, sidClosedNote, washoeTaxWhen, irsPayLater, irsMonthEnd, lienRowUnsure, prettyDay, nvNow, treasurerGave, sidBeforePay, sellerShort, taxPayState, unpaidAfterSale, sidState, sidPending, deedOnRecord, beforeDeed, beforeWhat, clarkPayDay, clarkWinnerPast, nvLienDueLikelyPassed, nvLienDueToday, paidAtWin, liveIn, stageLabel, stageOf, finishedDeal } from '../lib/dealStage';
+import { redeemedDeal, sidClosedNote, washoeTaxWhen, irsPayLater, irsMonthEnd, lienRowUnsure, prettyDay, nvNow, treasurerGave, sidBeforePayNear as sidBeforePay, sellerShort, taxPayState, unpaidAfterSale, sidState, sidPending, deedOnRecord, beforeDeed, beforeWhat, clarkPayDay, clarkWinnerPast, nvLienDueLikelyPassed, nvLienDueToday, paidAtWin, liveIn, stageLabel, stageOf, finishedDeal } from '../lib/dealStage';
 import { CONFIRMED_EVENT } from '../lib/calcConfirmation';
 import { planNow, practiceLienDeal, roadmapNextStep } from '../lib/planNext';
 import { lienDealFor, planPath, progressChanged } from '../lib/roadmapState';

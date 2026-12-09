@@ -1923,7 +1923,7 @@ describe('Nevada round 4 flow', () => {
     expect(t.label).toMatch(/right to cancel over the HOA resale package ended/);
     expect(t.advance2?.label).toBe('I cancelled in writing: mark it passed');
     const both = { ...EMPTY_PACKET, dates: [...win.dates, { when: '2026-10-07', what: 'Inspection period ends', who: 'Me' }] };
-    expect(dealNextTask(offer, both, now, 'contract').label).toMatch(/Inspection period ends/);
+    expect(dealNextTask(offer, both, now, 'contract').label).toMatch(/^The inspection period for .* ends tomorrow/);
   });
 
   it('round 18 verifier: a row unticked after a step settled it stays unticked; To do undoes it; a deposit that does not apply is not money sent', async () => {
@@ -4286,7 +4286,7 @@ describe('round 39: Eureka sealed-bid sale', () => {
     // Two days out, nothing is added; once the older row is answered, the date leads its own step.
     expect(dealNextTask(listing, mk('2026-12-10'), at, 'contract').label).not.toMatch(/Also still open/);
     const lead = dealNextTask(listing, mk('2026-12-08', true), at, 'contract').label;
-    expect(lead).toMatch(/Loan approval deadline/);
+    expect(lead).toMatch(/^The loan approval deadline for .* is today/);
     expect(lead).not.toMatch(/Also still open/);
     // Two dates due the same day, no older row: the second is named, once, in one sentence with a third.
     const same = { ...EMPTY_PACKET, dates: [{ when: '2026-11-16', what: 'Offer accepted (Day 0)', who: 'Me' }, { when: '2026-12-08', what: 'Inspection period ends', who: 'Me' }, { when: '2026-12-08', what: 'Loan approval deadline', who: 'Lender' }, { when: '2026-12-09', what: 'Closing', who: 'Title' }] };
@@ -4314,7 +4314,7 @@ describe('round 39: Eureka sealed-bid sale', () => {
     const met = { ...EMPTY_PACKET, dates: [{ when: '2026-11-20', what: 'Contract signed', who: 'Me', resolved: true }, { when: '2026-11-22', what: 'Earnest money due', who: 'Me', resolved: true }, { when: '2026-12-05', what: lien, who: 'Lender' }, { when: '2026-11-30', what: appr, who: 'Lender' }, { when: '2026-12-13', what: 'Inspection period ends', who: 'Me' }, { when: '2026-12-28', what: 'Closing', who: 'Title' }] };
     saveDeals([short]); savePacket(`analyzed:${short.id}`, met);
     const mt = dealNextTask(short, met, at, 'contract').label;
-    expect(mt).toMatch(/Inspection period ends/);
+    expect(mt).toMatch(/^Book the inspection for 21 Birch Ln now: the inspection period ends in 5 days \(Dec 13, 2026\)/);
     expect(mt).not.toMatch(/Also still open/);
     expect(packetSections(short, met, at).find((x) => x.key === 'dates')!.lines.join(' | ')).toMatch(/met \(approved Nov 30, 2026\)/);
     expect(packetSections(short, met, at).find((x) => x.key === 'dates')!.lines.join(' | ')).not.toMatch(/Also still open/);

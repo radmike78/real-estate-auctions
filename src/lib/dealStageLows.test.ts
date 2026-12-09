@@ -120,7 +120,7 @@ describe('Nevada tax sale: SID payoff wording (class C lows)', () => {
   it('C13: the Next line doesn’t call a passed payment date “due by”', () => {
     const rows = (pay: string) => [sale('2026-11-17'), { when: pay, what: 'Payment deadline', who: 'Me' }, { when: '2026-11-20', what: SIDY, who: 'City of Henderson', resolved: true }, { when: '2026-12-07', what: SIDY, who: 'City of Las Vegas' }];
     const r = seed({ id: 'c13', kind: 'taxSale', stage: 'contract', county: 'Nye' }, rows('2026-11-20'), '2026-12-09');
-    expect(r.next).toBe('Next: the SID payoff, whose 20 days ended Dec 7, 2026 (see Your next action), and the winning bid (its payment date, Nov 20, 2026, has passed).');
+    expect(r.next).toBe('Next: the SID payoff to City of Las Vegas, whose 20 days ended Dec 7, 2026 (see Your next action), and the winning bid (its payment date, Nov 20, 2026, has passed).');
     const ahead = seed({ id: 'c13', kind: 'taxSale', stage: 'contract', county: 'Nye' }, rows('2026-12-20'), '2026-12-09');
     expect(ahead.next).not.toContain('has passed');
   });
@@ -144,7 +144,7 @@ describe('wins and payments (class C lows)', () => {
       const r = seed({ id: 'c16', kind, stage: 'contract' }, [{ when: '', what: 'Sale day', who: '' }, { when: '', what: 'Payment deadline', who: 'Me' }], '2026-11-24');
       expect(r.lines[0]).toMatch(/^Fill in each date from the official notice/);
       expect(r.lines[1]).toBe('Next: the payment, until you mark it paid; enter the Sale day to see your deadlines (see Your next action).');
-      expect(r.t.label).toBe('Pay for 7 Elm St as the sale requires.');
+      expect(r.t.label).toBe('Pay for 7 Elm St as the sale requires. Enter the Sale day in Key dates to see your deadlines.');
     }
     // With the Sale day in, the usual line.
     const dated = seed({ id: 'c16', kind: 'hoa', stage: 'contract' }, [sale('2026-11-17'), { when: '', what: 'Payment deadline', who: 'Me' }], '2026-11-24');
@@ -239,11 +239,12 @@ describe('offers under contract and the reader’s rows (class C lows)', () => {
   });
 
   it('C27: a countdown to the seller’s disclosure form doesn’t promise “the deadline met”', () => {
-    const r = seed({ id: 'c27', kind: 'reo', plan: 'rent', stage: 'contract', name: '12 Bank Ct' }, [{ when: '2026-12-07', what: 'Offer accepted (Day 0)', who: 'Me', resolved: true }, { when: '2026-12-08', what: 'Earnest money due', who: 'Me', resolved: true }, { when: '2026-12-14', what: 'Seller’s disclosure form due', who: 'Seller' }, { when: '2026-12-17', what: 'Inspection period ends', who: 'Me' }, { when: '2027-01-12', what: 'Closing', who: 'Title' }], '2026-12-09');
+    const r = seed({ id: 'c27', kind: 'reo', plan: 'rent', stage: 'contract', name: '12 Bank Ct' }, [{ when: '2026-12-07', what: 'Offer accepted (Day 0)', who: 'Me', resolved: true }, { when: '2026-12-08', what: 'Earnest money due', who: 'Me', resolved: true }, { when: '2026-12-14', what: 'Seller’s disclosure form due', who: 'Seller' }, { when: '2026-12-17', what: 'Inspection period ends', who: 'Me', resolved: true }, { when: '2027-01-12', what: 'Closing', who: 'Title' }], '2026-12-09');
     expect(r.t.label).toBe('In 5 days: Seller’s disclosure form due for 12 Bank Ct (who: Seller).');
     expect(r.t.produces).toBe('the seller’s disclosure form in hand, or a note in its deal packet that it didn’t arrive');
     // The reader's own deadlines keep the usual words.
-    const insp = seed({ id: 'c27', kind: 'reo', plan: 'rent', stage: 'contract', name: '12 Bank Ct' }, [{ when: '2026-12-07', what: 'Offer accepted (Day 0)', who: 'Me', resolved: true }, { when: '2026-12-08', what: 'Earnest money due', who: 'Me', resolved: true }, { when: '2026-12-14', what: 'Inspection period ends', who: 'Me' }, { when: '2027-01-12', what: 'Closing', who: 'Title' }], '2026-12-09');
+    const insp = seed({ id: 'c27', kind: 'reo', plan: 'rent', stage: 'contract', name: '12 Bank Ct' }, [{ when: '2026-12-07', what: 'Offer accepted (Day 0)', who: 'Me', resolved: true }, { when: '2026-12-08', what: 'Earnest money due', who: 'Me', resolved: true }, { when: '2026-12-14', what: 'Appraisal deadline', who: 'Me' }, { when: '2027-01-12', what: 'Closing', who: 'Title' }], '2026-12-09');
+    expect(insp.t.label).toBe('In 5 days: Appraisal deadline for 12 Bank Ct (who: Me).');
     expect(insp.t.produces).toBe('the deadline met, with what you did noted in its deal packet');
   });
 
@@ -264,8 +265,9 @@ describe('offers under contract and the reader’s rows (class C lows)', () => {
   it('C31: a property name that contains a row’s name doesn’t hide that row; the passed-closing step doesn’t list its own renamed row', () => {
     const named = (name: string) => seed({ id: 'c31', kind: 'listing', plan: 'rent', stage: 'contract', name }, offer([{ when: '2026-11-19', what: 'Earnest money due', who: 'Me', resolved: true }, { when: '2026-12-08', what: 'Inspection period ends', who: 'Me' }, { when: '2026-12-09', what: 'Closing', who: 'Title' }]), '2026-12-08');
     const plain = named('21 Birch Ln'); const tricky = named('Birch Ln (Closing Dec 9)');
-    expect(plain.t.label).toBe('Today: Inspection period ends for 21 Birch Ln (who: Me). Also still open in Key dates: Closing (tomorrow, Dec 9, 2026).');
-    expect(tricky.t.label).toBe('Today: Inspection period ends for Birch Ln (Closing Dec 9) (who: Me). Also still open in Key dates: Closing (tomorrow, Dec 9, 2026).');
+    const ends = 'ends today (Dec 8, 2026): finish your inspections and decide before it ends. If they’re done, mark it handled; if you cancel, do it in writing in time, as your contract allows*. Also still open in Key dates: Closing (tomorrow, Dec 9, 2026).';
+    expect(plain.t.label).toBe(`The inspection period for 21 Birch Ln ${ends}`);
+    expect(tricky.t.label).toBe(`The inspection period for Birch Ln (Closing Dec 9) ${ends}`);
     expect(tricky.next).toBe('Next: Inspection period ends, today in Nevada. Also still open in Key dates: Closing (tomorrow, Dec 9, 2026).');
     const ext = seed({ id: 'c31b', kind: 'listing', plan: 'commercial', stage: 'contract', county: 'Nye', name: '21 Birch Ln' }, [{ when: '2026-11-16', what: 'Contract signed', who: 'Me', resolved: true }, { when: '2026-11-19', what: 'Earnest money due', who: 'Me', resolved: true }, { when: '2026-12-05', what: 'Closing - extended once', who: 'Title' }, { when: '2026-12-07', what: 'Loan approval deadline', who: 'Lender' }], '2026-12-08');
     expect(ext.t.label).toBe('The closing date for 21 Birch Ln (Dec 5, 2026) has passed: if it closed, mark it closed; if it moved, type the new closing date on the Closing row in Key dates. Also still open in Key dates: Loan approval deadline (passed Dec 7, 2026).');
