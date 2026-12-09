@@ -1012,7 +1012,7 @@ const REO: Flow = {
       note: 'Practice document. The real one comes from the title company handling your escrow.',
     },
     isHome(p)
-      ? { kind: 'read', id: 'programs', title: 'Special rules for some sellers', body: ['HUD homes: you bid through a HUD-registered broker; owner-occupants get the first bidding period, and investors bid after it.', 'Fannie Mae and Freddie Mac homes: owner-occupants get a 30-day “First Look” period; investors can offer once it ends. Check the listing for its end date.'] }
+      ? { kind: 'read', id: 'programs', title: 'Special rules for some sellers', body: ['HUD homes: you bid through a HUD-registered broker; owner-occupants get the first bidding period, and investors bid after it.', 'Fannie Mae and Freddie Mac homes: owner-occupants get a 30-day “First Look” period; investors can offer once it ends. Check the listing for its end date.', 'Living in one unit of this fourplex as your main home? You may count as an owner-occupant and could offer during those periods: check the listing’s terms first.* An owner-occupant signs a certification and must really live there.'] }
       : isLand(p) && !commercial(p)
         ? { kind: 'read', id: 'programs', title: 'Bank-owned land', body: ['HUD Home Store, HomePath and HomeSteps sell homes, not land. Bank-owned land is sold through listing brokers.', 'Before you offer, confirm zoning, access and what it takes to connect water, sewer and power.'] }
         : { kind: 'read', id: 'programs', title: 'No owner-occupant programs', body: ['There’s no owner-occupant first look for commercial property. HUD Home Store, HomePath and HomeSteps sell homes with 1–4 units only.'] },

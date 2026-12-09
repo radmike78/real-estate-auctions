@@ -1741,7 +1741,7 @@ describe('Nevada round 4 flow', () => {
     const ip = { ...EMPTY_PACKET, dates: [{ when: '2026-10-01', what: 'Inspection period ends', who: 'Me' }] };
     const it2 = dealNextTask(listing, ip, now, 'contract');
     expect(it2.label).toMatch(/inspection period for 2210 Mesa Verde Ln ended 5 days ago/);
-    expect(it2.tick?.label).toBe('Inspections done: mark it handled');
+    expect(it2.tick?.label).toBe('I inspected and I’m going ahead: mark it handled');
     expect(it2.tick?.step).toBe('inspect');
     expect(it2.advance2).toMatchObject({ stage: 'passed', label: 'I cancelled in writing: mark it passed' });
     // NV sheriff: the sheriff files the certificate.
@@ -1883,7 +1883,7 @@ describe('Nevada round 4 flow', () => {
     const insp = { ...EMPTY_PACKET, dates: [{ when: '2026-09-30', what: 'Contract signed', who: 'Me', resolved: true }, { when: '2026-09-30', what: 'Earnest money due', who: 'Me', resolved: true }, { when: '2026-10-09', what: 'Inspection period ends', who: 'Me' }] };
     const i = dealNextTask(offer, insp, now, 'contract');
     expect(i.advance2?.label).toBe('I cancelled in writing: mark it passed');
-    expect(i.tick?.label).toBe('Inspections done: mark it handled');
+    expect(i.tick?.label).toBe('I inspected and I’m going ahead: mark it handled');
     const short = { ...offer, kind: 'short' as const };
     const keys = stageTasks(short, 'contract', insp, now).map((x) => x.key);
     expect(keys.indexOf('short-approval')).toBeLessThan(keys.indexOf('inspection-complete'));

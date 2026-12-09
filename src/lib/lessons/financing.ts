@@ -137,7 +137,7 @@ export const financing: Lesson = {
     {
       heading: 'One $300,000 property, financed seven ways',
       blocks: [
-        'The same purchase looks very different depending on how you pay for it. This example uses round numbers to compare structures. The rates are examples, not quotes: ask lenders for today’s rates. Monthly payments are principal, interest and mortgage insurance only. Taxes, insurance and closing costs come on top.',
+        'The same purchase looks very different depending on how you pay for it. This example uses round numbers to compare structures. The rates are examples, not quotes: ask lenders for today’s rates. Monthly payments are principal, interest and mortgage insurance only. Taxes, insurance and closing costs come on top. The FHA and VA rows assume you’ll live in one unit of a 2-to-4-unit building; the conventional row is a one-unit rental (on a duplex or larger rental, a conventional investment loan needs at least 25% down).',
         {
           table: {
             head: ['How you pay', 'Cash at purchase', 'Monthly payment', 'The catch'],

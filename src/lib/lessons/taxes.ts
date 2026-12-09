@@ -100,7 +100,7 @@ export const taxes: Lesson = {
       ],
     },
     {
-      heading: 'Living in it first: the home-sale exclusion',
+      heading: 'Living in one unit first: the home-sale exclusion',
       blocks: [
         'You may qualify to exclude up to $250,000 of home-sale gain, or $500,000 married filing jointly. Usually, you need to own and use it as your main home for at least 2 of the 5 years before selling, and not have used the exclusion on another sale in the previous 2 years. For the joint $500,000 limit, both spouses generally need to meet the use test and at least one the ownership test. Check the full eligibility rules in IRS Publication 523.',
         'Two limits: depreciation you took while it was a rental is still taxed, and years it was a rental before you moved in can reduce the exclusion. Publication 523 shows the math.',

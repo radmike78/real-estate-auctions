@@ -20,7 +20,7 @@ export const PRO_SCRIPTS: Record<ProKey, ProScript> = {
     get: ['A signed copy of your written buyer agreement', 'Recent comparable sales for any home you offer on'],
   },
   lender: {
-    say: '“I’m buying a [one-unit home] I [will / won’t] live in, around [$price], in [county]. What down payment, rate and reserves would you need? Could you give me a written quote and a pre-approval? What could still stop the loan after I’m approved?”',
+    say: '“I’m buying [a rental I won’t live in / a duplex, triplex or fourplex where I’ll live in one unit], around [$price], in [county]. What down payment, rate and reserves would you need? Could you give me a written quote and a pre-approval? What could still stop the loan after I’m approved?”',
     bring: ['Photo ID', 'Recent pay stubs (usually the last month)', 'W-2s or tax returns (often two years)', 'Bank statements (often the last two months)', 'For a rental you already own: the leases, and the Schedule E (the rental page of your tax return)'],
     read: { title: 'How to compare quotes', items: ['Compare the same loan amount and type from each lender.', 'Look at the rate, the points (an upfront fee to lower the rate) and the lender fees together, not the rate alone.', 'If you get a Loan Estimate (for an investor, mainly on a duplex where you’ll live in one unit), compare page 2 (closing costs) side by side. On a business loan for a rental, compare the written term sheets the same way.', 'Ask what conditions are still open on the pre-approval.'] },
     get: ['A Loan Estimate (for an investor, mainly a duplex where you’ll live in one unit) or written terms: rate, points, fees, term, balloon date and prepayment penalty', 'A pre-approval letter, and the list of conditions still open on it'],

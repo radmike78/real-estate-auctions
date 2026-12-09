@@ -79,8 +79,8 @@ describe('under contract on an offer: the inspection gets its own worded step (r
     expect(r.t.label).toBe('Book the inspection for 12 Bank Ct now: the inspection period ends in 8 days (Dec 17, 2026). Then decide before that day. Also coming: Seller’s disclosure form due, Dec 14, 2026.');
     expect(r.t.key).toBe('inspection-complete');
     expect(r.t.href).toBe('#/toolkit/roadmap?deal=analyzed%3Acl1&step=inspect');
-    expect(r.t.produces).toBe('the report, repair bids and written decision before the deadline; mark the inspection roadmap task done');
-    expect(r.t.tick).toEqual({ label: 'Inspections done: mark it handled', row: 'Inspection period ends', step: 'inspect' });
+    expect(r.t.produces).toBe('the report, repair bids and your decision before the deadline: go ahead, ask for repairs or credits, or cancel in writing; the “going ahead” button also marks the inspection task in My plan');
+    expect(r.t.tick).toEqual({ label: 'I inspected and I’m going ahead: mark it handled', row: 'Inspection period ends', step: 'inspect' });
     expect(r.t.advance2).toEqual({ stage: 'passed', label: 'I cancelled in writing: mark it passed' });
     expect(r.t.answer).toBeUndefined();
     // (More than a week out it isn't a countdown: no day count, not urgent.)
@@ -94,10 +94,10 @@ describe('under contract on an offer: the inspection gets its own worded step (r
     expect(week.t.days).toBe(2);
     expect(week.t.urgent).toBe(false);
     const last = seed(bank, rows({ disc: '' }).filter((x) => x.what !== 'Seller’s disclosure form due'), '2026-12-17');
-    expect(last.t.label).toBe('The inspection period for 12 Bank Ct ends today (Dec 17, 2026): finish your inspections and decide before it ends. If they’re done, mark it handled; if you cancel, do it in writing in time, as your contract allows*');
+    expect(last.t.label).toBe('The inspection period for 12 Bank Ct ends today (Dec 17, 2026): finish your inspections and decide before it ends. Once you’ve decided to go ahead, mark it handled; if you cancel, do it in writing in time, as your contract allows*');
     expect(last.t.days).toBe(0);
     expect(last.t.urgent).toBe(true);
-    expect(last.t.tick?.label).toBe('Inspections done: mark it handled');
+    expect(last.t.tick?.label).toBe('I inspected and I’m going ahead: mark it handled');
   });
 
   it('leads the calendar step too, which follows in a short “Also”', () => {
@@ -110,7 +110,7 @@ describe('under contract on an offer: the inspection gets its own worded step (r
 
   it('marking the inspections done moves on, from the button or from the roadmap task', () => {
     const r = seed(bank, rows(), '2026-12-09');
-    const after = press(r, 'Inspections done: mark it handled');
+    const after = press(r, 'I inspected and I’m going ahead: mark it handled');
     expect(after.p.dates.find((x) => x.what === 'Inspection period ends')?.resolved).toBe(true);
     expect(after.t.label).toBe('In 5 days: Seller’s disclosure form due for 12 Bank Ct (who: Seller).');
     expect(stageTasks(after.d, 'contract', after.p, after.now).find((t) => t.key === 'inspection-complete')?.done).toBe(true);
@@ -406,12 +406,12 @@ describe('offers under contract: worded deadline steps (C27, C28, C32)', () => {
     const deal = { id: 'c28b', kind: 'listing' as const, plan: 'commercial' as const, stage: 'contract' as const };
     const today = seed(deal, com, '2026-11-30');
     expect(today.t.label).toBe('Today: Feasibility (due-diligence) period ends for 7 Elm St (who: Me). It ends today: finish your inspections and reviews, or cancel in writing before it ends, as your contract allows*.');
-    expect(today.t.tick?.label).toBe('Inspections and reviews done: mark it handled');
+    expect(today.t.tick?.label).toBe('I finished my reviews and I’m going ahead: mark it handled');
     expect(today.t.advance2?.label).toBe('I cancelled in writing: mark it passed');
     const ended = seed(deal, com, '2026-12-01');
-    expect(ended.t.label).toBe('The feasibility (due-diligence) period for 7 Elm St ended 1 day ago (Nov 30, 2026): did you finish your inspections and reviews, or cancel in writing in time? If they’re done, mark it handled to go on; if you cancelled, mark the deal passed.');
-    expect(ended.t.tick?.label).toBe('Inspections and reviews done: mark it handled');
-    expect(press(ended, 'Inspections and reviews done: mark it handled').t.label).not.toMatch(/feasibility/i);
+    expect(ended.t.label).toBe('The feasibility (due-diligence) period for 7 Elm St ended 1 day ago (Nov 30, 2026): did you finish your inspections and reviews, or cancel in writing in time? If you finished them and decided to go ahead, mark it handled; if you cancelled, mark the deal passed.');
+    expect(ended.t.tick?.label).toBe('I finished my reviews and I’m going ahead: mark it handled');
+    expect(press(ended, 'I finished my reviews and I’m going ahead: mark it handled').t.label).not.toMatch(/feasibility/i);
     // Days before, the countdown's words are as before.
     expect(seed(deal, com, '2026-11-27').t.label).toBe('In 3 days: Feasibility (due-diligence) period ends for 7 Elm St (who: Me).');
   });

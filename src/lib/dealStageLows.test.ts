@@ -265,7 +265,7 @@ describe('offers under contract and the reader’s rows (class C lows)', () => {
   it('C31: a property name that contains a row’s name doesn’t hide that row; the passed-closing step doesn’t list its own renamed row', () => {
     const named = (name: string) => seed({ id: 'c31', kind: 'listing', plan: 'rent', stage: 'contract', name }, offer([{ when: '2026-11-19', what: 'Earnest money due', who: 'Me', resolved: true }, { when: '2026-12-08', what: 'Inspection period ends', who: 'Me' }, { when: '2026-12-09', what: 'Closing', who: 'Title' }]), '2026-12-08');
     const plain = named('21 Birch Ln'); const tricky = named('Birch Ln (Closing Dec 9)');
-    const ends = 'ends today (Dec 8, 2026): finish your inspections and decide before it ends. If they’re done, mark it handled; if you cancel, do it in writing in time, as your contract allows*. Also still open in Key dates: Closing (tomorrow, Dec 9, 2026).';
+    const ends = 'ends today (Dec 8, 2026): finish your inspections and decide before it ends. Once you’ve decided to go ahead, mark it handled; if you cancel, do it in writing in time, as your contract allows*. Also still open in Key dates: Closing (tomorrow, Dec 9, 2026).';
     expect(plain.t.label).toBe(`The inspection period for 21 Birch Ln ${ends}`);
     expect(tricky.t.label).toBe(`The inspection period for Birch Ln (Closing Dec 9) ${ends}`);
     expect(tricky.next).toBe('Next: Inspection period ends, today in Nevada. Also still open in Key dates: Closing (tomorrow, Dec 9, 2026).');

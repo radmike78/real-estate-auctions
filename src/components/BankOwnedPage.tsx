@@ -79,7 +79,7 @@ function BuyingInState() {
 const STEPS: [string, string][] = [
   ['Get pre-approved or show proof of funds', 'Banks and agencies selling these homes want proof you can close. If you’re paying cash, you’ll need a recent bank statement.'],
   ['Choose a buyer’s agent', 'Almost every bank-owned home is sold through a listing agent. HUD homes need a HUD-registered broker to bid for you.'],
-  ['Check the first-look period', 'HUD, Fannie Mae and Freddie Mac give owner-occupants (buyers who will live in the home), public entities and some nonprofits the first chance to offer. As an investor, note the date that period ends: your offer can go in after it.'],
+  ['Check the first-look period', 'HUD, Fannie Mae and Freddie Mac give owner-occupants (buyers who will live in the home), public entities and some nonprofits the first chance to offer. As an investor, note the date that period ends: your offer can go in after it. If you’ll live in one unit of a duplex, triplex or fourplex as your main home, you may count as an owner-occupant: HUD treats a buyer who intends to make the home their principal residence as one (24 CFR 291.5), with no limit on units; for Fannie Mae and Freddie Mac homes, check the listing’s terms, since a First Look period may leave out multi-family homes.* An owner-occupant signs a certification and must really live there.'],
   ['Make an offer and read the addendum', 'The seller’s addendum overrides parts of the standard contract, including repairs, deadlines and per-day late fees.'],
   ['Inspect and appraise', 'Homes are sold as-is. Use your inspection period and get a title report.'],
   ['Close through escrow', 'Just like a normal purchase, with title insurance. The deed usually carries limited promises from the lender.'],
