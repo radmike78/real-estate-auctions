@@ -125,7 +125,7 @@ export const REO_SOURCES: ReoSource[] = [
     url: 'https://www.homesteps.com/',
     what: 'Homes Freddie Mac took back after foreclosure.',
     howToBuy: 'Offers through the listing agent. Search by city or ZIP code.',
-    firstLook: 'First Look: during the first 30 days on the MLS, only owner-occupants, public entities and nonprofits can buy. Investors can offer after that.',
+    firstLook: 'First Look: during the first 30 days on the MLS, only owner-occupants, public entities and nonprofits can buy. Investors can offer after that. Multi-family homes, vacant land and homes with known extreme environmental conditions are left out of First Look.',
     clarkCounty: 'Regularly.',
     classes: ['residential'],
   },

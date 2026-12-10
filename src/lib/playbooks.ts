@@ -350,7 +350,7 @@ const NEVADA: Playbook[] = [
       { label: 'Disclosures', value: 'Nevada’s exemption from the seller disclosure form covers the trustee’s foreclosure sale itself (NRS 107, 113.130); a bank’s later resale generally isn’t exempt, though some banks say it is.* Ask for the form in your offer, but expect the bank to know little about the home. Your inspection is your main protection' },
       { label: 'Title', value: 'Normal title insurance and escrow' },
       { label: 'HUD homes', value: 'Bid through a HUD-registered broker. For homes listed since May 30, 2025, owner-occupants, government entities and HUD-approved nonprofits get the first 15 days (5 days for homes marked “uninsured”) (HUD Mortgagee Letter 2025-13). Investors can bid after that' },
-      { label: 'Fannie Mae & Freddie Mac', value: 'Owner-occupants, public entities and some nonprofits get a 30-day “First Look” period on Fannie Mae and Freddie Mac homes before investors can offer (since September 2021). The listing shows the days left' },
+      { label: 'Fannie Mae & Freddie Mac', value: 'Owner-occupants, public entities and some nonprofits get a 30-day “First Look” period on Fannie Mae and Freddie Mac homes before investors can offer (since September 2021). Freddie Mac leaves multi-family homes and vacant land out of its First Look. The listing shows the days left' },
       { label: 'Lender-run auctions', value: 'Check the buyer’s premium and whether the lender must approve the winning bid. Make sure the lender is the owner of record' },
     ],
     steps: [

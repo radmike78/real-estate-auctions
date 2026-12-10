@@ -1012,7 +1012,7 @@ const REO: Flow = {
       note: 'Practice document. The real one comes from the title company handling your escrow.',
     },
     isHome(p)
-      ? { kind: 'read', id: 'programs', title: 'Special rules for some sellers', body: ['HUD homes: you bid through a HUD-registered broker; owner-occupants get the first bidding period, and investors bid after it.', 'Fannie Mae and Freddie Mac homes: owner-occupants get a 30-day “First Look” period; investors can offer once it ends. Check the listing for its end date.', 'Living in one unit of this fourplex as your main home? You may count as an owner-occupant and could offer during those periods: check the listing’s terms first.* An owner-occupant signs a certification and must really live there.'] }
+      ? { kind: 'read', id: 'programs', title: 'Special rules for some sellers', body: ['HUD homes: you bid through a HUD-registered broker; owner-occupants get the first bidding period, and investors bid after it.', 'Fannie Mae and Freddie Mac homes: owner-occupants get a 30-day “First Look” period; investors can offer once it ends. Check the listing for its end date.', ...(p.id === 'fourplex' ? ['Living in one unit of this fourplex as your main home? You may count as an owner-occupant and could offer during a HUD owner-occupant period; Freddie Mac’s First Look leaves out multi-family homes, so check the listing’s terms first.* An owner-occupant signs a certification and must really live there.'] : [])] }
       : isLand(p) && !commercial(p)
         ? { kind: 'read', id: 'programs', title: 'Bank-owned land', body: ['HUD Home Store, HomePath and HomeSteps sell homes, not land. Bank-owned land is sold through listing brokers.', 'Before you offer, confirm zoning, access and what it takes to connect water, sewer and power.'] }
         : { kind: 'read', id: 'programs', title: 'No owner-occupant programs', body: ['There’s no owner-occupant first look for commercial property. HUD Home Store, HomePath and HomeSteps sell homes with 1–4 units only.'] },
@@ -1123,7 +1123,7 @@ const REO: Flow = {
     ],
   }),
   after: (p) => [
-    { kind: 'read', id: 'after-reo', title: 'After closing', body: [p.hasBuilding ? 'Insure it from the day you own it, start repairs, and move in, rent or sell.' : 'Insure it from the day you own it, and start on your plans with the city or county.', ...(tenantsNote(p, 'reo') ? [tenantsNote(p, 'reo')!] : [])] },
+    { kind: 'read', id: 'after-reo', title: 'After closing', body: [p.hasBuilding ? (p.id === 'fourplex' ? 'Insure it from the day you own it, start repairs, then move into your unit and rent the others, or rent or sell it.' : 'Insure it from the day you own it, start repairs, and rent or sell it.') : 'Insure it from the day you own it, and start on your plans with the city or county.', ...(tenantsNote(p, 'reo') ? [tenantsNote(p, 'reo')!] : [])] },
   ],
 };
 
@@ -1202,7 +1202,7 @@ const SHORT: Flow = {
       { kind: 'event', id: 'close', title: 'Approval and closing', body: ['Both lenders approve and release their liens. Your inspection and appraisal are done, and you close through escrow with title insurance.'] },
     ],
   }),
-  after: (p) => [{ kind: 'read', id: 'after-short', title: 'After closing', body: ['You own it by a normal sale. Insure it, and start your repairs or move in.', ...(tenantsNote(p, 'short') ? [tenantsNote(p, 'short')!] : [])] }],
+  after: (p) => [{ kind: 'read', id: 'after-short', title: 'After closing', body: [p.id === 'fourplex' ? 'You own it by a normal sale. Insure it, start your repairs, and move into your unit and rent the others, or rent it all.' : 'You own it by a normal sale. Insure it, and start your repairs.', ...(tenantsNote(p, 'short') ? [tenantsNote(p, 'short')!] : [])] }],
 };
 
 export const FLOWS: Record<SaleKey, Flow> = { tax: TAX, sid: SID, foreclosure: FORECLOSURE, hoa: HOA, sheriff: SHERIFF, irs: IRS, reo: REO, short: SHORT };
