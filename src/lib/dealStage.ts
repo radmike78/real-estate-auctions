@@ -1142,9 +1142,9 @@ function caFinalTask(d: Deal, p: PacketData, now: Date, n: string): PlanTask | u
   }
   const passed = intent < today;
   return task({ ...base,
-    label: passed ? `The eligible bidders’ 15-day window for ${n} ended ${prettyDay(intent)}: ask the trustee in writing whether any eligible bidder sent a bid or a notice of intent to bid. If none did, your win stands` : `If ${n} is a home of 1–4 units, your win isn’t final yet: eligible bidders, such as eligible tenants and certain nonprofits, can send the trustee a bid or a notice of intent to bid until 5 p.m. on ${prettyDay(intent)}, ${caWindowWords(p, 15)} (${why})`,
+    label: passed ? `The eligible bidders’ 15-day window for ${n} ended ${prettyDay(intent)}: ask the trustee in writing whether any eligible bidder sent a bid or a notice of intent to bid. If none did, your win stands` : `If ${n} is a home of 1–4 units sold under a first deed of trust or mortgage, your win isn’t final yet: eligible bidders, such as eligible tenants and certain nonprofits, can send the trustee a bid or a notice of intent to bid until 5 p.m. on ${prettyDay(intent)}, ${caWindowWords(p, 15)} (${why})`,
     produces: passed ? 'the trustee’s written answer, kept with its records. If none did, mark it handled and the deed steps come next' : `the trustee’s answer once the 15 days pass (a weekend or holiday moves the end to the next business day*). ${hold}`,
-    tick: passed ? { label: 'No eligible bidder gave notice in time: mark it handled', row: CA_INTENT_ROW, who: 'The trustee', when: intent, drops: CA_BID_ROW } : { label: 'It isn’t a home of 1–4 units: this doesn’t apply', row: CA_INTENT_ROW, who: 'Me', when: today, drops: CA_BID_ROW },
+    tick: passed ? { label: 'No eligible bidder gave notice in time: mark it handled', row: CA_INTENT_ROW, who: 'The trustee', when: intent, drops: CA_BID_ROW } : { label: 'It isn’t a 1–4 unit home sold under a first deed of trust: this doesn’t apply', row: CA_INTENT_ROW, who: 'Me', when: today, drops: CA_BID_ROW },
     record: noticeBtn, advance2: outbidBtn });
 }
 /**

@@ -2,7 +2,7 @@ import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checklistFor, loadDeals, saveDeals, type Deal } from './analyze';
-import { CA_BID_ROW, CA_COURT_RED_YES, CA_INTENT_ROW, CA_NOTICE_ROW, CA_OUTBID_ROW, caWindowEnd, dateGuide, dealPacketText, EMPTY_PACKET, loadPacket, packetSections, rentWaitNote, savePacket, suggestedDates, windowEnded, withCaWindows, type PacketData } from './dealPacket';
+import { CA_BID_ROW, CA_COURT_RED_YES, CA_INTENT_ROW, CA_NOTICE_ROW, CA_OUTBID_ROW, caWindowEnd, dateGuide, dealPacketText, EMPTY_PACKET, loadPacket, missingUsualDates, packetSections, rentWaitNote, savePacket, suggestedDates, windowEnded, withCaWindows, type PacketData } from './dealPacket';
 import { certificateFirst, dealNextTask, redemptionEnd, sellerName, sellerShort, stageTasks } from './dealStage';
 import { transferTaxFor } from './stateCosts';
 import { CA_STATEWIDE_PAGES, countyOfficeCards, STATE_SALES } from './findDeals';
@@ -152,12 +152,12 @@ describe('F2: a California trustee sale’s eligible-bidder windows (Civil Code 
     expect(r.t.key).toBe('ca-2924m');
     expect(r.t.label).toContain('your win isn’t final yet');
     expect(r.t.label).toContain('until 5 p.m. on Dec 16, 2026, 15 days after the sale (Civil Code 2924m)');
-    expect(buttons(r.t)).toEqual(['It isn’t a home of 1–4 units: this doesn’t apply', 'The trustee says an eligible bidder gave notice: mark it', 'An eligible bidder outbid me: mark it passed']);
+    expect(buttons(r.t)).toEqual(['It isn’t a 1–4 unit home sold under a first deed of trust: this doesn’t apply', 'The trustee says an eligible bidder gave notice: mark it', 'An eligible bidder outbid me: mark it passed']);
     expect(r.next).toBe('Next: Intent-to-bid window ends, in 11 days');
     expect(r.lines).toContain('Dec 16, 2026: Intent-to-bid window ends (worked out from the sale day; confirm it with the trustee) — open');
     // (Without a notice of intent, the 45-day row has no date: it's never a deadline.)
     expect(r.lines.some((x) => /Eligible bid deadline/.test(x))).toBe(false);
-    expect(r.dl).toMatch(/NEXT ACTION: If 7 Elm St is a home of 1–4 units, your win isn’t final yet/);
+    expect(r.dl).toMatch(/NEXT ACTION: If 7 Elm St is a home of 1–4 units sold under a first deed of trust or mortgage, your win isn’t final yet/);
   });
 
   it('once the 15 days pass it asks for the trustee’s answer: never “overdue”, never “Done (or it no longer applies)”', () => {
@@ -170,6 +170,8 @@ describe('F2: a California trustee sale’s eligible-bidder windows (Civil Code 
     expect(after.t.key).not.toBe('ca-2924m');
     expect(after.p.dates.find((x) => x.what === CA_INTENT_ROW)!.resolved).toBe(true);
     expect(after.p.dates.some((x) => x.what === CA_BID_ROW)).toBe(false);
+    // (No notice means no 45-day window: "Add the usual dates that are missing" doesn't offer it back.)
+    expect(missingUsualDates(after.d, after.p)).not.toContain(CA_BID_ROW);
     // (A date the reader typed earlier than the law's end counts from the law's end.)
     const typed = seed({ id: 't2b', kind: 'trustee', stage: 'contract' }, trustee().map((x) => (x.what === CA_INTENT_ROW ? { ...x, when: '2026-12-10' } : x)), '2026-12-12');
     expect(typed.next).toBe('Next: Intent-to-bid window ends, in 4 days');
@@ -275,5 +277,14 @@ describe('item 7: California’s escrow withholding line', () => {
     expect(line(null)).toBe(true);
     expect(line('NV')).toBe(false);
     expect(line('AZ')).toBe(false);
+  });
+});
+
+describe('round CA-6: 2924m wording and the trustee drill', () => {
+  it('the trustee drill names no owner-occupant exception', async () => {
+    const { drillById } = await import('../practice/drills');
+    const text = JSON.stringify(drillById('trustee-sale-ca'));
+    expect(text).not.toMatch(/owner-occupant/);
+    expect(text).toMatch(/first deed of trust/);
   });
 });
