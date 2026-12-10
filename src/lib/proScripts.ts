@@ -15,7 +15,7 @@ export interface ProScript {
 
 export const PRO_SCRIPTS: Record<ProKey, ProScript> = {
   agent: {
-    say: '“I’m looking for a [kind of property] in [area] under [$price], to [live in / rent / fix and sell]. Have you helped buyers with this? Before I sign anything, could you walk me through your buyer agreement: what you’ll do, how you’re paid and by whom, how long it lasts, and how either of us can end it?”',
+    say: '“I’m looking for a [kind of property] in [area] under [$price], to [rent out / fix and sell / live in one unit of a duplex, triplex or fourplex and rent the others]. Have you helped investors with this? Before I sign anything, could you walk me through your buyer agreement: what you’ll do, how you’re paid and by whom, how long it lasts, and how either of us can end it?”',
     bring: ['Your buy box: a short list of the area, property type and top price you want', 'A pre-approval letter or proof of funds'],
     get: ['A signed copy of your written buyer agreement', 'Recent comparable sales for any home you offer on'],
   },
@@ -55,7 +55,7 @@ export const PRO_SCRIPTS: Record<ProKey, ProScript> = {
     get: ['A written bid for your scope: permits, timeline and a payment schedule tied to finished work', 'Any license or registration the work requires (state trade licenses, city registration), and proof of insurance', 'A lien release for each payment, from them and from the subcontractors and suppliers it covers'],
   },
   insurance: {
-    say: '“I’m buying [address] as a [rental / home / flip], closing on [date]. Could you quote a policy for that use? What’s not covered, what’s the deductible, and are there limits if it’s empty for a while? When can coverage start?”',
+    say: '“I’m buying [address] as [a rental I won’t live in / a 2-to-4-unit building where I’ll live in one unit / a flip], closing on [date]. Could you quote a policy for that use? What’s not covered, what’s the deductible, and are there limits if it’s empty for a while? When can coverage start?”',
     bring: ['Address, year built, size and roof age', 'How you’ll use it, and whether it will sit empty'],
     get: ['A written quote for how you’ll use it: what’s not covered, the deductible and any limits while it’s empty', 'The date coverage starts'],
   },

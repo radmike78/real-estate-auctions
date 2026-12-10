@@ -80,6 +80,8 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
     });
 
   const [editDates, setEditDates] = useState(false);
+  // (The deal just moved to Passed with Your decision's button: its status line says so once, on this deal.)
+  const [passedNow, setPassedNow] = useState('');
   if (!deal) {
     return (
       <main className="page">
@@ -321,7 +323,7 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
       <section className="deal-setup packet-section" aria-labelledby="packet-evidence">
         {Head({ k: 'evidence' })}
         <Lines k="evidence" />
-        <EvidenceLog dealId={key} name={deal.name} kind={deal.kind} initiallyOpen={section === 'evidence'} />
+        <EvidenceLog dealId={key} name={deal.name} kind={deal.kind} initiallyOpen={section === 'evidence'} record={pastSale ? beforeWhat(deal) : undefined} />
       </section>
 
       <section className="deal-setup packet-section" aria-labelledby="packet-pros">
@@ -347,7 +349,7 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
 
       <section className="deal-setup packet-section" aria-labelledby="packet-decision">
         {Head({ k: 'decision' })}
-        <DecisionGate dealId={key} record={pastSale || stageOf(deal) === 'passed'} passed={passedOn} before={beforeWhat(deal)} onPass={stageOf(deal) === 'passed' ? undefined : () => { setDealStage(deal.id, 'passed'); }} />
+        <DecisionGate dealId={key} record={pastSale || stageOf(deal) === 'passed'} passed={passedOn} before={beforeWhat(deal)} movedNow={passedNow === deal.id && passedOn} onPass={stageOf(deal) === 'passed' ? undefined : () => { setDealStage(deal.id, 'passed'); setPassedNow(deal.id); focusNext(); }} />
         {passedOn ? <p className="muted">You passed on this property: nothing needs deciding here now.</p> : pastSale ? <p className="muted">{loadLog(key).gate ? `This records the choice you made before ${beforeWhat(deal)}: nothing needs deciding here now.` : `No decision was recorded before ${beforeWhat(deal)}. Nothing needs deciding here now; add your reasons below if you’d like them on file.`}</p> : <p className="muted">Write down why, and anything that must be true before you sign or bid. The same choice shows at the end of the evidence log.</p>}
         {(() => { const boxes = (<>
         <label className="field wide">

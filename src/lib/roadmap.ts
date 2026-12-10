@@ -298,7 +298,7 @@ export const ROADMAP: RoadmapStep[] = [
     text: 'Price the costs that sink deals: insurance, property taxes after you buy, HOA dues and rules, and repairs.',
     outcome: 'An insurance quote, the tax after you buy, the HOA’s dues and rental rules, and a loan quote for this property.',
     steps: ['Ask an insurance agent for a quote for how you’ll use it (a rental needs a landlord policy).', 'Ask the county what the property tax will be after you buy.', 'Get the HOA’s dues and rules on renting.', 'Run the numbers in Analyze with these real costs.'],
-    say: { to: 'Insurance agent', script: '“I’m buying [address] as a [rental / home]. Could you quote a policy for that use? What’s not covered, what’s the deductible, and are there limits if it’s empty for a while?”' },
+    say: { to: 'Insurance agent', script: '“I’m buying [address] as [a rental I won’t live in / a 2-to-4-unit building where I’ll live in one unit]. Could you quote a policy for that use? What’s not covered, what’s the deductible, and are there limits if it’s empty for a while?”' },
     docs: ['Insurance quote', 'HOA rules and dues (the full resale documents come after you’re under contract)'],
     stop: 'If it can’t be insured at a price that works, or the HOA bans your plan, many buyers walk away. Weigh it against your situation and risk tolerance.',
     doneWhen: 'Your Analyze numbers use a real insurance quote, the tax after purchase and the HOA dues.',
