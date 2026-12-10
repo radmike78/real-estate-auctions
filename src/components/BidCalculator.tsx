@@ -1,4 +1,4 @@
-import { cashShortAfter, noPriceAfter, owedWords, pricePhase, type SettledContext, noRedemptionWords, shortestRedemptionMonths, shortestRedemptionWords, shorterThanLaw, waitWords } from '../lib/dealPacket';
+import { caCourtAnswer, caCourtAnswerWords, caRuleAgrees, followCaCourtAnswer, cashShortAfter, noPriceAfter, owedWords, pricePhase, type SettledContext, noRedemptionWords, shortestRedemptionMonths, shortestRedemptionWords, shorterThanLaw, waitWords } from '../lib/dealPacket';
 import { loadDeals, type Deal } from '../lib/analyze';
 import { beforeDeed, certificateFirst, redeemedWin, paymentPassed, redemptionPast, savedStageOf, sealedBid } from '../lib/dealStage';
 
@@ -209,6 +209,10 @@ export default function BidCalculator({ propertyId, saveAs, defaults = START_INP
   // Only the rules offered for this kind of sale. Some rules share the same numbers (a Texas property tax loan
   // foreclosure repays like a tax sale), so the rule in use is matched among these, never a rule the menu doesn't offer.
   const offered = offeredRedemptionRules(region.state, saleKind);
+  // A saved California court deal: the deal packet's answer on whether the notice of sale makes the sale subject to
+  // redemption ('' until given). With no rule picked here, these numbers follow it; a pick that disagrees is named.
+  const caCourtSale = !offer && !!ownDeal && region.state === 'CA' && saleKind === 'court';
+  const caAns = caCourtSale ? caCourtAnswer(ownDeal!.id) : '';
   // (Lyon and Nye County tax sales add a 10% buyer's premium, per each county's sale terms.)
   const premium10 = !offer && saleKind === 'taxSale' && region.state === 'NV' && (region.county === 'Lyon' || region.county === 'Nye');
   const hintFor = (f: Field) => (f.k === 'buyerPremiumPct' && premium10 ? `${region.county} County’s tax sale adds a 10% buyer’s premium${region.county === 'Nye' ? ', at least $100 (on a bid under $1,000, raise the percent to match)' : ''} (the county’s sale terms): confirm it in the notice.` : f.k === 'redemptionMonths' && choices?.start === 'none' && saleKind && (pickOf() === 'custom' || pickOf() === 'none') ? (pickOf() === 'custom' && i.redemptionMonths > 0 ? 'A what-if on this kind of sale (the note under the result says what it means).' : 'A what-if on this kind of sale: it only adds holding costs.') : commercial && f.k === 'exitValue' ? 'Use the value by income above.' : f.k === 'holdingMonths' && !offer && saleKind === 'taxSale' && region.state === 'NV' ? 'Title companies may not insure for 2 years after the Treasurer’s deed (the window to sue, NRS 361.600). A quiet title action, or (Douglas County’s FAQ says) the former owner claiming the excess proceeds, can shorten that: ask a title company before you count the time. The excess-proceeds claim is between the former owner (or a lienholder) and the county Treasurer, not the buyer (NRS 361.610): don’t contact the former owner about it.' : f.k === 'transferTaxPer500' ? (offer && tax.per500 > 0 ? `${tax.hint} Your contract says who pays: enter 0 if the seller pays it.` : tax.hint) : f.k === 'cashAvailable' && (wonBid || boughtOffer) ? 'All the cash you’re putting into this property, less any loan.' : f.k === 'survivingLiens' && boughtOffer ? 'Any lien that wasn’t cleared at closing: check your title policy.' : f.k === 'financedPct' && boughtOffer ? 'The loan you closed with, or a refinance now that you own it; ask your lender about its terms.' : f.k === 'financedPct' && wonBid ? (ownDeal && sealedBid(ownDeal) ? 'Your payment went in with your sealed bid, so any loan comes afterward. Lenders set their own waiting periods for recently bought property; ask yours.' : ownDeal && beforeDeed(ownDeal) ? 'You’ve won a certificate of sale, not the deed. Lenders usually won’t lend until you have the deed*, so any loan is a refinance after that. Ask yours about its waiting period.' : ownDeal && savedStageOf(ownDeal.id) === 'contract' ? 'Any loan comes once the deed is recorded in your name. Lenders set their own waiting periods for recently bought property; ask yours.' : 'A refinance now that you own it. Lenders set their own waiting periods for recently bought property; ask yours.') : f.k === 'financedPct' && ownDeal && sealedBid(ownDeal) ? SEALED_PAY : f.hint);
@@ -259,7 +263,12 @@ export default function BidCalculator({ propertyId, saveAs, defaults = START_INP
   }, [uid]);
   // Fields you've typed in are yours, even when the number matches our starting estimate or is $0. Kept with a saved
   // deal, so a $0 you entered on purpose isn't flagged again on your next visit.
-  const [typedKeys, setTypedKeys] = useState<ReadonlySet<string>>(() => storeId ? readConfirmed(KEY(storeId)) : new Set());
+  const [typedKeys, setTypedKeys] = useState<ReadonlySet<string>>(() => {
+    // (A California court sale: its saved numbers follow the deal packet's notice-of-sale answer first, unless you
+    //  picked a rule here; read before the numbers and their marks load.)
+    if (caCourtSale) { try { followCaCourtAnswer({ id: ownDeal!.id, state: 'CA', kind: 'court' }); } catch { /* the numbers stay as they were */ } }
+    return storeId ? readConfirmed(KEY(storeId)) : new Set();
+  });
   // The region (state and county) whose transfer tax the saved numbers carry. When the deal moves to another state,
   // the rate follows it unless you typed your own.
   const regionSig = String(tax.per500);
@@ -304,11 +313,13 @@ export default function BidCalculator({ propertyId, saveAs, defaults = START_INP
       // the rule the caution names, not "No redemption", even where "No redemption" is one of the choices (a court sale).
       // The rule you last picked for this kind of sale, if any (it comes back when the deal returns to that kind).
       const pickedHere = choices.keys.find((k) => typedKeys.has(rulePick(region.state, saleKind, k)));
-      const fresh = cur === 'none' && !v.redemptionChecked && !typedWait && (pickedHere ? pickedHere !== 'none' : choices.start !== 'none');
+      // (With no pick, a California court sale starts from its deal packet's answer: "No" means no redemption.)
+      const startKey = pickedHere ?? (caAns === 'no' ? 'none' : choices.start);
+      const fresh = cur === 'none' && !v.redemptionChecked && !typedWait && startKey !== 'none';
       // Your own typed numbers stay yours (the caution calls them a what-if until you confirm the rule).
       const own = cur === 'custom' && typedWait;
       if ((!choices.keys.includes(cur) && !own) || fresh) {
-        const r0 = rules[pickedHere ?? choices.start];
+        const r0 = rules[startKey];
         // Only numbers you typed (a redemption field or a "custom" pick in the typed list): a rule's own numbers that
         // don't match this kind of sale's rules aren't yours to be told about.
         const youTyped = typedKeys.has('redemptionMonths') || typedKeys.has('redemptionRatePct') || [...typedKeys].some((x) => /^rulePick_.*_custom$/.test(x));
@@ -446,7 +457,10 @@ export default function BidCalculator({ propertyId, saveAs, defaults = START_INP
   const shortestOwner = saleKind ? shortestRedemptionMonths({ state: region.state, kind: saleKind as Deal['kind'] }) : 0;
   // Your own wait under it: one note under the price says so (the caution above then points to it).
   const shortNote = ruleNow === 'custom' && !!choices && choices.start !== 'none' && shorterThanLaw(i.redemptionMonths, shortestOwner);
-  const unconfirmed = !offer && !!choices?.confirm && !i.redemptionChecked;
+  // (Answered in the deal packet: the answer confirms the rule, or the pick here disagrees with it.)
+  const unconfirmed = !offer && !!choices?.confirm && !i.redemptionChecked && !caAns;
+  const caConflict = !!caAns && !caRuleAgrees(caAns, ruleNow, i.redemptionMonths);
+  const caMatch = caAns === 'no' ? 'none' : 'caJudicialShort';
   const rCap = maxSafeBid(i);
   // Won or bought, the price is fixed: the most this plan could have paid is the deal's own, leaving your cash aside.
   // The cash at your price is checked at that price (and at the opening bid below), so no cash-capped figure sits beside it.
@@ -616,7 +630,16 @@ export default function BidCalculator({ propertyId, saveAs, defaults = START_INP
             </label>
           </div>
         )}
-        {!offer && choices?.confirm && !!i.redemptionChecked && (
+        {caAns && !caConflict && (
+          <p className="small muted calc-packet-rule" id={`${uid}-rule-confirmed`} tabIndex={-1}>Redemption rule from your deal packet: you marked that {caCourtAnswerWords(caAns)}. {phase === 'owed' || phase === 'paid' ? 'These numbers use' : 'Your walk-away price uses'} {ruleNow === 'custom' ? `your own numbers, ${waitWords(Math.round(i.redemptionMonths * 10) / 10)}` : offered[ruleNow]?.label}.{caAns === 'yes' && ruleNow !== 'caJudicialPaid' ? ' If the sale’s proceeds covered the debt with interest and costs, the period is 3 months: pick “debt paid” under Holding and financing (Detailed).' : ''}</p>
+        )}
+        {caConflict && caAns && (
+          <div className="caution calc-packet-conflict" role="note">
+            <strong>Your deal packet and these numbers disagree.</strong> In the deal packet you marked that {caCourtAnswerWords(caAns)}, but {phase === 'owed' || phase === 'paid' ? 'these numbers use' : 'your walk-away price uses'} {ruleNow === 'custom' ? `your own numbers, ${waitWords(Math.round(i.redemptionMonths * 10) / 10)}` : offered[ruleNow]?.label}, the rule {i.redemptionChecked && !typedKeys.has(rulePick(region.state, saleKind, ruleNow)) ? 'confirmed' : 'picked'} here. The deal’s steps and Key dates follow the notice of sale. To make these numbers match, use “{offered[caMatch]?.label}”{caAns === 'yes' ? ' (or “debt paid” if the sale’s proceeds covered the debt with interest and costs)' : ''}; if the answer in the deal packet is wrong, remove its row in Key dates and answer again.{' '}
+            <button type="button" className="linkish" onClick={() => pickRule(caMatch)}>Use “{offered[caMatch]?.label}”</button>
+          </div>
+        )}
+        {!offer && choices?.confirm && !!i.redemptionChecked && !caAns && (
           <p className="small muted" id={`${uid}-rule-confirmed`} tabIndex={-1}>{ruleNow === 'custom' && choices?.start === 'none' ? <>Confirmed by you: no redemption rule applies to this sale (your {Math.round(i.redemptionMonths * 10) / 10}-month wait is a what-if).</> : <>Redemption rule confirmed by you: {ruleNow === 'custom' ? `your own numbers, ${waitWords(Math.round(i.redemptionMonths * 10) / 10)}` : offered[ruleNow]?.label}.</>} <button type="button" className="linkish" onClick={() => { update({ redemptionChecked: 0 }); setTimeout(() => document.querySelector<HTMLInputElement>('.calc-unconfirmed input[type="checkbox"]')?.focus(), 0); }}>Undo</button></p>
         )}
         <ExampleResults count={needsValue ? 0 : still.length} what={(phase === 'owed' || phase === 'paid') ? 'results' : undefined} />

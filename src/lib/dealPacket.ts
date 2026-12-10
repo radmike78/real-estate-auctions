@@ -1,5 +1,5 @@
 import { ASTERISK_NOTE } from './disclaimers';
-import { readConfirmed } from './calcConfirmation';
+import { readConfirmed, saveConfirmed } from './calcConfirmation';
 import { workStorage as localStorage } from './workStorage';
 // The deal packet: one page per property you're analyzing that pulls together everything a decision needs and says
 // what's still missing. Most of it comes from what's already saved (the deal, its calculators, its evidence log,
@@ -9,7 +9,7 @@ import { workStorage as localStorage } from './workStorage';
 import { kindLabel, loadDeals, onDealChanged, SALE_KINDS, type Deal } from './analyze';
 import { loadOwned } from './owned';
 import { costsAtBid, maxSafeBid, offerInputs, redemptionOutcome, ruleOf, totalMonths, proposedPriceOf, resultAtPrice, requiredProfit, sanitizeInputs, stressCases, unenteredCosts, BLANK_INPUTS, DRAW_NOTE, type BidInputs } from './bidCalc';
-import { offeredRedemptionRules, redemptionChoicesFor } from './stateCosts';
+import { offeredRedemptionRules, redemptionChoicesFor, redemptionPresetsFor } from './stateCosts';
 import { cleanBuyBox, EMPTY_BUY_BOX, LIEN_STRATEGY, type BuyBox } from './toolkit';
 import { areasFor, GATES, loadLog } from './evidence';
 import { commercialAtPrice, commercialMaxBid, COMMERCIAL_DEFAULTS, rentAtPrice, rentStress, RENT_DEFAULTS, LIEN_DEFAULTS, lienYield, sanitizeNumbers, withoutOldValueExample, refiOnExampleValue, refiValueWords, withPlanCash, dscrText, capText, noRealisticPrice, noRealisticAdvice, cashAndPropertyWeak, fhaMonthlyMi, type CommercialInputs, type LienInputs, type RentInputs } from './holdCalc';
@@ -469,6 +469,8 @@ export function savePacket(dealId: string, p: PacketData) {
   } catch {
     /* storage unavailable: the packet lasts for this visit */
   }
+  // (A California court sale's Fix and sell numbers follow its notice-of-sale answer, given or taken back here.)
+  try { if (dealId.startsWith('analyzed:')) { const dd = loadDeals().find((x) => `analyzed:${x.id}` === dealId); if (dd && dd.state === 'CA' && dd.kind === 'court') followCaCourtAnswer(dd); } } catch { /* the numbers stay as they were */ }
   try { (onPacketSaved as unknown as SaveHook).hook?.(dealId); } catch { /* a settle that fails leaves the save as it was */ }
 }
 
@@ -626,7 +628,8 @@ function savedRule(d: Pick<Deal, 'state' | 'kind'> & { id?: string; plan?: Deal[
   const choices = redemptionChoicesFor(d.state, d.kind);
   const typed = readConfirmed(`fsf.bid.analyzed-${d.id}.v1`);
   const pickedHere = choices.keys.find((k) => typed.has(`rulePick_${d.state}_${d.kind}_${k}`));
-  if (rule === 'none' && !i.redemptionChecked && !typed.has(`rulePick_${d.state}_${d.kind}_custom`) && (pickedHere ? pickedHere !== 'none' : choices.start !== 'none')) return pickedHere ?? choices.start;
+  // (A California court sale the packet answered "No" for, with no rule picked here: no redemption, as Fix and sell shows it.)
+  if (rule === 'none' && !i.redemptionChecked && !typed.has(`rulePick_${d.state}_${d.kind}_custom`) && (pickedHere ? pickedHere !== 'none' : choices.start !== 'none' && !(d.state === 'CA' && d.kind === 'court' && caCourtAnswer(d.id) === 'no'))) return pickedHere ?? choices.start;
   return rule;
 }
 
@@ -649,9 +652,78 @@ export const CA_COURT_RED_NO = 'Notice of sale: no redemption (deed of sale)';
  *  sell's rule pick for the deal's steps, Key dates and guide (Fix and sell's own numbers keep the pick). */
 export const caCourtAnswer = (id?: string): 'yes' | 'no' | '' => {
   if (!id) return '';
-  const rows = loadPacketRaw(`analyzed:${id}`).dates.filter((x) => !x.own);
+  // (Only a row marked handled is an answer: un-ticking it takes the answer back, and the question returns.)
+  const rows = loadPacketRaw(`analyzed:${id}`).dates.filter((x) => !x.own && !!x.resolved);
   return rows.some((x) => sameDate(x, CA_COURT_RED_NO)) ? 'no' : rows.some((x) => sameDate(x, CA_COURT_RED_YES)) ? 'yes' : '';
 };
+/** Renames the site's rows named `from` to `to`, keeping one row of that name: a handled one first, else a dated one,
+ *  else the first, with its date and tick; the others go. The reader's own rows stay as they are. (An answer given,
+ *  taken back and given again leaves one recording row, not two.) */
+export function renameMerged<T extends { what: string; when: string; own?: boolean; resolved?: boolean }>(rows: T[], from: string, to: string): T[] {
+  const hit = (x: T) => !x.own && (sameDate(x, from) || sameDate(x, to));
+  const idx = rows.map((x, k) => (hit(x) ? k : -1)).filter((k) => k >= 0);
+  if (!idx.length) return rows;
+  const keep = idx.find((k) => !!rows[k].resolved) ?? idx.find((k) => !!rows[k].when) ?? idx[0];
+  return rows.flatMap((x, k) => (!hit(x) ? [x] : k === keep ? [sameDate(x, to) ? x : { ...x, what: to }] : []));
+}
+/** The answer rows, which are never a date task or the Next line of their own (an un-ticked one is an answer taken back). */
+export const CA_COURT_ANSWER_ROWS = [CA_COURT_RED_YES, CA_COURT_RED_NO];
+/** The notice-of-sale answer in words, for Fix and sell and the packet. */
+export const caCourtAnswerWords = (a: 'yes' | 'no'): string => (a === 'no' ? 'the notice of sale doesn’t say the sale is subject to redemption, or that you got a deed of sale (CCP 701.660)' : 'the notice of sale says the sale is subject to redemption (CCP 729.010)');
+/** A California court sale's rule picked by the reader in Fix and sell (a menu pick, or "custom" for a typed wait), or ''. */
+export const caCourtPick = (id?: string): string => {
+  if (!id) return '';
+  const pre = 'rulePick_CA_court_';
+  const k = [...readConfirmed(`fsf.bid.analyzed-${id}.v1`)].find((x) => x.startsWith(pre));
+  return k ? k.slice(pre.length) : '';
+};
+/** Marks Fix and sell numbers that follow the packet's answer (not the reader's own pick), so taking the answer back undoes it. */
+export const CA_FOLLOWS = 'caCourtFollowsPacket';
+/** Whether a redemption rule agrees with the packet's answer: "No" means none; "Yes" means one with a wait. */
+export const caRuleAgrees = (a: 'yes' | 'no', rule: string, months: number): boolean => (a === 'no' ? rule === 'none' || Math.round(months * 10) === 0 : rule !== 'none' && Math.round(months * 10) > 0);
+/**
+ * A California court sale's saved Fix and sell numbers follow its packet answer while the reader hasn't picked a rule
+ * there: "No" means no redemption wait; "Yes" keeps a redemption rule (the 1-year one, unless "debt paid" is already
+ * set). Taking the answer back returns numbers it changed to the 1-year start. The reader's own pick (or typed wait),
+ * or a rule they confirmed there, is never changed: Fix and sell and the packet name the disagreement instead (caCourtConflict). Returns whether the
+ * saved numbers changed.
+ */
+export function followCaCourtAnswer(d: { id?: string; state?: Deal['state']; kind?: Deal['kind'] | string } | undefined): boolean {
+  if (!d?.id || d.state !== 'CA' || d.kind !== 'court') return false;
+  const key = `fsf.bid.analyzed-${d.id}.v1`;
+  const raw = read(key);
+  if (!raw || typeof raw !== 'object') return false;
+  const typed = readConfirmed(key);
+  const i = sanitizeInputs(raw, BLANK_INPUTS);
+  // (A rule the reader picked, or confirmed with "I’ve checked the records", is theirs: never changed here.)
+  if (caCourtPick(d.id) || i.redemptionChecked) return false;
+  const rule = ruleOf(i, offeredRedemptionRules('CA', 'court'));
+  const a = caCourtAnswer(d.id);
+  const rules = redemptionPresetsFor('CA');
+  const to = a === 'no' ? (caRuleAgrees('no', rule, i.redemptionMonths) ? null : 'none') : a === 'yes' ? (caRuleAgrees('yes', rule, i.redemptionMonths) ? null : 'caJudicialShort') : typed.has(CA_FOLLOWS) && rule === 'none' && !i.redemptionChecked ? 'caJudicialShort' : null;
+  const mark = a !== '' && (to !== null || typed.has(CA_FOLLOWS));
+  if (to) {
+    const r = rules[to];
+    try { localStorage.setItem(key, JSON.stringify({ ...(raw as object), redemptionMonths: r.months, redemptionRatePct: r.ratePct, redemptionDaily: r.daily, redemptionFlat: r.flat, redemptionFlat2Pct: r.flat2Pct, redemptionChecked: 0 })); } catch { /* storage unavailable */ }
+  }
+  if (mark !== typed.has(CA_FOLLOWS)) saveConfirmed(key, new Set([...typed].filter((x) => x !== CA_FOLLOWS).concat(mark ? [CA_FOLLOWS] : [])));
+  return to !== null;
+}
+/** The reader's own Fix and sell rule disagrees with the packet's answer on a California court sale: one plain line for
+ *  Key dates and the download, or ''. The deal's steps and dates follow the answer (caRedemption). */
+export function caCourtConflict(d: { id?: string; state?: Deal['state']; kind?: Deal['kind'] }): string {
+  if (!d.id || d.state !== 'CA' || d.kind !== 'court') return '';
+  const a = caCourtAnswer(d.id);
+  const pick = caCourtPick(d.id);
+  const raw = read(`fsf.bid.analyzed-${d.id}.v1`);
+  if (!a || !raw || typeof raw !== 'object') return '';
+  const i = sanitizeInputs(raw, BLANK_INPUTS);
+  if (!pick && !i.redemptionChecked) return '';
+  const rule = redemptionRule({ state: 'CA', kind: 'court', id: d.id }, i);
+  if (caRuleAgrees(a, rule, i.redemptionMonths)) return '';
+  const used = rule === 'custom' ? `your own ${waitWords(Math.round(i.redemptionMonths * 10) / 10)}` : `“${offeredRedemptionRules('CA', 'court')[rule]?.label ?? rule}”`;
+  return `Fix and sell disagrees with your answer: you marked that ${caCourtAnswerWords(a)}, but its numbers (Analyze) use ${used}, the rule you ${pick ? 'picked' : 'confirmed'} there. These dates and steps follow the notice of sale; pick ${a === 'no' ? '“No redemption”' : 'the redemption rule that applies'} in Fix and sell so the numbers agree, or, if the answer is wrong, remove its row here and answer again.`;
+}
 /** A California court sale counted as subject to redemption only by default (Fix and sell's rule, not the reader's answer
  *  from the notice of sale): its redemption wording stays conditional, and its steps ask. */
 export const caCourtUnconfirmed = (d: { state?: Deal['state']; kind: Deal['kind']; id?: string }): boolean => d.state === 'CA' && d.kind === 'court' && caRedemption(d) && caCourtAnswer(d.id) === '';
@@ -810,7 +882,13 @@ export function dateGuide(d: Pick<Deal, 'kind' | 'state'> & { plan?: Deal['plan'
       : null);
   const hoaReg = d.state === 'NV' && d.kind === 'hoa' ? { what: 'Bidder registration (if required)', when: 'Ask the HOA’s foreclosure agent before the sale; each sets its own terms.', who: 'You, with the HOA’s foreclosure agent', todo: 'Confirm how to bid and pay.', missed: 'You may not be able to bid.' }
     : d.state === 'NV' && d.kind === 'court' ? { what: 'Bidder registration (if required)', when: 'Ask the sheriff’s civil office before the sale.', who: 'You, with the sheriff’s civil office', todo: 'Confirm how to bid and pay.', missed: 'You may not be able to bid.' } : null;
-  return names(out).map((g) => (hoaReg && g.what === hoaReg.what ? hoaReg : ends && g.what === 'Redemption period ends' ? ends : nvCert && g.what === nvCert.what ? nvCert : deedRow && g.what === deedRow.what ? deedRow : g));
+  // A California court sale with no redemption period (the notice of sale doesn't make it subject to one, or "No
+  // redemption" is picked): the levying officer delivers a deed of sale once you pay (CCP 701.660), and the sale is
+  // absolute (701.680).
+  const caDeed = d.state === 'CA' && d.kind === 'court' && !certFirst
+    ? { what: 'Deed or certificate recorded', when: 'After you pay the amount due (including any documentary transfer tax): with no redemption period, the levying officer (usually the sheriff) executes and delivers a deed of sale to you and records a duplicate with the county recorder. Ask the sheriff’s civil office when it will be delivered and recorded*.', who: 'The levying officer (usually the sheriff)', todo: 'Get the deed of sale and a recorded copy, and insure the property right away. Such a sale is absolute: it can’t be set aside for any reason, except that when the judgment creditor was the buyer, the former owner can sue within 90 days after the sale to set it aside (CCP 701.680)*. If the notice of sale says the sale is subject to redemption, a certificate of sale comes first instead (CCP 729.040).', missed: 'Ask the sheriff’s civil office when the deed of sale will be delivered and recorded.', why: 'CCP 701.660, 701.680' }
+    : null;
+  return names(out).map((g) => (hoaReg && g.what === hoaReg.what ? hoaReg : ends && g.what === 'Redemption period ends' ? ends : nvCert && g.what === nvCert.what ? nvCert : deedRow && g.what === deedRow.what ? deedRow : caDeed && g.what === caDeed.what ? caDeed : g));
 }
 
 /** The names of the dates most deals of this kind need on the calendar, to start the list from. */
@@ -818,7 +896,11 @@ export function dateGuide(d: Pick<Deal, 'kind' | 'state'> & { plan?: Deal['plan'
 export function missingUsualDates(deal: Deal, p: PacketData): string[] {
   const behind = wayOf(deal) === 'offer' && ['researching', 'offer'].includes(stageOf(deal)) ? [] : behindStage(deal, finishedDeal(deal) ? 'closed' : stageOf(deal));
   const redeemed = p.dates.some((x) => sameDate(x, REDEEMED_ROW));
-  return p.dates.length ? suggestedDates(deal).filter((w) => !p.dates.some((x) => sameDate(x, w)) && (!behind.some((b) => sameDate(w, b)) || (wayOf(deal) !== 'offer' && (sameDate(w, 'Sale day') || RECORDED_ROWS.some((r) => sameDate(w, r)) || sameDate(w, DEED_AFTER_WAIT)))) && !(redeemed && sameDate(w, DEED_AFTER_WAIT)) && !(sidState(deal) === 'void' && (RECORDED_ROWS.some((r) => sameDate(w, r)) || sameDate(w, 'Recovery-suit window ends') || sameDate(w, 'SID certificate payoff'))) && !(sameDate(w, 'SID certificate payoff') && p.dates.some((x) => sameDate(x, NO_SID_ROW)))) : [];
+  // (A California court sale has one recording row, named for the certificate or the deed as the notice-of-sale answer
+  //  goes: either name fills the other's place.)
+  const slot = deal.state === 'CA' && deal.kind === 'court' ? ['Certificate of sale recorded', 'Deed or certificate recorded'] : [];
+  const has = (w: string) => p.dates.some((x) => sameDate(x, w)) || (slot.some((r) => sameDate(w, r)) && p.dates.some((x) => slot.some((r) => sameDate(x, r))));
+  return p.dates.length ? suggestedDates(deal).filter((w) => !has(w) && (!behind.some((b) => sameDate(w, b)) || (wayOf(deal) !== 'offer' && (sameDate(w, 'Sale day') || RECORDED_ROWS.some((r) => sameDate(w, r)) || sameDate(w, DEED_AFTER_WAIT)))) && !(redeemed && sameDate(w, DEED_AFTER_WAIT)) && !(sidState(deal) === 'void' && (RECORDED_ROWS.some((r) => sameDate(w, r)) || sameDate(w, 'Recovery-suit window ends') || sameDate(w, 'SID certificate payoff'))) && !(sameDate(w, 'SID certificate payoff') && p.dates.some((x) => sameDate(x, NO_SID_ROW)))) : [];
 }
 
 export function suggestedDates(d: Pick<Deal, 'kind' | 'state'>): string[] {
@@ -1464,7 +1546,7 @@ export function packetSections(d: Deal, p: PacketData = loadPacket(`analyzed:${d
   const closingDone = stageOf(d) === 'contract' && isOffer(d) && p.dates.some((x) => sameEvent(x, 'Closing') && !!x.resolved && (!x.when || x.when <= todayHere));
   // FLOW-4: before you win, a sale day that has passed asks "did you win?" (no countdown to the rows after the sale).
   const saleDone = early && !isOffer(d) && saleOverFor(d, p, now);
-  const nd0 = nvPayDays(d, stageOf(d) === 'passed' || finishedDeal(d) || closingDone || saleDone ? null : sidFirst(contingencyFirst(officialFirst(siteSidFirst(remindable(capSid(sidFutureOpen(withEffectiveEnd(d, pk), dayOf(d, now)), d), now, early, [...behindStage(d, stageOf(d)), ...notYet(d, stageOf(d), pk, now), TITLE_REVIEWED, INSURED_ROW, WALKTHROUGH_ROW, SID_AFFIDAVIT_SENT, /* (California trustee sale: the 2924m windows are the Next line only while their step leads, a paid win; unpaid, the payment comes first; after the win, never) */ ...(ca2924m(d) && !(stageOf(d) === 'contract' && paidIn(p, d)) ? [CA_INTENT_ROW, CA_BID_ROW] : [])], dayOf(d, now)), d, pk, dayOf(d, now)), d, now), pk, now, stageOf(d), d.kind, d.state), pk, d, now), now, pk);
+  const nd0 = nvPayDays(d, stageOf(d) === 'passed' || finishedDeal(d) || closingDone || saleDone ? null : sidFirst(contingencyFirst(officialFirst(siteSidFirst(remindable(capSid(sidFutureOpen(withEffectiveEnd(d, pk), dayOf(d, now)), d), now, early, [...behindStage(d, stageOf(d)), ...notYet(d, stageOf(d), pk, now), TITLE_REVIEWED, INSURED_ROW, WALKTHROUGH_ROW, SID_AFFIDAVIT_SENT, /* (California trustee sale: the 2924m windows are the Next line only while their step leads, a paid win; unpaid, the payment comes first; after the win, never) */ ...(ca2924m(d) && !(stageOf(d) === 'contract' && paidIn(p, d)) ? [CA_INTENT_ROW, CA_BID_ROW] : []), /* (a California court sale's notice-of-sale answer rows: never the Next line) */ ...(d.state === 'CA' && d.kind === 'court' ? CA_COURT_ANSWER_ROWS : [])], dayOf(d, now)), d, pk, dayOf(d, now)), d, now), pk, now, stageOf(d), d.kind, d.state), pk, d, now), now, pk);
   // (A redeemed deal: collecting the payoff comes before a date the reader added, as in Your next action.)
   const nd = nd0 && !officialRow(d, nd0) && ((certificateFirst(d) && redeemedIn(pk)) || redeemingNow(d)) ? null : nd0;
   // Rows the stage has put behind you read "passed", not "open" (the sale day once won; the offer once accepted).
@@ -1558,6 +1640,8 @@ export function packetSections(d: Deal, p: PacketData = loadPacket(`analyzed:${d
       if (caCourtUnconfirmed(d)) { const k = ln.findIndex((x) => /^Next: Redemption period ends/.test(x)); if (k >= 0) ln[k] = `${ln[k].replace(/\.$/, '')} (if the notice of sale says the sale is subject to redemption${(stageOf(d) === 'contract' && paidIn(p, d)) || stageOf(d) === 'closed' ? ': see Your next action' : ''})`; }
       // (A won, unpaid California trustee sale: its 2924m windows aren't the Next line, so it names the payment, the usual unpaid line.)
       if (ca2924m(d) && stageOf(d) === 'contract' && !paidIn(p, d) && !ln.some((x) => /^Next:/.test(x))) { const line = 'Next: the payment, until you mark it paid (see Your next action).'; const k = ln.findIndex((x) => x === 'Nothing else is due now.' || /^(Later|Still to add|Usual dates|To finish)/.test(x)); if (k >= 0 && ln[k] === 'Nothing else is due now.') ln[k] = line; else ln.splice(k >= 0 ? k : ln.length, 0, line); }
+      // (A California court sale whose Fix and sell pick disagrees with the notice-of-sale answer: said plainly, on both pages.)
+      { const c = caCourtConflict(d); if (c) ln.push(c); }
       const waiting = !!recovery || keyDatesAsked(d) || ln.some((t) => /^Still to add/.test(t) || (/^Next:/.test(t) && /Your next action|until you mark|did anyone|ask the Treasurer|collect|enter the new/i.test(t)));
       datesWaiting = waiting;
       // (An unpaid Nevada trustee, HOA, sheriff or IRS win with no date entered yet: the list still says what comes next. Added after the check above, so it holds nothing.)
