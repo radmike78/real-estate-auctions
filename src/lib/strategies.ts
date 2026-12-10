@@ -27,10 +27,10 @@ export const STRATEGY_GUIDES: StrategyGuide[] = [
     makesMoney: [
       'The other units’ rent pays part of your mortgage, so you live for less than you would renting or owning a single home.',
       'Each payment pays down the loan, and the property can gain value over time.',
-      'Later you can move out and keep it as a full rental, then buy your next home the same way.',
+      'Later you can move out and keep it as a full rental, then buy your next duplex, triplex or fourplex the same way if a lender approves you again.',
     ],
     watchFor: [
-      'Home-loan terms (FHA, VA, conventional) require you to live there; FHA expects you to move in within 60 days and stay at least a year.',
+      'Loans for a property you live in (FHA, VA, or a conventional loan for your main home) require you to live there; FHA expects you to move in within 60 days and stay at least a year.',
       'Lenders count only part of the other units’ rent, and an FHA loan on 3–4 units must pass a self-sufficiency test on the rents.',
       'You live next to your tenants: screening, rules and repairs are personal.',
     ],
@@ -70,7 +70,7 @@ export const STRATEGY_GUIDES: StrategyGuide[] = [
     watchFor: [
       'As-is means no seller repairs: use the inspection period and walk away if the numbers break.',
       'Bank addenda override parts of the standard contract: read deadlines, per-day penalties and who pays what.',
-      'Some government sales give owner-occupants first chance before investors can bid.',
+      'Some government sales give owner-occupants the first chance; investors can bid once that period ends, so note the date it ends.',
     ],
     calc: { label: 'Run it in Fix and flip or Buy and hold', href: '#/analyze?plan=flip' },
     practice: [{ label: 'Practice: a bank-owned home', href: '#/practice/drills/bank-owned' }, { label: 'Practice purchase: bank-owned house', href: '#/practice/reo-house' }],

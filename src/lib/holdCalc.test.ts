@@ -251,10 +251,10 @@ it('gives one verdict rule for Analyze, My deals and the packet', () => {
   expect(rentVerdict({ ...base, cashOnCash: null })).toBe('good'); // all cash back
 });
 
-it('explains a live-in buyer’s numbers as the cost of living there', () => {
+it('explains a live-in buyer’s numbers as the cost of living in their unit', () => {
   const i = { ...RENT_DEFAULTS, monthlyRent: 100, loanPct: 0 };
   const lines = explainRent(i, 350000, true, true);
-  expect(lines[0]).toMatch(/living there costs you about \$[\d,]+ a month after the rent you collect/);
+  expect(lines[0]).toMatch(/living in your unit costs you about \$[\d,]+ a month after the other units’ rent/);
   expect(lines.join(' ')).not.toMatch(/isn’t a rental that pays for itself/);
   expect(explainRent(i, 350000, true)[0]).toMatch(/this rental loses about/);
 });

@@ -129,11 +129,11 @@ export function financingConfig(): NarrowConfig {
       key: 'goal',
       question: 'What do you want to finance?',
       options: [
-        { value: 'home', label: 'A home to live in' },
+        { value: 'home', label: 'A duplex, triplex or fourplex where I’ll live in one unit' },
         { value: 'auction', label: 'A property at auction', hint: 'Tax, foreclosure, sheriff, HOA or IRS sales' },
         { value: 'invest', label: 'A flip or a rental' },
       ],
-      suggest: () => ({ value: 'home', why: 'A home you’ll live in usually has the most loan choices, with the lowest down payments and rates.' }),
+      suggest: () => ({ value: 'home', why: 'Living in one unit of a two-to-four-unit building usually opens the most loan choices, with the lowest down payments and rates, while the other units bring in rent.' }),
     }],
     result: ({ goal }) => goal === 'auction'
       ? [
@@ -146,7 +146,7 @@ export function financingConfig(): NarrowConfig {
           { label: 'Before you call a lender', scrollTo: 'fin-call', why: 'What to ask, and a script for the call.' },
         ]
         : [
-          { label: 'Which loan fits? (Buying a home to live in)', scrollTo: 'fin-options-head', why: 'Conventional, FHA, VA and USDA loans, and renovation loans for a home that needs work.' },
+          { label: 'Which loan fits? (Living in one unit of a duplex, triplex or fourplex)', scrollTo: 'fin-options-head', why: 'Conventional, FHA and VA loans that require you to live in one unit, and renovation loans for a building that needs work.' },
           { label: 'Before you call a lender', scrollTo: 'fin-call', why: 'What to ask, and a script for the call.' },
         ],
   };

@@ -716,11 +716,12 @@ it('says the repairs are what’s missing when only a flip’s resale value is t
   expect(text).not.toContain('No numbers yet');
 });
 
-it('words a live-in buyer’s rental numbers as the monthly cost of living there', () => {
+it('words a live-in buyer’s rental numbers as the monthly cost of living in their unit, after the other units’ rent', () => {
   localStorage.setItem('deedowl.decide.v1', JSON.stringify({ answers: { borrow: 'live' } }));
   localStorage.setItem('fsf.calc.rent.d1-offer.v1', JSON.stringify({ atPrice: 380000, value: 380000, monthlyRent: 1400, loanPct: 96.5 }));
   const nums = packetSections(deal, EMPTY_PACKET, now).find((x) => x.key === 'numbers')!.lines.join('\n');
-  expect(nums).toMatch(/Your offer \(your actual price\): \$380,000 → living there costs you about \$[\d,]+ a month after any rent you collect/);
+  expect(nums).toMatch(/Your offer \(your actual price\): \$380,000 → living in your unit costs you about \$[\d,]+ a month after the other units’ rent/);
+  expect(nums).not.toMatch(/your home|a room/);
   expect(nums).not.toMatch(/a year on your cash/);
   localStorage.removeItem('deedowl.decide.v1');
 });

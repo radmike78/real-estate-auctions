@@ -55,7 +55,7 @@ export const QUESTIONS: Question[] = [
     ask: 'How would you pay for it?',
     label: 'how you’d pay',
     options: [
-      { value: 'live', text: 'A home loan, and I’d live in the property', why: 'would use a home loan and live in the property' },
+      { value: 'live', text: 'A home loan on a duplex, triplex or fourplex: I’d live in one unit and rent the rest', why: 'would use a home loan and live in one unit of a duplex, triplex or fourplex' },
       { value: 'invest', text: 'A loan for an investment property I won’t live in', why: 'would use a loan for a property you won’t live in' },
       { value: 'cash', text: 'Cash only', why: 'would pay cash only' },
       { value: 'unsure', text: 'Not sure what I’d qualify for', why: 'aren’t sure what loan you’d qualify for' },
@@ -149,7 +149,7 @@ export const STRATEGIES: Strategy[] = [
   {
     key: 'househack',
     title: 'Live in one unit, rent the others',
-    what: 'Buy a 2–4 unit home, live in one unit and rent out the rest. You get home-loan terms, and the rent helps pay the mortgage.',
+    what: 'Buy a 2–4 unit building (a duplex, triplex or fourplex), live in one unit and rent out the rest. Because you live there, you can use loans with smaller down payments, and the rent helps pay the mortgage.',
     weights: {
       goal: { income: 2, growth: 2, quick: 0, handsoff: -1, learn: 2 },
       cash: { under10: -2, '10to50': 3, '50to150': 2, over150: 1 },
@@ -161,14 +161,14 @@ export const STRATEGIES: Strategy[] = [
       market: { res: 1, com: -2, unsure: 0 },
     },
     risk: {
-      worst: 'A unit sits empty or a tenant stops paying, and you still owe the whole mortgage on the home you live in.',
+      worst: 'A unit sits empty or a tenant stops paying, and you still owe the whole mortgage on the building you live in.',
       atRisk: 'Your down payment, closing costs and the reserves your lender requires.',
       ongoing: 'You owe every loan payment, tax and insurance bill even when a unit is empty or repairs run over. If you can’t pay, you can lose the property and the equity in it, so you can lose more than the cash you start with.',
-      time: 'Months: pre-approval, a search, then a closing like any home purchase.',
+      time: 'Months: pre-approval, a search, then a closing like any purchase with a loan.',
     },
     checklist: [
-      { id: 'hh-lesson', text: 'Read the traditional financing lesson: FHA and VA loans for a home you’ll live in.', href: '#/learn/financing' },
-      { id: 'hh-lender', text: 'Talk to a licensed loan officer about pre-approval for a 2–4 unit home you’ll live in.', href: '#/pros/lender', cashText: 'Paying cash: get proof of funds (a recent statement or a bank letter); a loan officer can still show you what an owner-occupant loan would change.' },
+      { id: 'hh-lesson', text: 'Read the traditional financing lesson: FHA and VA loans when you live in one unit of a 2–4 unit building.', href: '#/learn/financing' },
+      { id: 'hh-lender', text: 'Talk to a licensed loan officer about pre-approval for a 2–4 unit building where you’ll live in one unit.', href: '#/pros/lender', cashText: 'Paying cash: get proof of funds (a recent statement or a bank letter); a loan officer can still show you what a loan that requires you to live there would change.' },
       { id: 'hh-reserves', text: 'Save for closing costs and reserves. An FHA loan on 3–4 units needs three months of payments left in savings after closing, and the rents must pass FHA’s self-sufficiency test.' },
       { id: 'hh-rules', text: 'Learn your state’s landlord-tenant rules and any city, county or HOA rules.' },
       { id: 'hh-agent', text: 'Find a buyer’s agent who knows small multi-unit homes.', href: '#/pros/agent' },
@@ -437,8 +437,8 @@ function answerText(q: Question, v: string) {
 /** The risk lines for a reader paying cash (Decide: cash only), where the usual ones are about a loan. */
 const CASH_RISK: Partial<Record<StrategyKey, Partial<Strategy['risk']>>> = {
   househack: {
-    atRisk: 'Paying cash: the full price, plus closing costs and reserves. Living in one unit is how most buyers get an owner-occupant loan, so compare that with a lender before you decide.',
-    time: 'Months: a search, then a closing like any home purchase.',
+    atRisk: 'Paying cash: the full price, plus closing costs and reserves. Living in one unit lets you use a loan that requires you to live there (such as FHA, VA, or a conventional loan for your main home), often with less cash down, so compare that with a lender before you decide.',
+    time: 'Months: a search, then a closing.',
   },
   rental: {
     atRisk: CASH_AT_RISK,

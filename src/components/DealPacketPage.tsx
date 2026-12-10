@@ -14,7 +14,7 @@ import OwlNote from './OwlNote';
 import AdSpot from './AdSpot';
 import OwnedTracker from './OwnedTracker';
 import { useNoIndex } from '../lib/noindex';
-import { eventFor, sidNextDayLaw, sidClosedNote, sidRowClosedNote, usualExact, nvLienDue, washoeOpenDay, lienPayLater, irsPastMonth, irsPayLater, irsPaidLate, irsMonthEnd, paidIn, lawWindowEnd, dayOf, windowTickWait, saleDayOdd, certificateFirst, lawRedemptionEnd, redeemedIn, fixRedemptionRows, redemptionMarkWait,  unpaidAfterSale, beforeDeed, beforeWhat, clarkWinnerPast, nvLienDueLikelyPassed, nvLienDueToday, paidAtWin, sealedBid, fillSealedDay, decideAnswered, recordParts, asksHome, voidByLaw, forCalendar, liveIn, setDealHome, sidState, trackerAsksHome, prettyDay, redeemingNow, wayOf, DEED_AFTER_WAIT, dealNextTask, finishedDeal, REDEEMED_ROW, setDealStage, soldOf, stageHint, stageOf, NO_SID_ROW, SID_STANDS_ROW, SID_VOID_ROW } from '../lib/dealStage';
+import { rentWaitsForDeed, LIVE_IN_ASK, LIVE_IN_NOTE, LIVE_IN_YES, LIVE_IN_NO, eventFor, sidNextDayLaw, sidClosedNote, sidRowClosedNote, usualExact, nvLienDue, washoeOpenDay, lienPayLater, irsPastMonth, irsPayLater, irsPaidLate, irsMonthEnd, paidIn, lawWindowEnd, dayOf, windowTickWait, saleDayOdd, certificateFirst, lawRedemptionEnd, redeemedIn, fixRedemptionRows, redemptionMarkWait,  unpaidAfterSale, beforeDeed, beforeWhat, clarkWinnerPast, nvLienDueLikelyPassed, nvLienDueToday, paidAtWin, sealedBid, fillSealedDay, decideAnswered, recordParts, asksHome, voidByLaw, forCalendar, liveIn, setDealHome, sidState, trackerAsksHome, prettyDay, redeemingNow, wayOf, DEED_AFTER_WAIT, dealNextTask, finishedDeal, REDEEMED_ROW, setDealStage, soldOf, stageHint, stageOf, NO_SID_ROW, SID_STANDS_ROW, SID_VOID_ROW } from '../lib/dealStage';
 import { PROGRESS_EVENT } from '../lib/roadmapState';
 import { planNow } from '../lib/planNext';
 import TaskActions from './TaskActions';
@@ -182,10 +182,11 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
         <Lines k="plan" />
         {asksHome(deal) && !trackerAsksHome(deal) && stageOf(deal) !== 'passed' && (
           <fieldset className="packet-fit">
-            <legend>Will you live in this property?</legend>
-            {(deal.homeFrom === 'plan' || (!deal.home && decideAnswered())) && <p className="muted small packet-fit-note">Your plan says {liveIn(deal) ? 'you’ll live here' : 'it’s a rental'}. Pick Yes or No to confirm it for this property.</p>}
-            <label className="check"><input type="radio" name="packet-home" checked={deal.home === 'live' && deal.homeFrom !== 'plan'} onChange={() => setDealHome(deal.id, 'live')} /> Yes, it’s my home</label>
-            <label className="check"><input type="radio" name="packet-home" checked={deal.home === 'rent' && deal.homeFrom !== 'plan'} onChange={() => setDealHome(deal.id, 'rent')} /> No, it’s a rental</label>
+            <legend>{LIVE_IN_ASK}</legend>
+            <p className="muted small packet-fit-note">{LIVE_IN_NOTE}</p>
+            {(deal.homeFrom === 'plan' || (!deal.home && decideAnswered())) && <p className="muted small packet-fit-note">Your plan says {liveIn(deal) ? 'you’ll live in one unit' : 'you won’t live there'}. Pick Yes or No to confirm it for this property.</p>}
+            <label className="check"><input type="radio" name="packet-home" checked={deal.home === 'live' && deal.homeFrom !== 'plan'} onChange={() => setDealHome(deal.id, 'live')} /> {LIVE_IN_YES}</label>
+            <label className="check"><input type="radio" name="packet-home" checked={deal.home === 'rent' && deal.homeFrom !== 'plan'} onChange={() => setDealHome(deal.id, 'rent')} /> {LIVE_IN_NO}</label>
           </fieldset>
         )}
         {(() => { const fit = (<>
@@ -197,7 +198,7 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
         </fieldset>
         <label className="field wide">
           <span>Why (the evidence, not the feeling)</span>
-          <textarea rows={2} maxLength={600} value={p.fitWhy} onChange={(e) => update({ fitWhy: e.target.value })} placeholder={liveIn(deal) ? 'e.g. Under my price limit, 3 bed, near work, but the monthly cost is $150 over my budget unless the inspection comes back clean.' : 'e.g. Under my price limit, 3 bed, but the cash flow only works if rent is $2,300 and comparables say $2,150.'} />
+          <textarea rows={2} maxLength={600} value={p.fitWhy} onChange={(e) => update({ fitWhy: e.target.value })} placeholder={liveIn(deal) ? 'e.g. Under my price limit, a triplex near work, but my monthly cost after the other units’ rent is $150 over my budget unless the inspection comes back clean.' : 'e.g. Under my price limit, 3 bed, but the cash flow only works if rent is $2,300 and comparables say $2,150.'} />
         </label>
         </>); return (pastSale || stageOf(deal) === 'passed') && !p.fit ? <details><summary>Add to the record: did it fit your buy box?</summary>{fit}</details> : fit; })()}
       </section>
@@ -363,7 +364,7 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
       <section className="deal-setup packet-section" aria-labelledby="packet-owned">
         <h2 id="packet-owned">After you buy: actual results</h2>
         {/* A lien certificate earns interest, not rent: no monthly rent tracker. */}
-        {deal.kind === 'lien' ? <p>{finishedDeal(deal) ? 'Paid off: keep the Treasurer’s payoff receipt with the certificate record for your taxes.' : redeemingNow(deal) ? 'Paid off: collect the Treasurer’s payoff and keep the receipt with the certificate record.' : 'Holding the certificate? Keep the Treasurer’s certificate record (the city or county that sold it), any later taxes you pay to protect it with the written notice of them you gave the Treasurer (without it they aren’t repaid, NRS 271.595(1)), and the payoff when the owner redeems, with your notes and the Treasurer’s receipts.'}</p> : ['closed', 'owned'].includes(stageOf(deal)) && beforeDeed(deal) ? <p className="caution" role="note">You hold a certificate of sale, not the deed yet{beforeDeed(deal) !== 'unknown' ? ` (the redemption period ends ${prettyDay(beforeDeed(deal))})` : ''}. Keep receipts for what you pay while you wait; Key dates say what a redemption repays. Tracking costs and a sale start here once you have the deed.</p> : <OwnedTracker deal={deal} />}
+        {deal.kind === 'lien' ? <p>{finishedDeal(deal) ? 'Paid off: keep the Treasurer’s payoff receipt with the certificate record for your taxes.' : redeemingNow(deal) ? 'Paid off: collect the Treasurer’s payoff and keep the receipt with the certificate record.' : 'Holding the certificate? Keep the Treasurer’s certificate record (the city or county that sold it), any later taxes you pay to protect it with the written notice of them you gave the Treasurer (without it they aren’t repaid, NRS 271.595(1)), and the payoff when the owner redeems, with your notes and the Treasurer’s receipts.'}</p> : ['closed', 'owned'].includes(stageOf(deal)) && beforeDeed(deal) ? <p className="caution" role="note">You hold a certificate of sale, not the deed yet{beforeDeed(deal) !== 'unknown' ? ` (the redemption period ends ${prettyDay(beforeDeed(deal))})` : ''}. Keep receipts for what you pay while you wait; Key dates say what a redemption repays. {rentWaitsForDeed(deal) ? 'The rent record starts here once you have the deed: its first month is the first full month after the deed’s date in Key dates. The wait before the deed is holding time, not missed rent.' : 'Tracking costs and a sale start here once you have the deed.'}</p> : <OwnedTracker deal={deal} />}
       </section>
       <AdSpot spot="dealPacket" allow={analyzeAllowsAds(deal.kind)} />
       <p className="muted">This packet is not included in account saves. Download it to keep a copy; guest packets also stay in this browser. This packet records your own review; it doesn’t clear title or certify a deal.</p>

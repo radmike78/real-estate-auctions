@@ -26,7 +26,7 @@ export const markets: Lesson = {
             head: ['', 'Residential (1–4 homes)', 'Commercial (5+ homes, stores, offices, industrial)'],
             rows: [
               ['Value set mainly by', 'Recent sales of similar homes nearby', 'The income it produces (net operating income and cap rate)'],
-              ['Loans', 'Home mortgages, including low-down-payment loans if you live there', 'Commercial loans, often shorter with a large final (balloon) payment'],
+              ['Loans', 'Home mortgages, including low-down-payment loans if you live in one unit', 'Commercial loans, often shorter with a large final (balloon) payment'],
               ['Leases', 'Usually a year or less, with strong tenant protections', 'Often years long. The tenant may pay taxes, insurance and upkeep'],
               ['Main risk', 'Repairs, a bad tenant, a slow sale', 'Vacancies and leases that don’t renew'],
             ],
@@ -46,7 +46,7 @@ export const markets: Lesson = {
     {
       heading: 'How loans differ',
       blocks: [
-        'Home loans on one to four units mostly follow Fannie Mae, Freddie Mac or FHA rules. If you’ll live there, FHA can lend about 96.5% of the price. Three- and four-unit homes have extra rent and savings tests (see the financing lesson).',
+        'Home loans on one to four units mostly follow Fannie Mae, Freddie Mac or FHA rules. If you’ll live in one unit, FHA can lend about 96.5% of the price. Three- and four-unit homes have extra rent and savings tests (see the financing lesson).',
         'Commercial loans are sized on the property’s income. Lenders check that the NOI covers the loan payments with room to spare (the debt service coverage ratio, or DSCR), and they also look at the loan-to-value ratio (LTV) and who guarantees the loan.',
       ],
     },

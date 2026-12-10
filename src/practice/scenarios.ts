@@ -323,7 +323,7 @@ interface Numbers {
   win: number; // the price the practice buyer pays, when they go ahead
 }
 
-/** An owner-occupant's budget (bank-owned and short-sale homes). */
+/** An investor's budget with a loan (bank-owned and short-sale homes; in the fourplex, the investor lives in one unit). */
 interface Afford {
   asIsValue: number;
   loanAmount: number; // 0 = cash purchase
@@ -949,12 +949,12 @@ function offerNumbers(p: PracticeProperty, list: number, holdingMonths: number):
   return { inputs, maxBid, compare, win: Math.min(list, Math.floor(maxBid / 1000) * 1000) };
 }
 
-/** A home buyer's budget: the lower of what comparable sales and the loan support. */
+/** An investor's budget with a loan: the lower of what comparable sales and the loan support. */
 function affordFor(p: PracticeProperty, listShare: number): Afford {
   // The same as-is value the auction practice uses for this house, so the two flows agree.
   const asIsValue = practiceAsIsValue(p.value, p.repairs);
   const cash = isLand(p);
-  const downPct = cash ? 100 : p.id === 'fourplex' ? 20 : 10;
+  const downPct = cash ? 100 : 20;
   const loanAmount = cash ? 0 : roundTo(asIsValue * (1 - downPct / 100) * 1.02, 1000);
   const loanSupports = cash ? asIsValue : Math.floor(loanAmount / (1 - downPct / 100) / 1000) * 1000;
   const maxOffer = Math.min(asIsValue, loanSupports);
@@ -968,7 +968,7 @@ const affordTask = (p: PracticeProperty, a: Afford, sale: 'reo' | 'short'): Task
   title: 'Set your maximum offer',
   intro: isLand(p)
     ? 'Practice numbers for a cash purchase of land you plan to build on. Land loans are harder to get than home loans, so this buyer pays cash.'
-    : `Practice numbers for a buyer who will live in the ${p.id === 'fourplex' ? 'fourplex (one unit) and rent the others' : 'home'}, with a mortgage. ${sale === 'short' ? 'The lender approves a price close to what it thinks the home is worth today, so price your offer by comparable sales.' : 'Bank-owned homes are priced near what they’re worth as they stand, so price your offer by comparable sales.'}`,
+    : `Practice numbers for an investor ${p.id === 'fourplex' ? 'who will live in one unit of the fourplex and rent the others' : 'who will rent out the home'}, with a mortgage. ${sale === 'short' ? 'The lender approves a price close to what it thinks the home is worth today, so price your offer by comparable sales.' : 'Bank-owned homes are priced near what they’re worth as they stand, so price your offer by comparable sales.'}`,
   asIsValue: a.asIsValue,
   loanAmount: a.loanAmount,
   downPct: a.downPct,
@@ -1012,10 +1012,10 @@ const REO: Flow = {
       note: 'Practice document. The real one comes from the title company handling your escrow.',
     },
     isHome(p)
-      ? { kind: 'read', id: 'programs', title: 'Special rules for some sellers', body: ['HUD homes: you bid through a HUD-registered broker; owner-occupants get the first bidding period.', 'Fannie Mae and Freddie Mac homes: owner-occupants get a 30-day “First Look” period before investors. Check the listing for its end date.'] }
+      ? { kind: 'read', id: 'programs', title: 'Special rules for some sellers', body: ['HUD homes: you bid through a HUD-registered broker; owner-occupants get the first bidding period, and investors bid after it.', p.id === 'fourplex' ? 'Fannie Mae and Freddie Mac homes: owner-occupants usually get a 30-day “First Look” period, and investors can offer once it ends. Freddie Mac leaves multi-family homes out of its First Look, so ask the listing agent whether this fourplex has one at all.*' : 'Fannie Mae and Freddie Mac homes: owner-occupants get a 30-day “First Look” period; investors can offer once it ends. Check the listing for its end date.', ...(p.id === 'fourplex' ? ['Living in one unit of this fourplex as your main home? You may count as an owner-occupant and could offer during a HUD owner-occupant period, and possibly during a Fannie Mae or Freddie Mac First Look: check the listing’s terms first.* An owner-occupant signs a certification and must really live there.'] : [])] }
       : isLand(p) && !commercial(p)
         ? { kind: 'read', id: 'programs', title: 'Bank-owned land', body: ['HUD Home Store, HomePath and HomeSteps sell homes, not land. Bank-owned land is sold through listing brokers.', 'Before you offer, confirm zoning, access and what it takes to connect water, sewer and power.'] }
-        : { kind: 'read', id: 'programs', title: 'No home-buyer programs', body: ['There’s no owner-occupant first look for commercial property. HUD Home Store, HomePath and HomeSteps sell homes with 1–4 units only.'] },
+        : { kind: 'read', id: 'programs', title: 'No owner-occupant programs', body: ['There’s no owner-occupant first look for commercial property. HUD Home Store, HomePath and HomeSteps sell homes with 1–4 units only.'] },
     ...tenantsRead(p, 'reo'),
   ],
   team: (p, _n, a) => [
@@ -1028,7 +1028,7 @@ const REO: Flow = {
           ...(a!.loanAmount
             ? [
                 contact('loan', PEOPLE.loanOfficer, 'Pre-approval before you offer.', [
-                  { label: 'Ask for pre-approval', send: 'I want to make an offer on a bank-owned home I’ll live in. Can you pre-approve me?', reply: `Yes. Send your pay stubs, tax returns, bank statements and ID, and I’ll run your credit. Practice pre-approval: a loan up to ${money(a!.loanAmount)} with ${a!.downPct}% down. If the home needs major repairs, tell me: some loans require the home to meet condition standards, and that affects which loan fits. (Simulated reply.)` },
+                  { label: 'Ask for pre-approval', send: p.id === 'fourplex' ? 'I want to make an offer on a bank-owned fourplex and live in one unit. Can you pre-approve me?' : 'I want to make an offer on a bank-owned home I’ll rent out. Can you pre-approve me?', reply: `Yes. Send your pay stubs, tax returns, bank statements and ID, and I’ll run your credit. Practice pre-approval: a loan up to ${money(a!.loanAmount)} with ${a!.downPct}% down. If the home needs major repairs, tell me: some loans require the home to meet condition standards, and that affects which loan fits. (Simulated reply.)` },
                 ]),
               ]
             : []),
@@ -1123,7 +1123,7 @@ const REO: Flow = {
     ],
   }),
   after: (p) => [
-    { kind: 'read', id: 'after-reo', title: 'After closing', body: [p.hasBuilding ? 'Insure it from the day you own it, start repairs, and move in, rent or sell.' : 'Insure it from the day you own it, and start on your plans with the city or county.', ...(tenantsNote(p, 'reo') ? [tenantsNote(p, 'reo')!] : [])] },
+    { kind: 'read', id: 'after-reo', title: 'After closing', body: [p.hasBuilding ? (p.id === 'fourplex' ? 'Insure it from the day you own it, start repairs, then move into your unit and rent the others, or rent or sell it.' : 'Insure it from the day you own it, start repairs, and rent or sell it.') : 'Insure it from the day you own it, and start on your plans with the city or county.', ...(tenantsNote(p, 'reo') ? [tenantsNote(p, 'reo')!] : [])] },
   ],
 };
 
@@ -1173,7 +1173,7 @@ const SHORT: Flow = {
       { label: 'Ask about a foreclosure date', send: `Is a foreclosure sale scheduled on ${p.address}, and is it postponed for the short sale?`, reply: 'There is a trustee’s sale date in about 60 days. The first lender has agreed to postpone it while they review a complete short-sale package. (Simulated reply.)' },
     ]),
     contact('loan', PEOPLE.loanOfficer, 'Pre-approval.', [
-      { label: 'Ask for pre-approval', send: 'I’m offering on a short sale I’ll live in. Can you pre-approve me?', reply: `Yes. Lenders on short sales want proof you can close. Practice pre-approval: a loan up to ${money(a!.loanAmount)} with ${a!.downPct}% down. Ask about a rate lock that can be extended, since approval can take months. (Simulated reply.)` },
+      { label: 'Ask for pre-approval', send: p.id === 'fourplex' ? 'I’m offering on a short-sale fourplex and will live in one unit. Can you pre-approve me?' : 'I’m offering on a short sale I’ll rent out. Can you pre-approve me?', reply: `Yes. Lenders on short sales want proof you can close. Practice pre-approval: a loan up to ${money(a!.loanAmount)} with ${a!.downPct}% down. Ask about a rate lock that can be extended, since approval can take months. (Simulated reply.)` },
     ]),
     contact('title', PEOPLE.title, 'Escrow.', [
       { label: 'Ask how payments work', send: 'Who do I pay during a short sale?', reply: 'Everything goes through escrow and is disclosed to the lenders on the settlement statement. A payment outside escrow doesn’t appear on the closing statement the lenders approved, so it can void their approval.* (Simulated reply.)' },
@@ -1202,7 +1202,7 @@ const SHORT: Flow = {
       { kind: 'event', id: 'close', title: 'Approval and closing', body: ['Both lenders approve and release their liens. Your inspection and appraisal are done, and you close through escrow with title insurance.'] },
     ],
   }),
-  after: (p) => [{ kind: 'read', id: 'after-short', title: 'After closing', body: ['You own it by a normal sale. Insure it, and start your repairs or move in.', ...(tenantsNote(p, 'short') ? [tenantsNote(p, 'short')!] : [])] }],
+  after: (p) => [{ kind: 'read', id: 'after-short', title: 'After closing', body: [p.id === 'fourplex' ? 'You own it by a normal sale. Insure it, start your repairs, and move into your unit and rent the others, or rent it all.' : 'You own it by a normal sale. Insure it, and start your repairs.', ...(tenantsNote(p, 'short') ? [tenantsNote(p, 'short')!] : [])] }],
 };
 
 export const FLOWS: Record<SaleKey, Flow> = { tax: TAX, sid: SID, foreclosure: FORECLOSURE, hoa: HOA, sheriff: SHERIFF, irs: IRS, reo: REO, short: SHORT };

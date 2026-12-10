@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { areasFor, emptyRow, EVIDENCE_EVENT, GATES, loadLog, logText, saveLog, type EvidenceLog as Log, type EvidenceRow } from '../lib/evidence';
 import { downloadText, fileName } from '../lib/download';
 import { loadDeals } from '../lib/analyze';
-import { liveIn } from '../lib/dealStage';
+import { finishedDeal, liveIn } from '../lib/dealStage';
 
 /** A saved deal that's a home you'll live in. */
 const homeOf = (dealId: string) => { const d = loadDeals().find((x) => `analyzed:${x.id}` === dealId); return !!d && liveIn(d); };
@@ -24,11 +24,12 @@ export default function EvidenceLog({ dealId, name, kind, initiallyOpen = false,
   };
   const done = areas.filter((a) => log.rows[a.key]?.done).length;
   /* (A ticked area's question is closed, as Your next action says.) */ const openCount = areas.filter((a) => (log.rows[a.key]?.open ?? '').trim() && !log.rows[a.key]?.done).length;
+  /* (A finished deal — sold, or redeemed and repaid — has nothing left to answer: its open questions are part of the record.) */ const finished = (() => { const d = loadDeals().find((x) => `analyzed:${x.id}` === dealId); return !!d && finishedDeal(d); })();
   const set = (key: string, patch: Partial<EvidenceRow>) => update((l) => ({ ...l, rows: { ...l.rows, [key]: { ...(l.rows[key] ?? emptyRow()), ...patch } } }));
   const gate = GATES.find((g) => g.key === log.gate);
   return (
     <details className="evidence-log" open={initiallyOpen}>
-      <summary>Verify: evidence log ({done} of {areas.length} checked{openCount ? `, ${openCount} open question${openCount === 1 ? '' : 's'}` : ''}){gate ? ` · ${gate.label}` : ''}</summary>
+      <summary>Verify: evidence log ({done} of {areas.length} checked{openCount ? `, ${openCount} open question${openCount === 1 ? '' : 's'}${finished ? ' kept as a record' : ''}` : ''}){gate ? ` · ${gate.label}` : ''}</summary>
       <p className="muted small">For each area, record where the answer came from and when. A checkmark records your review; it doesn’t clear title or certify a deal. Get qualified local help for anything legal or title-related.</p>
       <ol className="evidence-areas">
         {areas.map((a) => {
@@ -62,7 +63,7 @@ export default function EvidenceLog({ dealId, name, kind, initiallyOpen = false,
         {passedNow && log.gate === 'pass' ? <p role="status" tabIndex={-1} ref={passedRef}><strong>Moved to Passed.</strong> My plan moves on to your next property.</p>
           : log.gate === 'pass' && onPass && <p><button type="button" className="btn btn-secondary" onClick={() => { onPass(); setPassedNow(true); }}>Move it to Passed</button></p>}
       </fieldset>
-      {log.gate === 'proceed' && openCount > 0 && <p className="caution" role="status">You still have {openCount} open question{openCount === 1 ? '' : 's'}. Resolve them before you commit money.</p>}
+      {log.gate === 'proceed' && openCount > 0 && !finished && <p className="caution" role="status">You still have {openCount} open question{openCount === 1 ? '' : 's'}. Resolve them before you commit money.</p>}
       <button type="button" className="btn btn-secondary" onClick={() => downloadText(fileName(`evidence log ${name}`, 'txt'), logText(name, log, kind, homeOf(dealId)))}>Download the log</button>
     </details>
   );

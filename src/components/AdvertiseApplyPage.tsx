@@ -285,7 +285,7 @@ export default function AdvertiseApplyPage({ initialCategory }: { initialCategor
                 </label>
                 <label className="field">
                   <span>Ad line (optional)</span>
-                  <textarea rows={2} maxLength={180} value={f.adLine ?? ''} onChange={(e) => set('adLine', e.target.value)} aria-invalid={!!errors.adLine} placeholder="e.g. Ask us how we help first-time buyers compare bank-owned homes." />
+                  <textarea rows={2} maxLength={180} value={f.adLine ?? ''} onChange={(e) => set('adLine', e.target.value)} aria-invalid={!!errors.adLine} placeholder="e.g. Ask us how we help first-time investors compare bank-owned homes." />
                   <small className="muted">{(f.adLine ?? '').trim().length}/180 · plain text</small>
                   {errors.adLine && <span className="field-error">{errors.adLine}</span>}
                 </label>

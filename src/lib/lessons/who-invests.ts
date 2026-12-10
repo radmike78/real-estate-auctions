@@ -17,7 +17,7 @@ export const whoInvests: Lesson = {
           table: {
             head: ['Investor', 'Usually buys', 'Why'],
             rows: [
-              ['Live-in landlord', 'A 2–4 unit home: live in one unit, rent the others.', 'Home-loan terms: with FHA, about 96.5% financing when it’s your main home.'],
+              ['Live-in landlord', 'A duplex, triplex or fourplex: live in one unit, rent the others.', 'Loans for a property you live in: with FHA, about 96.5% financing when one unit is your main home.'],
               ['Small landlord', 'Houses, condos and small multi-unit homes to rent out.', 'Monthly rent and long-term growth. Lenders treat these as investment properties, and the loans as business loans.'],
               ['Flipper', 'Homes that need work, often bank-owned or from auctions.', 'Profit from repairs and a quick resale. Timing and repair costs decide the result.'],
               ['Business owner (owner-user)', 'The building their own business uses.', 'Stable space and building equity. SBA 504 loans can help when the business occupies most of the building.'],

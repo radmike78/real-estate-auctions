@@ -38,7 +38,7 @@ export const negotiate: Lesson = {
       ],
     },
     {
-      heading: 'Buying a home listed for sale, state by state',
+      heading: 'Buying a property listed for sale, state by state',
       blocks: [
         'Most first rentals are bought from a listing, through an agent, on the standard local purchase contract (usually the Realtors’ form). The steps are the same everywhere (offer, deposit, inspection, appraisal, title, closing); the form, the default deadlines and who runs the closing differ.',
         {
@@ -68,7 +68,7 @@ export const negotiate: Lesson = {
       blocks: [
         'The key date is the end of your inspection (due diligence) period. Before it ends, you can usually cancel in writing, following your contract’s notice steps, and get your earnest money back.* Escrow release steps or a dispute can delay the refund. After the period ends, or if you skip the notice steps, your deposit can be at risk. Inspection fees and other separate nonrefundable payments generally aren’t refunded. A seller saying no to repairs doesn’t by itself let you cancel; your contract decides. Your agent or attorney can confirm which rights are still open. To renegotiate instead, ask the seller to fix items, lower the price or give you a credit at closing.',
         'In Texas, this window is the option period: end the contract by written notice before 5 p.m. on its last day to get your earnest money back; the option fee isn’t refunded.',
-        'Lenders limit how much a seller can put toward a buyer’s costs. On Fannie Mae loans, the cap on an investment property is 2% of the price or appraised value, whichever is lower. For a home you’ll live in, it’s 3% to 9% depending on your down payment.',
+        'Lenders limit how much a seller can put toward a buyer’s costs. On Fannie Mae loans, the cap on an investment property is 2% of the price or appraised value, whichever is lower. For a principal residence, including a two-to-four-unit building where you’ll live in one unit, it’s 3% to 9% depending on your down payment.',
       ],
     },
     {
@@ -92,7 +92,7 @@ export const negotiate: Lesson = {
       heading: 'Protect your money at closing',
       blocks: [
         'Criminals send fake emails with new wiring instructions that look like they come from your agent, title company or lender. Verify emailed payment instructions independently before acting on them. Call your title or escrow officer at a number you already know to confirm the account before you wire. If you think you’ve been scammed, call your bank right away to try to recall the wire, and report it at ic3.gov.',
-        'If the seller is a foreign person, federal law makes you, the buyer, withhold 15% of the price and send it to the IRS within 20 days (Form 8288). If you don’t, you can end up owing the tax yourself. If you’ll live in the home and the price is $1 million or less, the rate drops to 10%, or to zero at $300,000 or less. An IRS withholding certificate or a seller’s nonrecognition notice (such as in a 1031 exchange, a tax-deferred swap of one investment property for another) can also lower or remove it. An investor buying a rental can’t use the residence exception. Ask your title or escrow company to confirm early whether the seller is a foreign person.',
+        'If the seller is a foreign person, federal law makes you, the buyer, withhold 15% of the price and send it to the IRS within 20 days (Form 8288). If you don’t, you can end up owing the tax yourself. If you’ll live in the property and the price is $1 million or less, the rate drops to 10%, or to zero at $300,000 or less. Whether living in one unit of a duplex, triplex or fourplex counts is a question for a tax professional.* An IRS withholding certificate or a seller’s nonrecognition notice (such as in a 1031 exchange, a tax-deferred swap of one investment property for another) can also lower or remove it. An investor buying a rental can’t use the residence exception. Ask your title or escrow company to confirm early whether the seller is a foreign person.',
       ],
     },
   ],

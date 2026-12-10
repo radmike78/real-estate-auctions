@@ -74,7 +74,7 @@ export const typesOfProperty: Lesson = {
       heading: 'Choosing a type',
       blocks: [
         { list: [
-          'Starting out with little money: often a one-to-four-unit home you live in, with a home loan, if you’re willing to live there, can qualify for the loan and have the down payment, closing costs and the savings the lender wants left over. A low down payment doesn’t mean low total cash or low risk. If you can’t meet those yet, build savings and credit first (the “Learn first” strategy in Decide).',
+          'Starting out with little money: often a duplex, triplex or fourplex where you live in one unit and rent the others, with a loan for a property you live in, if you’re willing to live there, can qualify for the loan and have the down payment, closing costs and the savings the lender wants left over. A low down payment doesn’t mean low total cash or low risk. If you can’t meet those yet, build savings and credit first (the “Learn first” strategy in Decide).',
           'Wanting steady rent with less hands-on work: larger buildings with a property manager, or real estate funds (see “Who invests where, and why”).',
           'Wanting to buy at forced sales: most tax and foreclosure auctions sell houses, condos and land, usually for cash.',
         ] },
@@ -86,7 +86,7 @@ export const typesOfProperty: Lesson = {
     { term: 'HUD Code', meaning: 'Federal construction and safety standards for manufactured homes.' },
     { term: 'Zoning', meaning: 'Local rules on how land can be used and what can be built on it.' },
     { term: 'Improved property', meaning: 'Land with buildings, roads or utilities already in place.' },
-    { term: 'FHA loan', meaning: 'A home loan insured by the Federal Housing Administration, with a small down payment, for a home you’ll live in.' },
+    { term: 'FHA loan', meaning: 'A loan insured by the Federal Housing Administration, with a small down payment, for a property of one to four units that you’ll live in (for an investor, one unit of a duplex, triplex or fourplex).' },
     { term: 'Fannie Mae', meaning: 'A government-sponsored company that buys home loans from lenders and sets rules many lenders follow.' },
     { term: 'Owner-occupant', meaning: 'A buyer who lives in the home as their main residence.' },
     { term: 'Special assessment', meaning: 'An extra charge the HOA bills owners, often for a big repair its savings don’t cover.' },

@@ -71,7 +71,7 @@ export function priceForCash(cash: number, a: PriceAssumptions = PRICE_DEFAULTS)
 /** What you told DeedOwl about yourself (Decide and the cash worksheet), as starting numbers for a new deal. */
 export interface InvestorProfile {
   loan: 'yes' | 'cash' | 'unsure' | null;
-  /** You plan to live in it (Decide: a home loan and live in it): owner-occupant loan terms, not an investor's. */
+  /** You plan to live in one unit of a 2-to-4-unit building (Decide's borrow answer): owner-occupant loan terms, not an investor's. */
   ownerOccupant?: boolean;
   manager: boolean | null;
   investable: number;

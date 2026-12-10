@@ -49,8 +49,8 @@ export const AD_TOPICS: AdTopic[] = [
       heading: 'Talking to lenders',
       body: 'Get quotes from more than one lender before you choose. Questions to ask each one:',
       questions: [
-        'Which loan types fit this property and my plan: living in it, renting it, or fixing and selling it?',
-        'For a home loan, can I have a Loan Estimate, so I can compare the rate, points and fees line by line with other lenders?',
+        'Which loan types fit this property and my plan: renting it out, living in one unit of a duplex, triplex or fourplex and renting the rest, or fixing and selling it?',
+        'If the loan is consumer credit (for an investor, mainly a duplex where I’ll live in one unit), can I have a Loan Estimate, so I can compare the rate, points and fees line by line with other lenders?',
         'How long does approval usually take, and what could delay the closing?',
         'What happens if the appraisal comes in lower than the price?',
       ],
