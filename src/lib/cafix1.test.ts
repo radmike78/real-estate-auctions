@@ -152,12 +152,12 @@ describe('F2: a California trustee sale’s eligible-bidder windows (Civil Code 
     expect(r.t.key).toBe('ca-2924m');
     expect(r.t.label).toContain('your win isn’t final yet');
     expect(r.t.label).toContain('until 5 p.m. on Dec 16, 2026, 15 days after the sale (Civil Code 2924m)');
-    expect(buttons(r.t)).toEqual(['It isn’t a 1–4 unit home sold under a first deed of trust: this doesn’t apply', 'The trustee says an eligible bidder gave notice: mark it', 'An eligible bidder outbid me: mark it passed']);
+    expect(buttons(r.t)).toEqual(['It isn’t a home of 1–4 units: this doesn’t apply', 'The trustee says an eligible bidder gave notice: mark it', 'An eligible bidder outbid me: mark it passed']);
     expect(r.next).toBe('Next: Intent-to-bid window ends, in 11 days');
     expect(r.lines).toContain('Dec 16, 2026: Intent-to-bid window ends (worked out from the sale day; confirm it with the trustee) — open');
     // (Without a notice of intent, the 45-day row has no date: it's never a deadline.)
     expect(r.lines.some((x) => /Eligible bid deadline/.test(x))).toBe(false);
-    expect(r.dl).toMatch(/NEXT ACTION: If 7 Elm St is a home of 1–4 units sold under a first deed of trust or mortgage, your win isn’t final yet/);
+    expect(r.dl).toMatch(/NEXT ACTION: If 7 Elm St is a home of 1–4 units, your win isn’t final yet/);
   });
 
   it('once the 15 days pass it asks for the trustee’s answer: never “overdue”, never “Done (or it no longer applies)”', () => {
@@ -286,5 +286,15 @@ describe('round CA-6: 2924m wording and the trustee drill', () => {
     const text = JSON.stringify(drillById('trustee-sale-ca'));
     expect(text).not.toMatch(/owner-occupant/);
     expect(text).toMatch(/first deed of trust/);
+  });
+
+  it('names the first-lien limit only for a sale from January 1, 2027', () => {
+    const y27 = trustee().map((x) => (x.what === 'Sale day' || x.what === 'Payment deadline' ? { ...x, when: '2027-01-08' } : x));
+    const r = seed({ id: 't27', kind: 'trustee', stage: 'contract' }, y27, '2027-01-12');
+    expect(r.t.label).toMatch(/^If 7 Elm St is a home of 1–4 units sold under a first deed of trust or mortgage, your win isn’t final yet/);
+    expect(buttons(r.t)).toContain('It isn’t a 1–4 unit home sold under a first deed of trust or mortgage: this doesn’t apply');
+    const r26 = seed({ id: 't26', kind: 'trustee', stage: 'contract' }, trustee(), '2026-12-05');
+    expect(r26.t.label).not.toMatch(/first deed of trust/);
+    expect(buttons(r26.t)).toContain('It isn’t a home of 1–4 units: this doesn’t apply');
   });
 });
