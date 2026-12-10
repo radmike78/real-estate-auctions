@@ -11,7 +11,7 @@ import { nvHoliday } from './time';
 import { CURRENT_KEY, DEAL_STAGES, isDealStage, loadDeals, saveDeals, type Deal, type DealStage } from './analyze';
 import { investorProfile } from './myPlan';
 import { cleanBuyBox, EMPTY_BUY_BOX } from './toolkit';
-import { bidTyped, CONTRACT_ROWS, calendarReady, calendarRows, dateRowComplete, sale90, capSid, challenge90Ahead, challengeEnded, sidDeadline, flipSaleLine, savePacket, irsWithoutRedemption, caRedemption, caCourtMonths, caCourtUnconfirmed, CA_COURT_RED_YES, CA_COURT_RED_NO, CA_COURT_ANSWER_ROWS, ca2924m, caWindowEnd, caWindowWords, caNotice, withCaWindows, CA_INTENT_ROW, CA_BID_ROW, CA_NOTICE_ROW, CA_OUTBID_ROW, RECORDED_ROWS, sameEvent, windowEnded, sameDate, registrationRow, ownNamed, handledCopy, sidSiteFor, sidSamePayee, sidPayee, sidNamed, type RowRef, roleTitleFor, loadPacket, calendarComplete, nextDate, savedNumbers, hasSavedNumbers, flipBudget, suggestedDates, type PacketData, onPacketSaved } from './dealPacket';
+import { bidTyped, CONTRACT_ROWS, calendarReady, calendarRows, dateRowComplete, sale90, capSid, challenge90Ahead, challengeEnded, sidDeadline, flipSaleLine, savePacket, irsWithoutRedemption, caRedemption, caCourtMonths, caCourtUnconfirmed, caCourtNoneUnconfirmed, CA_COURT_RED_YES, CA_COURT_RED_NO, CA_COURT_ANSWER_ROWS, ca2924m, caWindowEnd, caWindowWords, caNotice, withCaWindows, CA_INTENT_ROW, CA_BID_ROW, CA_NOTICE_ROW, CA_OUTBID_ROW, RECORDED_ROWS, sameEvent, windowEnded, sameDate, registrationRow, ownNamed, handledCopy, sidSiteFor, sidSamePayee, sidPayee, sidNamed, type RowRef, roleTitleFor, loadPacket, calendarComplete, nextDate, savedNumbers, hasSavedNumbers, flipBudget, suggestedDates, type PacketData, onPacketSaved } from './dealPacket';
 import { areasFor, loadLog, type EvidenceLog } from './evidence';
 import { loadOwned, type Owned } from './owned';
 import { proGuideByKey } from './proGuide';
@@ -1152,7 +1152,7 @@ function caFinalTask(d: Deal, p: PacketData, now: Date, n: string): PlanTask | u
  * notice says is subject to the right of redemption (CCP 729.010(b)(1); a judicial foreclosure whose decree allows a
  * deficiency, 729.010(a)) gets a certificate of sale and a redemption period (729.030, 729.040); otherwise the levying
  * officer gives a deed of sale on payment (701.660) and the sale is absolute (701.680). "No" drops the redemption rows and
- * makes the certificate row the deed's, the same plain deed steps as "No redemption" in Fix and sell; "Yes" keeps the
+ * makes the certificate row the deed's, the same plain deed steps as "No redemption" confirmed in Fix and sell; "Yes" keeps the
  * certificate steps (1 year, or 3 months with "debt paid" picked). Undefined for any other deal, or once answered.
  */
 function caCourtTask(d: Deal, p: PacketData, now: Date, n: string): PlanTask | undefined {
@@ -1161,7 +1161,7 @@ function caCourtTask(d: Deal, p: PacketData, now: Date, n: string): PlanTask | u
   const today = dayOf(d, now);
   return task({ key: 'ca-court-redemption', href: packetHref(d, 'dates'), answer: true, support: [L.pro('attorney')], done: false,
     label: `Check the notice of sale for ${n}: does it say the property is sold subject to the right of redemption? Only then can the former owner redeem it after the sale (for 1 year, or 3 months if the sale paid the debt), and you get a certificate of sale first, with the deed of sale after the redemption period (CCP 729.010, 729.030, 729.040). If it doesn’t say so, the levying officer gives you a deed of sale once you pay, and the sale is final (CCP 701.660, 701.680)*`,
-    produces: 'your answer, from the notice of sale or the levying officer (usually the sheriff) in writing, noted in its deal packet: it decides whether a redemption period runs before you get the deed. If you’re not sure, ask the sheriff’s civil office or your attorney',
+    produces: `your answer, from the notice of sale or the levying officer (usually the sheriff) in writing, noted in its deal packet: it decides whether a redemption period runs before you get the deed. If you’re not sure, ask the sheriff’s civil office or your attorney${caCourtNoneUnconfirmed(d.id) ? '. Your Fix and sell numbers use “No redemption”, which you haven’t confirmed, so until you answer, these steps allow for a redemption period' : ''}`,
     tick: { label: 'It doesn’t say so, or I got a deed of sale: mark it', row: CA_COURT_RED_NO, who: 'The notice of sale', when: today, dropsAll: ['Redemption period ends', DEED_AFTER_WAIT, CA_COURT_RED_YES], renames: { from: 'Certificate of sale recorded', to: 'Deed or certificate recorded' } },
     /* (an earlier answer taken back, un-ticked, goes; a recording row a "No" renamed becomes the certificate's again) */
     record: { label: 'It says the sale is subject to redemption: mark it', row: { when: today, what: CA_COURT_RED_YES, who: 'The notice of sale', resolved: true }, drops: [CA_COURT_RED_NO], renames: { from: 'Deed or certificate recorded', to: 'Certificate of sale recorded' } } });

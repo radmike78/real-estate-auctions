@@ -85,7 +85,7 @@ describe('F1: a California court sale asks whether its notice of sale says it is
     expect(r.lines).toContain('Dec 1, 2027: Redemption period ends (worked out from the sale day, if the notice of sale says the sale is subject to redemption; confirm it) — open');
     expect(r.dl).toContain('if the notice of sale says the sale is subject to redemption');
     expect(rentWaitNote('CA', 'court', 'c1')).toMatch(/^A California court sale has a redemption period only if the notice of sale says the property is sold subject to the right of redemption \(CCP 729\.010\)/);
-    expect(rentWaitNote('CA', 'court', 'c1')).toContain('pick “No redemption” in Fix and sell, or answer in the deal packet');
+    expect(rentWaitNote('CA', 'court', 'c1')).toContain('answer in the deal packet, or pick “No redemption” in Fix and sell and confirm it there with “I’ve checked the records”');
     // (The plan lists it right after the payment.)
     expect(stageTasks(r.d, 'contract', r.p, r.now).map((t) => t.key).slice(0, 2)).toEqual(['ev-terms', 'ca-court-redemption']);
   });

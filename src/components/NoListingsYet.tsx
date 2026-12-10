@@ -1,6 +1,7 @@
 import { HUD_CLARK_SEARCH } from '../lib/reoSources';
 import { useMyState } from '../lib/myState';
 import { stateByCode } from '../lib/regions';
+import { guideKey } from '../lib/narrow';
 import { Tile } from './DrillDown';
 import EmptyState from './EmptyState';
 import { IconBank, IconBadge, IconCalendar, IconClock, IconFile, IconFlag, IconHome, IconLayers, IconShield, IconSteps, IconTools } from './Icons';
@@ -43,8 +44,10 @@ const TYPES = [
   { href: '#/pre-foreclosures', icon: <IconClock />, title: 'Pre-foreclosures', summary: 'Not for sale yet. How a foreclosure reaches the auction', tone: 'stop' as const },
 ];
 
-/** With California chosen, a sale guide tile opens California's guide (its key starts with "ca"). */
-const caGuide = (state: string | null, href: string) => (state === 'CA' && /^#\/playbooks\/(foreclosure|hoa|sheriff|irs|commercial)$/.test(href) ? href.replace('#/playbooks/', '#/playbooks/ca') : href);
+/** With California chosen, a sale guide tile opens California's guide (its key starts with "ca"). On the practice search,
+ *  whose note sends the reader to "its guide", the tax sale, bank-owned and short sale tiles open California's guides too. */
+const CA_PRACTICE_GUIDES: Record<string, string> = { '#/live': `#/playbooks/${guideKey('CA', 'tax')}`, '#/bank-owned': `#/playbooks/${guideKey('CA', 'reo')}`, '#/short-sales': `#/playbooks/${guideKey('CA', 'short')}` };
+const caGuide = (state: string | null, href: string, practice = false) => (state === 'CA' && /^#\/playbooks\/(foreclosure|hoa|sheriff|irs|commercial)$/.test(href) ? href.replace('#/playbooks/', '#/playbooks/ca') : state === 'CA' && practice && CA_PRACTICE_GUIDES[href] ? CA_PRACTICE_GUIDES[href] : href);
 
 export default function NoListingsYet({ what = 'Property listings', practice = false }: { what?: string; /** The search's practice (sample) listings cover another state only: say so. */ practice?: boolean }) {
   const [mine] = useMyState();
@@ -74,7 +77,7 @@ export default function NoListingsYet({ what = 'Property listings', practice = f
       )}
       <h2 className="page-section-title no-listings-head">Every type of sale</h2>
       <div className="drill-tiles">
-        {TYPES.filter((t) => !(elsewhere && t.nvOnly)).map((t) => <Tile key={t.href} href={caGuide(mine, t.href)} icon={t.icon} title={t.title} summary={t.summary} tone={t.tone} />)}
+        {TYPES.filter((t) => !(elsewhere && t.nvOnly)).map((t) => <Tile key={t.href} href={caGuide(mine, t.href, practice)} icon={t.icon} title={t.title} summary={t.summary} tone={t.tone} />)}
       </div>
       <h2 className="page-section-title no-listings-head">Official places to find sales now</h2>
       <ul className="source-links">
