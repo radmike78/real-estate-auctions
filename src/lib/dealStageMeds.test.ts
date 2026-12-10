@@ -536,3 +536,41 @@ describe('evidence log on a finished deal (C41)', () => {
     expect(html).toContain('Resolve them before you commit money');
   });
 });
+
+describe('a commercial offer: going ahead after the feasibility period also finishes the inspection task (round 156 T-1)', () => {
+  const com = { id: 'cm1', name: '12 Bank Ct', kind: 'listing' as const, plan: 'commercial' as const, stage: 'contract' as const };
+  const rows = (o: { feas?: Partial<Row> } = {}): Row[] => [
+    { when: '2026-12-07', what: 'Contract signed', who: 'Me', resolved: true },
+    { when: '2026-12-08', what: 'Earnest money due', who: 'Escrow', resolved: true },
+    { when: '2026-12-17', what: 'Feasibility (due-diligence) period ends', who: 'Me', ...o.feas },
+    { when: '2026-12-28', what: 'Title and survey objections due', who: 'Me' },
+    { when: '2027-01-05', what: 'Loan approval deadline', who: 'Lender' },
+    { when: '2027-01-12', what: 'Closing', who: 'Title' },
+  ];
+  const inspTask = (r: ReturnType<typeof read>) => stageTasks(r.d, 'contract', r.p, r.now).find((t) => t.key === 'inspection-complete')!;
+
+  it('before the period ends: the button ticks the row, marks the inspection step and closes the task', () => {
+    const r = seed(com, rows(), '2026-12-12');
+    expect(r.t.tick).toEqual({ label: 'I finished my reviews and I’m going ahead: mark it handled', row: 'Feasibility (due-diligence) period ends', step: 'inspect' });
+    const a = press(r, 'I finished my reviews and I’m going ahead: mark it handled');
+    expect(a.p.dates.find((x) => x.what.startsWith('Feasibility'))!.resolved).toBe(true);
+    expect(inspTask(a).done).toBe(true);
+    expect(a.words).not.toMatch(/^Inspect /);
+    expect(JSON.stringify(stageTasks(a.d, 'contract', a.p, a.now))).not.toContain('“going ahead” button');
+  });
+
+  it('after the period ended: the same answer closes the task too', () => {
+    const r = seed(com, rows(), '2026-12-18');
+    expect(r.t.tick?.step).toBe('inspect');
+    const a = press(r, r.t.tick!.label);
+    expect(inspTask(a).done).toBe(true);
+    expect(a.words).not.toMatch(/^Inspect /);
+  });
+
+  it('a feasibility row ticked by hand counts; the inspection task without a dated row names no button', () => {
+    const r = seed(com, rows({ feas: { resolved: true } }), '2026-12-12');
+    expect(inspTask(r).done).toBe(true);
+    const open = seed(com, rows().filter((x) => !x.what.startsWith('Feasibility')), '2026-12-12');
+    expect(inspTask(open).produces).toBe('the report, repair bids and your decision before the deadline: go ahead, ask for repairs or credits, or cancel in writing; once you go ahead, mark the inspection task done in My plan');
+  });
+});
