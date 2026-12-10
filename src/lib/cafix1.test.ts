@@ -2,7 +2,7 @@ import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checklistFor, loadDeals, saveDeals, type Deal } from './analyze';
-import { CA_BID_ROW, CA_INTENT_ROW, CA_NOTICE_ROW, CA_OUTBID_ROW, caWindowEnd, dateGuide, dealPacketText, EMPTY_PACKET, loadPacket, packetSections, rentWaitNote, savePacket, suggestedDates, windowEnded, withCaWindows, type PacketData } from './dealPacket';
+import { CA_BID_ROW, CA_COURT_RED_YES, CA_INTENT_ROW, CA_NOTICE_ROW, CA_OUTBID_ROW, caWindowEnd, dateGuide, dealPacketText, EMPTY_PACKET, loadPacket, packetSections, rentWaitNote, savePacket, suggestedDates, windowEnded, withCaWindows, type PacketData } from './dealPacket';
 import { certificateFirst, dealNextTask, redemptionEnd, sellerName, sellerShort, stageTasks } from './dealStage';
 import { transferTaxFor } from './stateCosts';
 import { CA_STATEWIDE_PAGES, countyOfficeCards, STATE_SALES } from './findDeals';
@@ -104,11 +104,12 @@ describe('F1: a California HOA or court sale counts its redemption period like a
   });
 
   it('court: 1 year by default, as Analyze starts; 3 months with “debt paid” picked; none with “No redemption”', () => {
-    const r = seed({ id: 'c1', kind: 'court', stage: 'closed' }, won(), '2027-01-10');
+    // (cafix2: once the reader says the notice of sale makes it subject to redemption; until then the step asks.)
+    const r = seed({ id: 'c1', kind: 'court', stage: 'closed' }, won([row(CA_COURT_RED_YES, '2026-12-05', true)]), '2027-01-10');
     expect(redemptionEnd(r.d, r.p)).toBe('2027-12-01');
     expect(dateGuide(r.d).find((x) => x.what === 'Redemption period ends')!.when).toMatch(/^1 year after the sale, or 3 months if/);
     expect(buttons(r.t)).toContain('Someone redeemed it: collect the payoff (the redemption period runs until Dec 1, 2027)');
-    const paid = seed({ id: 'c2', kind: 'court', stage: 'closed' }, won(), '2027-03-10', pick('c2', 'CA', 'court', 'caJudicialPaid'));
+    const paid = seed({ id: 'c2', kind: 'court', stage: 'closed' }, won([row(CA_COURT_RED_YES, '2026-12-05', true)]), '2027-03-10', pick('c2', 'CA', 'court', 'caJudicialPaid'));
     expect(redemptionEnd(paid.d, paid.p)).toBe('2027-03-01');
     expect(paid.t.label).toBe('The redemption period ended 9 days ago (Mar 1, 2027): ask the sheriff’s civil office in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed.');
     const none = seed({ id: 'c3', kind: 'court', stage: 'closed' }, won(), '2027-01-10', pick('c3', 'CA', 'court', 'none'));
@@ -153,7 +154,7 @@ describe('F2: a California trustee sale’s eligible-bidder windows (Civil Code 
     expect(r.t.label).toContain('until 5 p.m. on Dec 16, 2026, 15 days after the sale (Civil Code 2924m)');
     expect(buttons(r.t)).toEqual(['It isn’t a home of 1–4 units: this doesn’t apply', 'The trustee says an eligible bidder gave notice: mark it', 'An eligible bidder outbid me: mark it passed']);
     expect(r.next).toBe('Next: Intent-to-bid window ends, in 11 days');
-    expect(r.lines).toContain('Dec 16, 2026: Intent-to-bid window ends — open');
+    expect(r.lines).toContain('Dec 16, 2026: Intent-to-bid window ends (worked out from the sale day; confirm it with the trustee) — open');
     // (Without a notice of intent, the 45-day row has no date: it's never a deadline.)
     expect(r.lines.some((x) => /Eligible bid deadline/.test(x))).toBe(false);
     expect(r.dl).toMatch(/NEXT ACTION: If 7 Elm St is a home of 1–4 units, your win isn’t final yet/);
@@ -199,11 +200,11 @@ describe('F2: a California trustee sale’s eligible-bidder windows (Civil Code 
     expect(windowEnded(CA_INTENT_ROW, 2, 'trustee', 'CA')!.short).toBe('ended 2 days ago');
   });
 
-  it('after the deed: a typed window that passed is asked about, never overdue; a 45-day date without a notice is cleared', () => {
+  it('after the deed: a typed window that passed is never a date task or overdue (cafix2 F3); a 45-day date without a notice is cleared', () => {
     const rows = [row('Sale day', '2026-11-01', true), row('Payment deadline', '2026-11-01', true), row('Deed recorded', '2026-11-20', true), row(CA_INTENT_ROW, '2026-12-08'), row(CA_BID_ROW, '2026-12-16')];
     const r = seed({ id: 't6', kind: 'trustee', stage: 'closed' }, rows, '2026-12-10');
-    expect(r.t.label).toMatch(/^The eligible bidders’ 15-day window ended 2 days ago/);
-    expect(r.t.produces).toBe('a written answer on whether an eligible bidder bid or gave notice in time, noted in its deal packet');
+    expect(r.t.key).toBe('first-week');
+    expect(r.words).not.toMatch(/eligible bidders’ 15-day window|Intent-to-bid/);
     expect(`${r.words} ${r.lines.join(' ')}`).not.toMatch(/[Oo]verdue|deadline met/);
     expect(r.lines.some((x) => /Eligible bid deadline/.test(x))).toBe(false);
   });

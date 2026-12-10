@@ -224,7 +224,7 @@ export const TX_GUIDES_1: Playbook[] = [
       url: "https://www.bexar.org/2950/Real-PropertyLand-Records"
     }
   ],
-  team: [TEAM.title, TEAM.attorney, TEAM.insurance, TEAM.eviction, TEAM.cpa],
+  team: [TEAM.title, TEAM.attorney, TEAM.insurance, TEAM.evictionOther, TEAM.cpa],
   lastReviewed: REVIEWED,
   state: 'TX'
 },
@@ -400,7 +400,7 @@ export const TX_GUIDES_1: Playbook[] = [
       url: "https://www.bexar.org/2950/Real-PropertyLand-Records"
     }
   ],
-  team: [TEAM.title, TEAM.attorney, TEAM.lender, TEAM.insurance, TEAM.eviction, TEAM.contractor],
+  team: [TEAM.title, TEAM.attorney, TEAM.lender, TEAM.insurance, TEAM.evictionOther, TEAM.contractor],
   lastReviewed: REVIEWED,
   state: 'TX'
 },
@@ -571,7 +571,7 @@ export const TX_GUIDES_1: Playbook[] = [
       url: "https://www.dallascounty.org/departments/sheriff/writ-enforcement-section/"
     }
   ],
-  team: [TEAM.title, TEAM.attorney, TEAM.insurance, TEAM.eviction, TEAM.cpa],
+  team: [TEAM.title, TEAM.attorney, TEAM.insurance, TEAM.evictionOther, TEAM.cpa],
   lastReviewed: REVIEWED,
   state: 'TX'
 },
@@ -751,7 +751,7 @@ export const TX_GUIDES_1: Playbook[] = [
       url: TRCP
     }
   ],
-  team: [TEAM.title, TEAM.attorney, TEAM.lender, TEAM.insurance, TEAM.eviction, TEAM.contractor],
+  team: [TEAM.title, TEAM.attorney, TEAM.lender, TEAM.insurance, TEAM.evictionOther, TEAM.contractor],
   lastReviewed: REVIEWED,
   state: 'TX'
 }

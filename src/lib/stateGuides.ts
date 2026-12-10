@@ -365,7 +365,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://www.law.cornell.edu/uscode/text/26/7425"
     }
   ],
-  team: [TEAM.title, TEAM.attorney, TEAM.eviction, TEAM.insurance, TEAM.contractor, TEAM.lender],
+  team: [TEAM.title, TEAM.attorney, TEAM.evictionCaTrustee, TEAM.insurance, TEAM.contractor, TEAM.lender],
   lastReviewed: REVIEWED,
   state: 'CA'
 },
@@ -540,7 +540,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://www.riversidesheriff.org/DocumentCenter/View/6985/Bidder-Pre-Qualification-Notice"
     }
   ],
-  team: [TEAM.title, TEAM.attorney, TEAM.eviction, TEAM.insurance, TEAM.lender],
+  team: [TEAM.title, TEAM.attorney, TEAM.evictionCaRedeem, TEAM.insurance, TEAM.lender],
   lastReviewed: REVIEWED,
   state: 'CA'
 },
@@ -868,7 +868,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://www.federalreserve.gov/supervisionreg/caletters/caltr1804.htm"
     }
   ],
-  team: [TEAM.title, TEAM.attorney, TEAM.lender, TEAM.insurance, TEAM.eviction, TEAM.contractor],
+  team: [TEAM.title, TEAM.attorney, TEAM.lender, TEAM.insurance, TEAM.evictionOther, TEAM.contractor],
   lastReviewed: REVIEWED,
   state: 'AZ'
 },
@@ -1030,7 +1030,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://pimasheriff.org/services/civil-enforcement"
     }
   ],
-  team: [TEAM.attorney, TEAM.title, TEAM.insurance, TEAM.eviction, TEAM.contractor, TEAM.lender],
+  team: [TEAM.attorney, TEAM.title, TEAM.insurance, TEAM.evictionOther, TEAM.contractor, TEAM.lender],
   lastReviewed: REVIEWED,
   state: 'AZ'
 },
@@ -1211,7 +1211,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://www.daviscountyutah.gov/controller/tax-administration-group/tax-sale/tax-sale-faq"
     }
   ],
-  team: [TEAM.title, TEAM.attorney, TEAM.insurance, TEAM.eviction, TEAM.cpa],
+  team: [TEAM.title, TEAM.attorney, TEAM.insurance, TEAM.evictionOther, TEAM.cpa],
   lastReviewed: REVIEWED,
   state: 'UT'
 },
@@ -1377,7 +1377,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://le.utah.gov/xcode/Title59/Chapter2/59-2-S1325.html"
     }
   ],
-  team: [TEAM.title, TEAM.attorney, TEAM.lender, TEAM.insurance, TEAM.eviction, TEAM.contractor],
+  team: [TEAM.title, TEAM.attorney, TEAM.lender, TEAM.insurance, TEAM.evictionOther, TEAM.contractor],
   lastReviewed: REVIEWED,
   state: 'UT'
 },
@@ -1530,7 +1530,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://sheriff.utahcounty.gov/supportServices/judicial/sheriffSales"
     }
   ],
-  team: [TEAM.title, TEAM.attorney, TEAM.insurance, TEAM.eviction, TEAM.cpa],
+  team: [TEAM.title, TEAM.attorney, TEAM.insurance, TEAM.evictionOther, TEAM.cpa],
   lastReviewed: REVIEWED,
   state: 'UT'
 },
@@ -1688,7 +1688,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://www.law.cornell.edu/uscode/text/26/7425"
     }
   ],
-  team: [TEAM.attorney, TEAM.title, TEAM.lender, TEAM.insurance, TEAM.eviction, TEAM.contractor, TEAM.agent],
+  team: [TEAM.attorney, TEAM.title, TEAM.lender, TEAM.insurance, TEAM.evictionCaRedeem, TEAM.contractor, TEAM.agent],
   lastReviewed: "2026-10-03",
   state: 'CA'
 },
@@ -1853,7 +1853,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://www.boe.ca.gov/proptaxes/faqs/changeinownership.htm"
     }
   ],
-  team: [TEAM.title, TEAM.attorney, TEAM.insurance, TEAM.eviction, TEAM.agent],
+  team: [TEAM.title, TEAM.attorney, TEAM.insurance, TEAM.evictionCaIrs, TEAM.agent],
   lastReviewed: "2026-10-03",
   state: 'CA'
 },
@@ -2501,7 +2501,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://www.azleg.gov/ars/12/01173-01.htm"
     }
   ],
-  team: [TEAM.attorney, TEAM.title, TEAM.lender, TEAM.insurance, TEAM.eviction, TEAM.contractor],
+  team: [TEAM.attorney, TEAM.title, TEAM.lender, TEAM.insurance, TEAM.evictionOther, TEAM.contractor],
   lastReviewed: "2026-10-03",
   state: 'AZ'
 },
@@ -3325,7 +3325,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://le.utah.gov/xcode/Title59/Chapter2/59-2-S1325.html"
     }
   ],
-  team: [TEAM.title, TEAM.attorney, TEAM.lender, TEAM.insurance, TEAM.eviction, TEAM.contractor],
+  team: [TEAM.title, TEAM.attorney, TEAM.lender, TEAM.insurance, TEAM.evictionOther, TEAM.contractor],
   lastReviewed: "2026-10-03",
   state: 'UT'
 },
@@ -3499,7 +3499,7 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://le.utah.gov/xcode/Title78B/Chapter6/78B-6-S802.html"
     }
   ],
-  team: [TEAM.title, TEAM.attorney, TEAM.insurance, TEAM.eviction, TEAM.cpa],
+  team: [TEAM.title, TEAM.attorney, TEAM.insurance, TEAM.evictionOther, TEAM.cpa],
   lastReviewed: "2026-10-03",
   state: 'UT'
 },
