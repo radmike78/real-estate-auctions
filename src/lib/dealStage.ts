@@ -1140,7 +1140,7 @@ function caFinalTask(d: Deal, p: PacketData, now: Date, n: string): PlanTask | u
     const passed = bidEnd < today;
     return task({ ...base,
       label: passed ? `${n}’s 45-day window for the eligible bidder who gave notice ended ${prettyDay(bidEnd)}: ask the trustee in writing whether that bidder outbid you. If not, your win is final` : `An eligible bidder gave notice for ${n}, so your win isn’t final until 5 p.m. on ${prettyDay(bidEnd)}, ${caWindowWords(p, 45)}: until then that bidder can outbid you (${why})`,
-      produces: passed ? 'the trustee’s written answer, kept with its records. If no eligible bid beat yours, mark it handled and the deed steps come next' : `the trustee’s answer once the 45 days pass. ${hold}. If you’re outbid, the trustee returns your bid within 30 days after the sale is final`,
+      produces: passed ? 'the trustee’s written answer, kept with its records. If no eligible bid beat yours, mark it handled and the deed steps come next' : `the trustee’s answer once the 45 days pass. ${hold}. ${lien2027 ? 'If you’re outbid, the trustee returns your bid within 30 days after the sale is final' : 'If you’re outbid, the law sets no deadline for returning your bid on a sale held before January 1, 2027: ask the trustee in writing when you’ll get it back'}`,
       ...(passed ? { tick: { label: 'No eligible bid beat mine: mark it handled', row: CA_BID_ROW, who: 'The trustee', when: bidEnd } } : {}),
       advance2: outbidBtn });
   }
@@ -1609,9 +1609,11 @@ export function stageTasks(d: Deal, stage: DealStage = stageOf(d), p: PacketData
     return out;
   }
 
-  // (California: outbid by an eligible bidder after a trustee's sale; the trustee returns a losing bid within 30 days after
-  //  the sale is final, Civil Code 2924m(e).)
-  if (stage === 'passed' && ca2924m(d) && p.dates.some((x) => sameDate(x, CA_OUTBID_ROW))) out.push(task({ key: 'bid-back', label: `Get your bid money for ${n} back from the trustee`, produces: 'your bid back from the trustee, which must return a losing bid within 30 days after the sale is final (Civil Code 2924m(e)); keep its letter or receipt with the records, and ask an attorney if it doesn’t arrive', href: packetHref(d, 'dates'), tick: { label: 'I got it back: mark it handled', row: CA_OUTBID_ROW, who: 'The trustee' }, support: [L.pro('attorney')], done: ticked(p, CA_OUTBID_ROW) }));
+  // (California: outbid by an eligible bidder after a trustee's sale; for a sale from 2027-01-01 the trustee returns a losing
+  //  bid within 30 days after the sale is final, Civil Code 2924m(e). The text in force through 2026-12-31 sets no deadline.)
+  const backDay = p.dates.find((x) => sameDate(x, 'Sale day') && x.when)?.when ?? '';
+  const backWhen = backDay >= '2027-01-01' ? ', which must return a losing bid within 30 days after the sale is final (Civil Code 2924m(e))' : backDay ? ' (for a sale held before January 1, 2027, the law sets no deadline for returning it: ask the trustee in writing when you’ll get it back)' : ' (for a sale from January 1, 2027, it must return a losing bid within 30 days after the sale is final, Civil Code 2924m(e); for an earlier sale the law sets no deadline: ask the trustee in writing when you’ll get it back)';
+  if (stage === 'passed' && ca2924m(d) && p.dates.some((x) => sameDate(x, CA_OUTBID_ROW))) out.push(task({ key: 'bid-back', label: `Get your bid money for ${n} back from the trustee`, produces: `your bid back from the trustee${backWhen}; keep its letter or receipt with the records, and ask an attorney if it doesn’t arrive`, href: packetHref(d, 'dates'), tick: { label: 'I got it back: mark it handled', row: CA_OUTBID_ROW, who: 'The trustee' }, support: [L.pro('attorney')], done: ticked(p, CA_OUTBID_ROW) }));
   if (stage === 'passed' && wayOf(d) === 'offer' && (per.done.includes('deposit') || p.dates.some((x) => (sameEvent(x, 'Earnest money due') || sameDate(x, 'Earnest money')) && !!x.resolved))) out.push(task({ key: 'deposit-back', label: `Get your earnest money back for ${n}`, produces: 'escrow’s written release of your earnest money under the contract’s cancellation terms*, kept with its records. Ask your agent or attorney if the seller disputes it', href: packetHref(d, 'dates'), tick: { label: 'I got it back: mark it handled', row: EARNEST_BACK, who: 'Escrow' }, support: [L.pro('attorney')], done: p.dates.some((x) => sameDate(x, EARNEST_BACK) && !!x.resolved) }));
   findNext();
   return out;

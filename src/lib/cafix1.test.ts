@@ -186,7 +186,8 @@ describe('F2: a California trustee sale’s eligible-bidder windows (Civil Code 
     const out = press(n, 'An eligible bidder outbid me: mark it passed');
     expect(out.d.stage).toBe('passed');
     expect(out.t.key).toBe('bid-back');
-    expect(out.t.produces).toContain('within 30 days after the sale is final (Civil Code 2924m(e))');
+    // (calows2, CA9 CC F1: this Dec 2026 sale is under the 2025–2026 text, which sets no return deadline; 2924m(e)'s 30 days start with 2027 sales.)
+    expect(out.t.produces).toContain('for a sale held before January 1, 2027, the law sets no deadline for returning it');
     const back = press(out, 'I got it back: mark it handled');
     expect(back.p.dates.find((x) => x.what === CA_OUTBID_ROW)!.resolved).toBe(true);
     expect(back.t.key).not.toBe('bid-back');

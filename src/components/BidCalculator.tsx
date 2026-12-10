@@ -6,7 +6,7 @@ const SEALED_PAY = 'Eureka County’s sale is sealed-bid: the full payment goes 
 import { getMyArea } from '../lib/myArea';
 import { calculatorInputError, parseCalcInput, shownInputError } from './CalcFields';
 import { workStorage as localStorage } from '../lib/workStorage';
-import { readConfirmed, saveConfirmed } from '../lib/calcConfirmation';
+import { CONFIRMED_EVENT, readConfirmed, saveConfirmed } from '../lib/calcConfirmation';
 import { useEffect, useId, useReducer, useRef, useState } from 'react';
 import { BLANK_INPUTS, START_INPUTS, maxBidSteps, clampInput, costsAtBid, GRID_REPAIR_STEPS, GRID_VALUE_STEPS, maxSafeBid, profitAtBid, redemptionOutcome, requiredProfit, ruleOf, sanitizeInputs, stressGrid, totalMonths, type BidInputs, offerInputs, cashNeededAtBid, DRAW_NOTE, unenteredCosts } from '../lib/bidCalc';
 import { offeredRedemptionRules, redemptionChoicesFor, redemptionPresetsFor, taxSaleWait, transferTaxFor } from '../lib/stateCosts';
@@ -235,8 +235,8 @@ export default function BidCalculator({ propertyId, saveAs, defaults = START_INP
     // A sale that usually has no redemption (a trustee's mortgage foreclosure): the help says a wait is your what-if.
     f.k === 'redemptionMonths' && f.more && choices?.start === 'none' && (ruleNow === 'custom' || ruleNow === 'none') && saleKind ? `${noRedemptionWords({ state: region.state, kind: saleKind as Deal['kind'] })} A wait here is your own what-if: it only adds holding costs. The exceptions are the rules in the menu (for example a junior federal tax lien wiped out by the sale, which gives the United States 120 days). Ask an attorney which applies.`
       : f.k === 'redemptionMonths' && f.more && region.state === 'TX' && pickOf() !== 'usFederal' && pickOf() !== 'usCourt' ? f.more.replace('Optional remodeling', `${txRepaid()} Optional remodeling`)
-      // (California: its own rule as the example, not Nevada's.)
-      : f.k === 'redemptionMonths' && f.more && region.state === 'CA' ? f.more.replace('(Nevada’s HOA rule does; its sheriff-sale rule doesn’t)', '(a California court-sale redemption repays taxes and reasonable amounts for fire insurance, upkeep and repairs, CCP 729.060)') : moreFor(f);
+      // (California: its own rule as the example, not Nevada's, worded for the kind of sale.)
+      : f.k === 'redemptionMonths' && f.more && region.state === 'CA' ? f.more.replace('(Nevada’s HOA rule does; its sheriff-sale rule doesn’t)', saleKind === 'irs' ? '(an IRS redemption doesn’t: it repays only your price plus 20% a year, 26 U.S.C. 6337(b))' : saleKind === 'hoa' ? '(a California HOA-sale redemption likely follows the court-sale rule*: taxes and reasonable amounts for fire insurance, upkeep and repairs, CCP 729.035, 729.060)' : '(a California court-sale redemption repays taxes and reasonable amounts for fire insurance, upkeep and repairs, CCP 729.060)') : moreFor(f);
   const uid = useId();
   function save(next: BidInputs) {
     if (!storeId) return;
@@ -392,9 +392,13 @@ export default function BidCalculator({ propertyId, saveAs, defaults = START_INP
     });
   // (A California court sale: confirming "No redemption" here, or taking it back, tidies or restores its packet's
   //  redemption rows, as the packet's own "No" answer does.)
+  //  Once the confirmation itself changes (ticked or taken back), the page's "What's next" is told to read the deal again,
+  //  so it doesn't keep asking the notice question the reader just settled.
+  const checkedWas = useRef(i.redemptionChecked);
   useEffect(() => {
     if (!caCourtSale) return;
     try { syncCaCourtNoneRows({ id: ownDeal!.id, state: 'CA', kind: 'court' }); } catch { /* the rows stay as they were */ }
+    if (checkedWas.current !== i.redemptionChecked) { checkedWas.current = i.redemptionChecked; try { window.dispatchEvent(new CustomEvent(CONFIRMED_EVENT)); } catch { /* no page to tell */ } }
   }, [caCourtSale, i.redemptionChecked, i.redemptionMonths, typedKeys]); // eslint-disable-line react-hooks/exhaustive-deps
   const markTyped = (k: keyof BidInputs) =>
     setTypedKeys((t) => {

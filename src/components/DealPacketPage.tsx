@@ -6,7 +6,7 @@ import EvidenceLog, { DecisionGate } from './EvidenceLog';
 import { kindLabel, loadDeals, openDeal, SALE_KINDS } from '../lib/analyze';
 import { countyName } from '../lib/regions';
 import { PACKET_KEY, laterRow, MAX_DATES, sidDeadline, calendarRows, dateRowComplete, roleTitleFor, dateGuide, calendarReady, sameDate, dealPacketText, FIT_LABEL, loadPacket, loadPacketRaw, sidTidy, sidUntidy, SID_NOTE, type SidMove, sidNamed, sidSamePayee, packetSections, savePacket, suggestedDates, type Fit, type PacketData, type SectionStatus, teamRolesFor } from '../lib/dealPacket';
-import { missingUsualDates, keyDatesAsked, overdueIntro, sameEvent, RECORDED_ROWS, sidSiteFor, sidPayee, handledCopy, liveEvidence } from '../lib/dealPacket';
+import { missingUsualDates, insertMissingUsual, syncCaCourtNoneRows, keyDatesAsked, overdueIntro, sameEvent, RECORDED_ROWS, sidSiteFor, sidPayee, handledCopy, liveEvidence } from '../lib/dealPacket';
 import { TEAM_ROLES } from '../lib/myPlan';
 import { downloadText, fileName } from '../lib/download';
 import { EVIDENCE_EVENT, loadLog } from '../lib/evidence';
@@ -43,7 +43,7 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
   const deal = loadDeals().find((d) => d.id === dealId);
   const key = `analyzed:${dealId}`;
   // (A sealed-bid sale with a dated sale day: a blank bid deadline is filled in, the day before, and kept.)
-  const [p, setP] = useState<PacketData>(() => { /* (loadPacket puts a Nevada tax sale's hand-typed SID payoff dates on the sale's own rows: keep that) */ const raw = loadPacket(key); const f = deal ? fillSealedDay(deal, raw) : raw; if (f !== raw || JSON.stringify(raw.dates) !== JSON.stringify(loadPacketRaw(key).dates)) savePacket(key, f); return f; });
+  const [p, setP] = useState<PacketData>(() => { /* (A California court sale confirmed "No redemption" in Fix and sell before its rows were tidied: tidy them now, as Analyze would; a dated or marked row stays as it is.) */ if (deal && deal.state === 'CA' && deal.kind === 'court') { try { syncCaCourtNoneRows(deal); } catch { /* the rows stay as stored */ } } /* (loadPacket puts a Nevada tax sale's hand-typed SID payoff dates on the sale's own rows: keep that) */ const raw = loadPacket(key); const f = deal ? fillSealedDay(deal, raw) : raw; if (f !== raw || JSON.stringify(raw.dates) !== JSON.stringify(loadPacketRaw(key).dates)) savePacket(key, f); return f; });
   /* (names of the reader's dates just moved onto the sale's SID payoff rows: said once, under Key dates) */
   const [sidMoved, setSidMoved] = useState<SidMove[]>([]);
   /* (the packet as last rendered, for work that runs a moment after an event) */
@@ -252,15 +252,7 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
             const missing = missingUsual;
             return missing.length && !finalDeal ? <button type="button" className="btn btn-secondary" onClick={() => {
               // Each one after the nearest usual date before it that's still there (the list reads as a timeline).
-              const usual = suggestedDates(deal);
-              const rows = [...p.dates];
-              let first = -1;
-              for (const what of missing) {
-                const before = usual.slice(0, usual.indexOf(what)).reverse().map((w) => rows.findIndex((x) => sameDate(x, w))).find((k) => k >= 0);
-                const at = before === undefined ? 0 : before + 1;
-                rows.splice(at, 0, { when: '', what, who: '' });
-                if (first < 0 || at <= first) first = at;
-              }
+              const { dates: rows, first } = insertMissingUsual(deal, p.dates, missing);
               update({ dates: rows });
               setTimeout(() => document.querySelectorAll<HTMLInputElement>('.packet-dates input[type="date"]')[first]?.focus(), 0);
             }}>Add the usual dates that are missing ({missing.length})</button> : null;
