@@ -173,18 +173,20 @@ describe('CA8 T F1: the trustee drill dates the first-lien rule', () => {
 
 describe('CA8 CC F1 and CL8-10: the trustee guide leads with the 15/45-day rule, then 2027, then the dated 2026 note', () => {
   const g = playbookByKey('caforeclosure')!;
-  const glance = JSON.stringify(g).match(/The sale is not final right away\.[^"]*/)![0];
+  // (calows3, CL10-1: the glance row is now split by sale date into three rows; this joins them in order.)
+  const glance = g.glance.filter((x) => /1 to 4 unit/.test(x.label)).map((x) => x.value).join(' ');
   const step = JSON.stringify(g).match(/For a 1 to 4 unit home, the sale is not final for at least 15 days[^"]*/)![0];
   it('glance row', () => {
-    expect(glance).toMatch(/^The sale is not final right away\. For a 1 to 4 unit home, eligible tenants/);
-    expect(glance.indexOf('15 days')).toBeLessThan(glance.indexOf('From January 1, 2027'));
+    expect(glance).toMatch(/^The sale is not final right away for a 1 to 4 unit home: eligible bidders \(eligible tenants/);
+    expect(glance.indexOf('15 days')).toBeLessThan(glance.indexOf('first deed of trust'));
     // (calows2: the bidder list now names 2026 owner-occupants too; the dated 2026 note still comes last.)
-    expect(glance.indexOf('From January 1, 2027')).toBeLessThan(glance.lastIndexOf('December 31, 2026'));
+    expect(glance.indexOf('first deed of trust')).toBeLessThan(glance.indexOf('The earlier version of the law applies'));
   });
   it('step: the general rule, the 2027 scope, then the 2026 note for a buyer who will occupy the home, asterisked', () => {
     expect(step.indexOf('45 days')).toBeLessThan(step.indexOf('From January 1, 2027'));
     // (calows2, CA9 CC F3: the 2026 rule is now confirmed from the official 2025–2026 text, so that asterisk went.)
-    expect(step).toContain('makes the sale final at once (Civ 2924m(a)(1), (c)(1) and 2924h(c), as in effect through 2026). That exception is for a buyer who will occupy the home: if you’re buying to rent or resell, plan on the 15 to 45 days.');
+    // (calows3, CL10-2: the conditions are now a numbered list, ending with the affidavit deadline.)
+    expect(step).toContain('Deadline for the affidavit: at the sale, or to the trustee by 5 p.m. on the next business day. That exception is for a buyer who will occupy the home: if you’re buying to rent or resell, plan on the 15 to 45 days.');
     expect(step).toContain('ask the trustee in writing which version applies to your sale and whether the exception does.*');
     expect(step).not.toContain('For a sale from January 1, 2027 of a 1 to 4 unit home');
   });
@@ -312,8 +314,8 @@ describe('CL8-9: Analyze’s “Before you commit” names the real wait for Cal
     const x = box('taxSale');
     expect(x).toContain('R&amp;T 3707');
     expect(x).not.toContain('Any right to buy it back');
-    // (A California court sale keeps the general line.)
-    expect(box('court')).toContain('Any right to buy it back');
+    // (calows3, CL10-5: a California court sale now asks the notice-of-sale question instead of the generic line.)
+    expect(box('court')).toContain('Whether the notice of sale says the sale is subject to redemption</strong> (CCP 729.010)');
   });
   it('other states: unchanged', () => {
     fresh('AZ');
