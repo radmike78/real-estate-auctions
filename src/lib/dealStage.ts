@@ -359,7 +359,7 @@ export const notYet = (d: { kind: Deal['kind']; state?: Deal['state']; id?: stri
 /** A deed date typed before the redemption ends (the end typed or worked out, still ahead): that end, else ''. */
 export const earlyDeedEnd = (d: Pick<Deal, 'kind' | 'state'> & { id?: string; plan?: Deal['plan'] }, p: PacketData, now: Date, deedOn = p.dates.find((x) => sameDate(x, DEED_AFTER_WAIT) && x.when && !x.resolved)?.when ?? '') => { if (!certificateFirst(d) || ticked(p, 'Redemption period ends') || !deedOn) return ''; const e = redemptionEnd(d, p); return e && e >= dayOf(d, now) && deedOn < e ? e : ''; };
 /** An offer's earnest money marked sent on the roadmap counts as its date row handled (one answer, not two). */
-const STEP_ROWS: Record<string, string[]> = { deposit: ['Earnest money due'], inspect: ['Inspection period ends', 'Option period ends', 'Feasibility (due-diligence) period ends'], 'loan-approval': ['Loan approval deadline'], appraise: ['Appraisal deadline'] };
+const STEP_ROWS: Record<string, string[]> = { deposit: ['Earnest money due'], inspect: ['Inspection period ends', 'Option period ends'], 'loan-approval': ['Loan approval deadline'], appraise: ['Appraisal deadline'] };
 let settling = false;
 /** Every roadmap step marked done (or, but for the deposit, "doesn't apply") for this offer ticks one date row of its
  * kind, once: when it's marked, or when that row is added or dated later. The row carries the step's name, so the

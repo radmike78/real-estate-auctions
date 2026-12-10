@@ -574,3 +574,21 @@ describe('a commercial offer: going ahead after the feasibility period also fini
     expect(inspTask(open).produces).toBe('the report, repair bids and your decision before the deadline: go ahead, ask for repairs or credits, or cancel in writing; once you go ahead, mark the inspection task done in My plan');
   });
 });
+
+describe('a commercial offer: marking the plan’s inspection step leaves the feasibility row to the reader (round 157 T-1)', () => {
+  const com = { id: 'cm2', name: '12 Bank Ct', kind: 'listing' as const, plan: 'commercial' as const, stage: 'contract' as const };
+  const rows: Row[] = [
+    { when: '2026-12-07', what: 'Contract signed', who: 'Me', resolved: true },
+    { when: '2026-12-08', what: 'Earnest money due', who: 'Escrow', resolved: true },
+    { when: '2026-12-21', what: 'Feasibility (due-diligence) period ends', who: 'Me' },
+    { when: '2027-01-12', what: 'Closing', who: 'Title' },
+  ];
+  it('Done on the plan step closes the inspection task but keeps the feasibility deadline open', () => {
+    const r = seed(com, rows, '2026-12-14');
+    markDealStepDone('analyzed:cm2', 'inspect');
+    const a = read(r.d, r.clock);
+    expect(a.p.dates.find((x) => x.what.startsWith('Feasibility'))!.resolved).toBeFalsy();
+    expect(stageTasks(a.d, 'contract', a.p, a.now).find((t) => t.key === 'inspection-complete')!.done).toBe(true);
+    expect(a.next).toContain('Feasibility');
+  });
+});
