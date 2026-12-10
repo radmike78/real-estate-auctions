@@ -114,7 +114,7 @@ export const READ_NOTICE: ByStateLines = {
 /** The caution box: why the site never helps anyone contact owners in foreclosure. */
 export const NO_CONTACT: ByStateLines = {
   NV: [
-    { topic: 'Foreclosure consultants', text: 'In Nevada, foreclosure consultants (people paid to help an owner stop a foreclosure sale) need a license (NRS Chapter 645F).' },
+    { topic: 'Foreclosure consultants', text: 'In Nevada, anyone paid to help an owner stop a foreclosure sale (a foreclosure consultant) needs a license (NRS Chapter 645F).' },
     { topic: 'Buyers', text: 'In Nevada, a buyer who uses fraud or deceit on an owner in foreclosure faces criminal penalties. The owner may also be able to cancel such a purchase within 2 years after the deed was recorded (NRS Chapter 645F).* Owners may be in the state’s Foreclosure Mediation Program, too.' },
   ],
   CA: [
