@@ -145,13 +145,13 @@ export const CHECKLISTS: Record<string, BuyerChecklist> = {
       { text: 'The sale notice and any court order', detail: 'They say exactly what is sold, the deadline, the deposit, and whether it’s free of liens.' },
       {
         text: 'A lien search on the equipment',
-        detail: 'Lenders record UCC financing statements with the state (in Nevada, the Secretary of State). Search the state where the company is organized. A sheriff or tax sale may not clear them.',
+        detail: 'Lenders record UCC financing statements (public notices of a lender’s claim on equipment or inventory) with the state (in Nevada, the Secretary of State). Search the state where the company is organized. A sheriff or tax sale may not clear them.',
         detailFor: {
-          NV: 'Lenders record UCC financing statements with the Nevada Secretary of State for a Nevada company; for an out-of-state company, in that state (NRS 104.9307). A sheriff or tax sale may not clear them.',
-          CA: 'Lenders record UCC financing statements with the Secretary of State for a California company. For an out-of-state company, search the state where it is organized. A sheriff or tax sale may not clear them.',
+          NV: 'Lenders record UCC financing statements (public notices of a lender’s claim on equipment or inventory) with the Nevada Secretary of State for a Nevada company; for an out-of-state company, in that state (NRS 104.9307). A sheriff or tax sale may not clear them.',
+          CA: 'Lenders record UCC financing statements (public notices of a lender’s claim on equipment or inventory) with the Secretary of State for a California company. For an out-of-state company, search the state where it is organized. A sheriff or tax sale may not clear them.',
           AZ: 'Most liens on equipment and inventory are filed with the Secretary of State; liens on fixtures may be at the county recorder (A.R.S. 47-9501). For an out-of-state company, search that state too. A sheriff or tax sale may not clear them.',
-          UT: 'Lenders file UCC financing statements with the Division of Corporations and Commercial Code, and fixture filings with the county recorder (Utah Code 70A-9a-501). For an out-of-state company, search that state too. A sheriff or tax sale may not clear them.',
-          TX: 'Lenders file UCC financing statements with the Secretary of State, and fixture filings with the county (Business and Commerce Code 9.501). For an out-of-state company, search that state too. A sheriff or tax sale may not clear them.',
+          UT: 'Lenders file UCC financing statements (public notices of a lender’s claim on equipment or inventory) with the Division of Corporations and Commercial Code, and fixture filings with the county recorder (Utah Code 70A-9a-501). For an out-of-state company, search that state too. A sheriff or tax sale may not clear them.',
+          TX: 'Lenders file UCC financing statements (public notices of a lender’s claim on equipment or inventory) with the Secretary of State, and fixture filings with the county (Business and Commerce Code 9.501). For an out-of-state company, search that state too. A sheriff or tax sale may not clear them.',
         },
       },
       {
@@ -269,7 +269,7 @@ export const CHECKLISTS: Record<string, BuyerChecklist> = {
         },
       },
       { text: 'Line up your money now', detail: "Cash, or a hard-money or bridge loan for an auction. A pre-approval for a short-sale or bank-owned purchase." },
-      { text: "Practice with cashier's checks and ID", detail: 'Trustee sales usually need certified funds for the full bid.' },
+      { text: "Know how you'll pay at the sale: certified funds and photo ID", detail: "Trustee sales usually want certified funds (cashier's checks) for the full bid; ask the trustee what form and when." },
       { text: 'Order a title search once a notice of sale is out', detailFor: { TX: 'Order it once the notice of sale is posted at the courthouse and filed with the county clerk (Property Code 51.002).' } },
       { text: 'Have an agent ready', detail: 'If the owner lists it as a short sale, or the lender takes it back as REO, it sells through agents.' },
     ],

@@ -6,7 +6,7 @@ import { loadPacket, packetSections, savePacket, type PacketData } from './dealP
 import { dealNextTask, sidBeforePay, sidBeforePayNear, sidTickPayee, stageTasks } from './dealStage';
 import { markDealStepDone } from './roadmapState';
 import TaskActions from '../components/TaskActions';
-import EvidenceLog from '../components/EvidenceLog';
+import EvidenceLog, { DecisionGate } from '../components/EvidenceLog';
 
 // (A press within 400 ms of another step's press is ignored by design; these tests press one button per reading, so the guard is off here. It has its own test.)
 vi.mock('./pressGuard', () => ({ pressGuard: () => () => true }));
@@ -79,7 +79,7 @@ describe('under contract on an offer: the inspection gets its own worded step (r
     expect(r.t.label).toBe('Book the inspection for 12 Bank Ct now: the inspection period ends in 8 days (Dec 17, 2026). Then decide before that day. Also coming: Seller’s disclosure form due, Dec 14, 2026.');
     expect(r.t.key).toBe('inspection-complete');
     expect(r.t.href).toBe('#/toolkit/roadmap?deal=analyzed%3Acl1&step=inspect');
-    expect(r.t.produces).toBe('the report, repair bids and your decision before the deadline: go ahead, ask for repairs or credits, or cancel in writing; the “going ahead” button also marks the inspection task in My plan');
+    expect(r.t.produces).toBe('the report, repair bids and your decision before the deadline: go ahead, ask for repairs or credits, or cancel in writing; the “going ahead” button also marks the inspection task in your plan');
     expect(r.t.tick).toEqual({ label: 'I inspected and I’m going ahead: mark it handled', row: 'Inspection period ends', step: 'inspect' });
     expect(r.t.advance2).toEqual({ stage: 'passed', label: 'I cancelled in writing: mark it passed' });
     expect(r.t.answer).toBeUndefined();
@@ -414,8 +414,13 @@ describe('offers under contract: worded deadline steps (C27, C28, C32)', () => {
     expect(press(ended, 'I finished my reviews and I’m going ahead: mark it handled').t.label).not.toMatch(/feasibility/i);
     // Days before, the countdown's words are as before.
     const ahead = seed(deal, com, '2026-11-27').t;
-    expect(ahead.label).toBe('In 3 days: Feasibility (due-diligence) period ends for 7 Elm St (who: Me). This is your time to check the building before you’re committed: inspect it and review its leases, income and expenses, title, survey, zoning and environmental reports. If you decide not to buy, cancel in writing before it ends, as your contract allows*, or your earnest money may be at risk. Once you finish your reviews and decide to go ahead, mark it handled: that also marks the inspection task done in My plan.');
+    expect(ahead.label).toBe('In 3 days: Feasibility (due-diligence) period ends for 7 Elm St (who: Me). This is your time to check the building before you’re committed: inspect it and review its leases, income and expenses, title, survey, zoning and environmental reports. If you decide not to buy, cancel in writing before it ends, as your contract allows*, or your earnest money may be at risk. Once you finish your reviews and decide to go ahead, mark it handled: that also marks the inspection task done in your plan.');
     expect(ahead.produces).toBe('your reviews done and your decision before the deadline: go ahead, or cancel in writing');
+    expect(ahead.tick).toEqual({ label: 'I finished my reviews and I’m going ahead: mark it handled', row: 'Feasibility (due-diligence) period ends', step: 'inspect' });
+    // (round 160 T-1) The plan switched away from Commercial: the button no longer marks the inspection task, so the step doesn't promise it.
+    const switched = seed({ ...deal, plan: 'rent' as const }, com, '2026-11-27').t;
+    expect(switched.label).toBe('In 3 days: Feasibility (due-diligence) period ends for 7 Elm St (who: Me). This is your time to check the building before you’re committed: inspect it and review its leases, income and expenses, title, survey, zoning and environmental reports. If you decide not to buy, cancel in writing before it ends, as your contract allows*, or your earnest money may be at risk. Once you finish your reviews and decide to go ahead, mark it handled.');
+    expect(switched.tick).toEqual({ label: 'I finished my reviews and I’m going ahead: mark it handled', row: 'Feasibility (due-diligence) period ends' });
   });
 
   it('C28: a short sale’s approval deadline says what to do when the approval comes, and an approval dated after it gets an answer', () => {
@@ -536,6 +541,30 @@ describe('evidence log on a finished deal (C41)', () => {
     const html = renderToStaticMarkup(createElement(EvidenceLog, { dealId: 'analyzed:c41', name: '7 Elm St', kind: 'lien' }));
     expect(html).toContain('1 open question)');
     expect(html).toContain('Resolve them before you commit money');
+  });
+});
+
+describe('the decision past the sale is a kept record (round 160 CL-5, round 156 T-3)', () => {
+  const log = { rows: { sale: { source: 'Notice', checked: '2026-11-01', finding: 'Clear', open: '', owner: '', done: true } }, gate: 'proceed' };
+  it('the evidence log shows the decision as a record, without the choices, and leaves the saved choice as it was', () => {
+    seed({ id: 'c50', kind: 'taxSale', plan: 'rent', stage: 'contract' }, [sale('2026-11-02'), paid('2026-11-02')], '2026-11-24', { 'deedowl.evidence.v1': { 'analyzed:c50': log } });
+    const before = localStorage.getItem('deedowl.evidence.v1');
+    const html = renderToStaticMarkup(createElement(EvidenceLog, { dealId: 'analyzed:c50', name: '7 Elm St', kind: 'taxSale', record: 'you won' }));
+    expect(html).toContain('<strong>Your decision before you won:</strong> Proceed with professional review. <span class="muted">Kept as your record.</span>');
+    expect(html).not.toContain('type="radio"');
+    expect(html).not.toContain('no longer fits your buy box');
+    expect(localStorage.getItem('deedowl.evidence.v1')).toBe(before);
+    // Before the sale, the choice is still asked, as before.
+    const live = renderToStaticMarkup(createElement(EvidenceLog, { dealId: 'analyzed:c50', name: '7 Elm St', kind: 'taxSale' }));
+    expect(live.match(/type="radio"/g)?.length).toBe(3);
+  });
+  it('after “Move it to Passed”, Your decision says it moved, beside the record', () => {
+    seed({ id: 'c51', kind: 'taxSale', plan: 'rent', stage: 'passed' }, [], '2026-11-24', { 'deedowl.evidence.v1': { 'analyzed:c51': { rows: {}, gate: 'pass' } } });
+    const moved = renderToStaticMarkup(createElement(DecisionGate, { dealId: 'analyzed:c51', record: true, passed: true, movedNow: true }));
+    expect(moved).toContain('<strong>Your decision:</strong> Pass (you moved it to Passed).');
+    expect(moved).toContain('<p role="status"><strong>Moved to Passed.</strong> My plan moves on to your next property.</p>');
+    // Opened later (not just moved), only the record.
+    expect(renderToStaticMarkup(createElement(DecisionGate, { dealId: 'analyzed:c51', record: true, passed: true }))).not.toContain('Moved to Passed.');
   });
 });
 

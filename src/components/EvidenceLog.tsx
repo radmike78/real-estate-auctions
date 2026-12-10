@@ -8,7 +8,7 @@ import { finishedDeal, liveIn } from '../lib/dealStage';
 const homeOf = (dealId: string) => { const d = loadDeals().find((x) => `analyzed:${x.id}` === dealId); return !!d && liveIn(d); };
 
 /** For one deal: what you verified, where it came from and what's still open, then the decision it supports. */
-export default function EvidenceLog({ dealId, name, kind, initiallyOpen = false, onPass }: { dealId: string; name: string; /** The kind of sale (a lien certificate's areas differ). */ kind?: string; initiallyOpen?: boolean; /** Offered after choosing Pass: move the property to Passed. */ onPass?: () => void }) {
+export default function EvidenceLog({ dealId, name, kind, initiallyOpen = false, onPass, record }: { dealId: string; name: string; /** The kind of sale (a lien certificate's areas differ). */ kind?: string; initiallyOpen?: boolean; /** Offered after choosing Pass: move the property to Passed. */ onPass?: () => void; /** Past the sale or the purchase: what the decision came before (“you won”, “you bought”…). The choice is then shown as a kept record, not asked again; the saved choice is left as it is. */ record?: string }) {
   const [log, setLog] = useState<Log>(() => loadLog(dealId));
   const areas = areasFor(kind, homeOf(dealId));
   const [passedNow, setPassedNow] = useState(false);
@@ -52,6 +52,12 @@ export default function EvidenceLog({ dealId, name, kind, initiallyOpen = false,
           );
         })}
       </ol>
+      {record ? (
+        <fieldset className="evidence-gate">
+          <legend>Decision</legend>
+          <p className="evidence-gate-record"><strong>Your decision before {record}:</strong> {gate?.label ?? 'none recorded'}. <span className="muted">Kept as your record.</span></p>
+        </fieldset>
+      ) : (
       <fieldset className="evidence-gate">
         <legend>Decision</legend>
         {GATES.map((g) => (
@@ -63,6 +69,7 @@ export default function EvidenceLog({ dealId, name, kind, initiallyOpen = false,
         {passedNow && log.gate === 'pass' ? <p role="status" tabIndex={-1} ref={passedRef}><strong>Moved to Passed.</strong> My plan moves on to your next property.</p>
           : log.gate === 'pass' && onPass && <p><button type="button" className="btn btn-secondary" onClick={() => { onPass(); setPassedNow(true); }}>Move it to Passed</button></p>}
       </fieldset>
+      )}
       {log.gate === 'proceed' && openCount > 0 && !finished && <p className="caution" role="status">You still have {openCount} open question{openCount === 1 ? '' : 's'}. Resolve them before you commit money.</p>}
       <button type="button" className="btn btn-secondary" onClick={() => downloadText(fileName(`evidence log ${name}`, 'txt'), logText(name, log, kind, homeOf(dealId)))}>Download the log</button>
     </details>
@@ -116,13 +123,14 @@ function useReloadOnSave(dealId: string, setLog: (l: Log) => void) {
 }
 
 /** The decision on its own, where the deal packet asks for it; the same choice as the log's, kept in sync. */
-export function DecisionGate({ dealId, onPass, record = false, passed = false, before = 'you bought' }: { /** What the record came before ("you won", "you were picked"…). */ before?: string; dealId: string; /** Offered after choosing Pass: move the property to Passed. */ onPass?: () => void; /** Bought: the choice is shown as a record, not asked again. */ record?: boolean; /** Moved to Passed: that is the decision. */ passed?: boolean }) {
+export function DecisionGate({ dealId, onPass, record = false, passed = false, before = 'you bought', movedNow = false }: { /** What the record came before ("you won", "you were picked"…). */ before?: string; dealId: string; /** Offered after choosing Pass: move the property to Passed. */ onPass?: () => void; /** Bought: the choice is shown as a record, not asked again. */ record?: boolean; /** Moved to Passed: that is the decision. */ passed?: boolean; /** Just moved to Passed with this gate's button (the page then shows the record): say so. */ movedNow?: boolean }) {
   const [log, setLog] = useState<Log>(() => loadLog(dealId));
   useReloadOnSave(dealId, setLog);
   const choose = (gate: Log['gate']) => { const next = { ...loadLog(dealId), gate }; saveLog(dealId, next); setLog(next); };
   const [moved, setMoved] = useState(false);
   if (record && !passed && !log.gate) return null;
-  if (record) return <p className="evidence-gate-record"><strong>{passed ? 'Your decision:' : `Your decision before ${before}:`}</strong> {passed ? (log.gate === 'proceed' ? `${GATES.find((g) => g.key === log.gate)?.label ?? log.gate}; it’s now Passed` : 'Pass (you moved it to Passed)') : GATES.find((g) => g.key === log.gate)?.label ?? 'none recorded'}.</p>;
+  const movedLine = <p role="status"><strong>Moved to Passed.</strong> My plan moves on to your next property.</p>;
+  if (record) return <><p className="evidence-gate-record"><strong>{passed ? 'Your decision:' : `Your decision before ${before}:`}</strong> {passed ? (log.gate === 'proceed' ? `${GATES.find((g) => g.key === log.gate)?.label ?? log.gate}; it’s now Passed` : 'Pass (you moved it to Passed)') : GATES.find((g) => g.key === log.gate)?.label ?? 'none recorded'}.</p>{passed && (moved || movedNow) && movedLine}</>;
   return (
     <fieldset className="evidence-gate">
       <legend>Your decision</legend>
@@ -132,7 +140,7 @@ export function DecisionGate({ dealId, onPass, record = false, passed = false, b
           <span><strong>{g.label}</strong> <span className="muted">{g.when}</span></span>
         </label>
       ))}
-      {moved && log.gate === 'pass' ? <p role="status"><strong>Moved to Passed.</strong> My plan moves on to your next property.</p>
+      {moved && log.gate === 'pass' ? movedLine
         : log.gate === 'pass' && onPass && <p><button type="button" className="btn btn-secondary" onClick={() => { onPass(); setMoved(true); }}>Move it to Passed</button> <span className="muted small">My plan then stops asking for research on it.</span></p>}
     </fieldset>
   );

@@ -388,7 +388,7 @@ export default function PropertyPage({ id, section }: { id: string; section?: st
           {p.status === 'BROKER_OFFER' && p.ownerOfRecord ? (
             <div><dt>Seller (owner of record)</dt><dd>{p.ownerOfRecord}</dd></div>
           ) : (
-            <div><dt>Owner of record</dt><dd className="muted">Not shown: you don’t need it to research or bid. The county’s records are linked on this page.</dd></div>
+            <div><dt>Owner of record</dt><dd className="muted">{forSale ? 'Not shown: you don’t need it to research or bid. The county’s records are linked on this page.' : 'Not shown: this home isn’t for sale. Follow it through the official notice and the trustee, county office or agency named on it.'}</dd></div>
           )}
           {p.legalDescription && <div><dt>Legal description</dt><dd className="small">{p.legalDescription}</dd></div>}
           <div><dt>Type</dt><dd>{p.propertyType}</dd></div>

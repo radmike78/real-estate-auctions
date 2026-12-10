@@ -81,8 +81,8 @@ export interface SaleChannel {
 export const SALE_CHANNELS: SaleChannel[] = [
   {
     name: 'Bankruptcy sale',
-    seller: 'Chapter 7 trustee, or in Chapter 11 the debtor in possession, selling under court approval',
-    howItWorks: 'The trustee proposes a sale, often with a first "stalking horse" bid, then takes higher offers by a deadline or at an auction. The court approves the winner.',
+    seller: 'Chapter 7 trustee, or in Chapter 11 the debtor in possession (the business itself, running under court supervision), selling under court approval',
+    howItWorks: 'The trustee proposes a sale, often with a first "stalking horse" bid (an opening offer the others must beat), then takes higher offers by a deadline or at an auction. The court approves the winner.',
     whatYouGet: 'Often "free and clear" of liens, when the court’s sale order says so.',
     watchFor: 'Tight deadlines, deposits, and objections that can delay or change the sale. Read the sale order.',
   },

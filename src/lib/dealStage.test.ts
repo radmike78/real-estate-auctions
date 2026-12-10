@@ -1791,7 +1791,9 @@ describe('Nevada round 4 flow', () => {
     expect(stageTasks(nvFlip, 'closed', EMPTY_PACKET, now).map((x) => x.key)).toContain('won-price');
     const rp = { ...EMPTY_PACKET, dates: [{ when: '2026-07-01', what: 'Payment deadline', who: 'Me', resolved: true }, { when: '2026-07-08', what: 'Deed recorded', who: 'Trustee' }] };
     const t = dealNextTask(nvFlip, rp, now, 'contract');
-    expect(t.label).toMatch(/^Deed recorded for 2210 Mesa Verde Ln: expected on Jul 8, 2026. If it’s recorded, mark it handled/);
+    // (round 160 CL-4) The reader typed this recording date: it's theirs, not an “expected” one.
+    expect(t.label).toBe('You entered Jul 8, 2026 as the recording date for 2210 Mesa Verde Ln’s deed. If that’s the date on the recorded deed, mark it handled; if it isn’t recorded yet, ask your contact (Trustee) when it will be recorded.');
+    expect(t.label).not.toMatch(/expected/);
     const tax = { ...nvFlip, kind: 'taxSale' as const };
     const sp = { ...EMPTY_PACKET, dates: [{ when: '2026-10-01', what: 'Sale day', who: 'T', resolved: true }, { when: '2026-10-01', what: 'Payment deadline', who: 'Me', resolved: true }] };
     expect(stageTasks(tax, 'contract', sp, now).find((x) => x.key === 'sid-affidavit')!.redate).toMatchObject({ when: '2026-10-21', who: 'Me' });
@@ -2530,7 +2532,7 @@ describe('round 39: Eureka sealed-bid sale', () => {
     const tx: Deal = { ...tr, id: 'q105t', kind: 'taxSale', stage: 'closed' };
     const tp = { ...EMPTY_PACKET, dates: [{ when: '2026-11-17', what: 'Treasurer’s deed recorded', who: 'T', resolved: true }] };
     const w = stageTasks(tx, 'closed', tp, now).find((t) => t.key === 'window')!;
-    expect(w.produces).toMatch(/no earlier than Nov 17, 2028, 2 years from its recording on Nov 17, 2026; the 2 years run from the deed’s delivery/);
+    expect(w.produces).toMatch(/The window ends 2 years after the Treasurer’s deed was delivered to you \(NRS 361\.600\)\. The Treasurer records the deed, then delivers it to you, so ask the Treasurer the date it was delivered\*\. The end is no earlier than Nov 17, 2028, 2 years from its recording on Nov 17, 2026$/);
     expect(w.produces).not.toMatch(/about/);
   });
 
@@ -2611,11 +2613,11 @@ describe('round 39: Eureka sealed-bid sale', () => {
     savePacket(`analyzed:${tr.id}`, p);
     const t = dealNextTask(tr, p, now, 'contract');
     expect(t.label).toMatch(/pay/i);
-    expect(t.label).not.toMatch(/^Deed recorded/);
+    expect(t.label).not.toMatch(/^Deed recorded|as the recording date for/);
     expect(packetSections(tr, p, now).find((x) => x.key === 'dates')!.lines).toContain('Next: the payment, until you mark it paid (see Your next action).');
     const paid = { ...p, dates: [...p.dates, { when: '2026-11-10', what: 'Payment deadline', who: 'Me', resolved: true }] };
     savePacket(`analyzed:${tr.id}`, paid);
-    expect(dealNextTask(tr, paid, now, 'contract').label).toMatch(/Deed recorded/);
+    expect(dealNextTask(tr, paid, now, 'contract').label).toMatch(/as the recording date for 8 Elm’s deed/);
   });
 
   it('round 108 tools: a paid Nevada tax sale’s open SID question leads a near deed date; at Won a typed window waits for the deed', async () => {

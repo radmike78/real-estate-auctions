@@ -80,6 +80,8 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
     });
 
   const [editDates, setEditDates] = useState(false);
+  // (The deal just moved to Passed with Your decision's button: its status line says so once, on this deal.)
+  const [passedNow, setPassedNow] = useState('');
   if (!deal) {
     return (
       <main className="page">
@@ -127,7 +129,7 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
     return (
       <>
         <h2 id={`packet-${k}`}>
-          {s.title} {pastSale && RECORD_PARTS.includes(k) && s.status !== 'done' ? <span className="packet-status record">{s.status === 'missing' ? 'Left blank' : 'Partly filled in'}</span> : (k === 'dates' && boughtNoDates ? <span className="packet-status record">Left blank</span> : k === 'dates' && finalDeal && stageOf(deal) !== 'passed' && p.dates.length === 0 ? <span className="packet-status record">Not needed now</span> : stageOf(deal) === 'passed' && sidState(deal) !== 'void' && s.status !== 'done' && (k !== 'dates' || p.dates.length === 0) && k !== 'decision' ? <span className="packet-status record">Not needed (you passed)</span> : s.status === 'missing' && (stageOf(deal) === 'researching' || (wayOf(deal) === 'offer' && stageOf(deal) === 'offer' && k === 'dates')) ? <span className="packet-status record">{k === 'dates' && wayOf(deal) === 'offer' ? 'Not needed yet' : 'Not started'}</span> : <span className={`packet-status ${k === 'dates' && finalDeal && p.dates.length ? 'record' : s.status}`}>{k === 'dates' && finalDeal && p.dates.length ? 'Kept as a record' : s.status === 'done' && s.doneLabel ? s.doneLabel : STATUS_LABEL[s.status]}</span>)}
+          {s.title} {pastSale && (RECORD_PARTS.includes(k) || k === 'evidence') && s.status !== 'done' ? <span className="packet-status record">{s.status === 'missing' ? 'Left blank' : 'Partly filled in'}</span> : (k === 'dates' && boughtNoDates ? <span className="packet-status record">Left blank</span> : k === 'dates' && finalDeal && stageOf(deal) !== 'passed' && p.dates.length === 0 ? <span className="packet-status record">Not needed now</span> : stageOf(deal) === 'passed' && sidState(deal) !== 'void' && s.status !== 'done' && (k !== 'dates' || p.dates.length === 0) && k !== 'decision' ? <span className="packet-status record">Not needed (you passed)</span> : s.status === 'missing' && (stageOf(deal) === 'researching' || (wayOf(deal) === 'offer' && stageOf(deal) === 'offer' && k === 'dates')) ? <span className="packet-status record">{k === 'dates' && wayOf(deal) === 'offer' ? 'Not needed yet' : 'Not started'}</span> : <span className={`packet-status ${k === 'dates' && finalDeal && p.dates.length ? 'record' : s.status}`}>{k === 'dates' && finalDeal && p.dates.length ? 'Kept as a record' : s.status === 'done' && s.doneLabel ? s.doneLabel : STATUS_LABEL[s.status]}</span>)}
         </h2>
         {pastSale && RECORD_PARTS.includes(k) && sections.find((x) => RECORD_PARTS.includes(x.key))?.key === k && <p className="muted small">{sidState(deal) === 'void' ? 'From before the sale: kept as your records.' : `From before ${beforeWhat(deal)}: kept as your records.`}</p>}
       </>
@@ -321,7 +323,7 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
       <section className="deal-setup packet-section" aria-labelledby="packet-evidence">
         {Head({ k: 'evidence' })}
         <Lines k="evidence" />
-        <EvidenceLog dealId={key} name={deal.name} kind={deal.kind} initiallyOpen={section === 'evidence'} />
+        <EvidenceLog dealId={key} name={deal.name} kind={deal.kind} initiallyOpen={section === 'evidence'} record={pastSale ? beforeWhat(deal) : undefined} />
       </section>
 
       <section className="deal-setup packet-section" aria-labelledby="packet-pros">
@@ -347,7 +349,7 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
 
       <section className="deal-setup packet-section" aria-labelledby="packet-decision">
         {Head({ k: 'decision' })}
-        <DecisionGate dealId={key} record={pastSale || stageOf(deal) === 'passed'} passed={passedOn} before={beforeWhat(deal)} onPass={stageOf(deal) === 'passed' ? undefined : () => { setDealStage(deal.id, 'passed'); }} />
+        <DecisionGate dealId={key} record={pastSale || stageOf(deal) === 'passed'} passed={passedOn} before={beforeWhat(deal)} movedNow={passedNow === deal.id && passedOn} onPass={stageOf(deal) === 'passed' ? undefined : () => { setDealStage(deal.id, 'passed'); setPassedNow(deal.id); focusNext(); }} />
         {passedOn ? <p className="muted">You passed on this property: nothing needs deciding here now.</p> : pastSale ? <p className="muted">{loadLog(key).gate ? `This records the choice you made before ${beforeWhat(deal)}: nothing needs deciding here now.` : `No decision was recorded before ${beforeWhat(deal)}. Nothing needs deciding here now; add your reasons below if you’d like them on file.`}</p> : <p className="muted">Write down why, and anything that must be true before you sign or bid. The same choice shows at the end of the evidence log.</p>}
         {(() => { const boxes = (<>
         <label className="field wide">

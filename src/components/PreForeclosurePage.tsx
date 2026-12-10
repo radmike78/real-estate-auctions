@@ -185,7 +185,8 @@ export default function PreForeclosurePage({ initialQuery = '', section }: { ini
           (a, b) =>
             Number(STAGE_INFO[a.t.stage].ended) - Number(STAGE_INFO[b.t.stage].ended) ||
             (a.t.saleAt ?? '9999').localeCompare(b.t.saleAt ?? '9999') ||
-            b.t.defaultRecordedOn.localeCompare(a.t.defaultRecordedOn),
+            // (No sale date yet: in progress, the oldest notice of default first, since its sale can come soonest; ended, the newest first.)
+            (STAGE_INFO[a.t.stage].ended ? b.t.defaultRecordedOn.localeCompare(a.t.defaultRecordedOn) : a.t.defaultRecordedOn.localeCompare(b.t.defaultRecordedOn)),
         ),
     [now, myState],
   );
@@ -315,6 +316,7 @@ export default function PreForeclosurePage({ initialQuery = '', section }: { ini
               <p>{trackedOnly && Object.keys(watch).length === 0 ? 'Choose “Track” on any notice below to follow it here. Clear “Tracked only” to see them all.' : trackedOnly ? 'None of the notices you track match this filter. Choose “All stages”, or clear the search box.' : 'Try another address, parcel number or stage, or choose “All stages”.'}</p>
             </EmptyState>
           )}
+          <p className="small muted">“☆ Track” follows a home here: this page tells you when its stage changes (saved in this browser only).</p>
           <p className="small muted">{shown.length} of {rows.length} properties</p>
           <ul className="track-list">
             {shown.map((r) => {
