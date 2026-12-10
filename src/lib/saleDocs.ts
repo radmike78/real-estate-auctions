@@ -37,6 +37,11 @@ const COMMITMENT: SaleDoc = { name: 'Title commitment (or preliminary report)', 
 const CLOSING: SaleDoc = { name: 'Closing statement', check: 'Compare every line with your contract and loan quote, including the credit for your deposit, before you sign.' };
 const DEED: SaleDoc = { name: 'Recorded deed', check: 'Confirm your name is spelled exactly right and it’s recorded with the county recorder. Keep a copy.' };
 
+// The bank's addendum on an REO offer. The Nevada rule (NRS 113.150(6)) shows on Nevada pages; California's guide gets
+// the same lines without it (cafix5 TOOLS LOW). Other states keep the shared text unchanged.
+const BANK_ADDENDUM: SaleDoc = { name: 'The bank’s addendum', check: '“As-is” terms, who pays which costs, deposit and closing deadlines, any per-day fee for closing late, and any waiver of your disclosure remedies, such as cancelling or suing over a known defect (in Nevada, one must be signed and notarized to count, NRS 113.150(6)); ask your agent or attorney before you sign a waiver. It usually overrides the standard contract.' };
+const BANK_ADDENDUM_CA: SaleDoc = { name: 'The bank’s addendum', check: '“As-is” terms, who pays which costs, deposit and closing deadlines, any per-day fee for closing late, and any waiver of your disclosure remedies, such as cancelling or suing over a known defect; ask your agent or attorney before you sign a waiver. It usually overrides the standard contract.' };
+
 export const SALE_DOCS: Record<SaleKindKey, SaleDoc[]> = {
   deed: [
     NOTICE,
@@ -91,7 +96,7 @@ export const SALE_DOCS: Record<SaleKindKey, SaleDoc[]> = {
     { name: 'Certificate of sale', check: 'You get it when you pay in full. Ask a title company or attorney about recording it.' },
     { name: 'The deed, after 180 days', check: 'If no one redeems, turn in the certificate of sale for the deed, then record the deed.' },
   ],
-  reo: [PREAPPROVAL, BUYER_AGREEMENT, CONTRACT, { name: 'The bank’s addendum', check: '“As-is” terms, who pays which costs, deposit and closing deadlines, any per-day fee for closing late, and any waiver of your disclosure remedies, such as cancelling or suing over a known defect (in Nevada, one must be signed and notarized to count, NRS 113.150(6)); ask your agent or attorney before you sign a waiver. It usually overrides the standard contract.' }, INSPECTION, COMMITMENT, CLOSING, DEED],
+  reo: [PREAPPROVAL, BUYER_AGREEMENT, CONTRACT, BANK_ADDENDUM, INSPECTION, COMMITMENT, CLOSING, DEED],
   short: [PREAPPROVAL, BUYER_AGREEMENT, CONTRACT, { name: 'Short-sale addendum', check: 'Says the sale depends on the lender’s approval. Check how long you’ll wait and whether you can cancel while you wait.' }, { name: 'The lender’s approval letter', check: 'The price it accepts, the closing deadline, and which costs it will and won’t pay. Close by its deadline.' }, INSPECTION, COMMITMENT, CLOSING, DEED],
   commercial: [
     PREAPPROVAL,
@@ -220,7 +225,7 @@ export function saleDocsFor(guideKey: string, state: string, county?: string | n
   if (state === 'TX' && TX_DOCS[kind]) return TX_DOCS[kind];
   const clark = !county || county === 'Clark';
   const nvFunds = state !== 'NV' ? undefined : kind === 'deed' ? (clark ? NV_FUNDS_DEED : county === 'Washoe' ? WASHOE_FUNDS_DEED : undefined) : kind === 'sid' && clark ? NV_FUNDS_SID : undefined;
-  const docs = SALE_DOCS[kind].filter((d) => state === 'NV' || !/super-priority/.test(d.name)).map((d) => (nvFunds && d === FUNDS ? nvFunds : state === 'NV' && clark && kind === 'deed' && d.name === 'Bidder registration form' ? NV_REGISTRATION : d));
+  const docs = SALE_DOCS[kind].filter((d) => state === 'NV' || !/super-priority/.test(d.name)).map((d) => (nvFunds && d === FUNDS ? nvFunds : state === 'NV' && clark && kind === 'deed' && d.name === 'Bidder registration form' ? NV_REGISTRATION : state === 'CA' && d === BANK_ADDENDUM ? BANK_ADDENDUM_CA : d));
   const deed = kind === 'hoa' ? HOA_DEED[state] : undefined;
   // (Nevada offers on a home: the seller's disclosure and an HOA resale package each carry a cancel window.)
   const nvOffer = state === 'NV' && (kind === 'reo' || kind === 'short') ? [{ name: 'Seller’s disclosure form, and any HOA resale package', check: kind === 'reo' ? 'Ask for the disclosure form in your offer: a bank’s resale generally isn’t exempt, though some banks say it is.* If a required form doesn’t arrive at least 10 days before closing, you can cancel before closing (NRS 113.150(1)). If it discloses a defect whose repair your contract doesn’t already limit, you have 4 working days to cancel by a written, notarized notice served on escrow, or on the seller or the seller’s agent if there’s no escrow (NRS 113.150(2), (3)). For a condo or HOA home, you can cancel in writing until midnight of the fifth day after you get the resale package (NRS 116.4109), unless the sale is exempt, such as one by a government agency like HUD or VA (NRS 116.4101(2)).' : 'For most home sales, including a short sale, the homeowner must give you the disclosure form at least 10 days before closing; if it doesn’t arrive, you can cancel before closing (NRS 113.130, 113.150(1)). If it discloses a defect whose repair your contract doesn’t already limit, you have 4 working days to cancel by a written, notarized notice served on escrow, or on the seller or the seller’s agent if there’s no escrow (NRS 113.150(2), (3)). For a condo or HOA home, you can cancel in writing until midnight of the fifth day after you get the resale package (NRS 116.4109).' }] : [];

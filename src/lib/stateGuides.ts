@@ -62,7 +62,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "Research each parcel before you bid",
-      detail: "Property is sold as is (R&T 3692.3). Check the location, access and zoning. Check whether the parcel can even be built on. Ask a title company to look up recorded liens and easements. Do not go onto private property. The Los Angeles County terms, for example, say you may inspect but may not trespass."
+      detail: "Property is sold as is (R&T 3692.3). Check the location, access and zoning. Check whether the parcel can even be built on. Ask a title company to look up recorded liens and easements. Do not go onto private property. The Los Angeles County terms, for example, say you may inspect but may not trespass.*"
     },
     {
       title: "Know what the tax deed will not clear",
@@ -70,7 +70,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "Register and post your deposit",
-      detail: "Deposits and deadlines differ by county. Example, Los Angeles County: a $5,000 deposit or 10% of your spending limit, whichever is greater. Example, San Diego County 2026 auction: a $1,000 deposit plus a $35 non-refundable fee. Confirm in your county’s notice."
+      detail: "Deposits and deadlines differ by county. Example, Los Angeles County: a $5,000 deposit or 10% of your spending limit, whichever is greater.* Example, San Diego County 2026 auction: a $1,000 deposit plus a $35 non-refundable fee. Confirm in your county’s notice."
     },
     {
       title: "Bid, then pay on time",
@@ -78,11 +78,11 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "Wait for the recorded tax deed",
-      detail: "You do not own it until the tax collector records the tax deed. Example: Los Angeles County says deeds go to the Recorder about 60 to 70 days after the sale. Until then, do not enter the property, collect rent or contact any occupants. Los Angeles County may cancel a sale for that."
+      detail: "You do not own it until the tax collector records the tax deed. Example: Los Angeles County says deeds go to the Recorder about 60 to 70 days after the sale.* Until then, do not enter the property, collect rent or contact any occupants. Los Angeles County may cancel a sale for that.*"
     },
     {
       title: "Plan for the 1-year challenge period",
-      detail: "Anyone who claims the sale was invalid has 1 year from the deed to file a petition with the board of supervisors. If the board refuses, they have 1 more year to sue (R&T 3725). The board can also cancel (rescind) the sale. If it does, you get back only your price plus interest (R&T 3731). Los Angeles and San Diego counties both advise waiting about a year before making improvements. Many title companies will not insure until then.*"
+      detail: "Anyone who claims the sale was invalid has 1 year from the deed to file a petition with the board of supervisors. If the board refuses, they have 1 more year to sue (R&T 3725). The board can also cancel (rescind) the sale. If it does, you get back only your price plus interest (R&T 3731). Los Angeles and San Diego counties both advise waiting about a year before making improvements.* Many title companies will not insure until then.*"
     },
     {
       title: "Take possession the legal way",
@@ -103,7 +103,7 @@ export const STATE_GUIDES: Playbook[] = [
       "Easements, separately held water rights and recorded restrictions",
       "Recorded public offers of dedication and public-agency purchase options",
       "Some federal IRS liens. Even when the IRS lien is wiped out, the U.S. can buy the property back within 120 days of the sale (26 U.S.C. 7425(d))",
-      "Public liens such as PACE, weed abatement or demolition liens (Los Angeles County example)"
+      "Public liens such as PACE, weed abatement or demolition liens (Los Angeles County example)*"
     ]
   },
   mistakes: [
@@ -171,8 +171,8 @@ export const STATE_GUIDES: Playbook[] = [
       url: "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=RTC&sectionNum=4675"
     },
     {
-      label: "Los Angeles County Treasurer and Tax Collector, 2026A auction terms (example)",
-      url: "https://ttc.lacounty.gov/wp-content/uploads/2026/03/2026A-Terms-and-Conditions.pdf"
+      label: "Los Angeles County Treasurer and Tax Collector, schedule of upcoming auctions and their terms (example)",
+      url: "https://ttc.lacounty.gov/schedule-of-upcoming-auctions/"
     },
     {
       label: "San Diego County Treasurer-Tax Collector, bidder registration (example)",
@@ -218,7 +218,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       label: "1 to 4 unit homes",
-      value: "The sale is not final right away. Eligible tenants, buyers who will live in the home (prospective owner-occupants) and certain nonprofits and public agencies have 15 days to say they plan to bid, and up to 45 days to make that bid (Civ 2924m, in effect until January 1, 2031)."
+      value: "The sale is not final right away. For sales from January 1, 2027 of a 1 to 4 unit home under a first deed of trust or mortgage: eligible tenants and certain nonprofits, community land trusts, limited-equity co-ops and public agencies have 15 days to bid or say they plan to bid, and up to 45 days to make that bid if one gave notice. There is no exception for a winning bidder who will live there, and title stays with the former owner until the sale is final (Civ 2924m(a), (b), (f), in effect until January 1, 2031). A sale held through December 31, 2026 falls under the earlier version of the law: see the step below.*"
     },
     {
       label: "Liens",
@@ -256,7 +256,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "For 1 to 4 unit homes, wait for finality",
-      detail: "The sale is not final for at least 15 days, unless you plan to live there and sign the required declaration. During that time, an eligible tenant buyer or eligible bidder can send a notice that they intend to bid. If one does, a tenant can match, and other eligible bidders can beat, your bid until 45 days after the sale (Civ 2924m). Until the sale is final you don’t get the trustee’s deed, so don’t take possession or start work. Once the deed is recorded on time, the sale counts as complete from 8 a.m. on the sale day (Civ 2924h(c))."
+      detail: "For a sale from January 1, 2027 of a 1 to 4 unit home under a first deed of trust or mortgage, the sale is not final for at least 15 days, even if you’ll live in one unit: the law has no exception for that (Civ 2924m(a), (b)). During that time, an eligible tenant or other eligible bidder can send a bid or a notice that they intend to bid. If one does, a tenant can match, and other eligible bidders can beat, your bid until 45 days after the sale (Civ 2924m). Title stays with the former owner until the sale is final (Civ 2924m(f)), and you don’t get the trustee’s deed, so don’t take possession or start work. Once the deed is recorded on time, the sale counts as complete from 8 a.m. on the sale day (Civ 2924h(c)). A sale held through December 31, 2026 falls under the earlier version of 2924m, under which a winning bidder who would live in the home and signed the required affidavit could make the sale final at once.* Ask the trustee which version applies to your sale."
     },
     {
       title: "Get and record the trustee’s deed",
@@ -308,7 +308,7 @@ export const STATE_GUIDES: Playbook[] = [
   ],
   example: {
     title: "Fictional example: a duplex at a trustee sale",
-    story: "Sam, a first-time investor, wins a trustee sale for a fictional duplex. His bid is a $310,000 cashier’s check. His title report showed the foreclosing loan was the first deed of trust, so no senior loan remains. But there is a year of unpaid property taxes. It is a 2-unit building and Sam is not moving in, so the sale is not final yet. On day 12, an eligible tenant buyer sends a notice of intent. By day 45 no qualifying bid arrives. The sale becomes final, and the trustee issues the deed. Sam then has his attorney give the tenants their required written notices instead of acting on his own.",
+    story: "Sam, a first-time investor, wins a trustee sale for a fictional duplex. His bid is a $310,000 cashier’s check. His title report showed the foreclosing loan was the first deed of trust, so no senior loan remains. But there is a year of unpaid property taxes. It is a 2-unit building, so the sale is not final yet. On day 12, an eligible tenant buyer sends a notice of intent. By day 45 no qualifying bid arrives. The sale becomes final, and the trustee issues the deed. Sam then has his attorney give the tenants their required written notices instead of acting on his own.",
     lesson: "Check lien priority first. Expect a waiting period on 1 to 4 unit homes. Follow tenant notice laws exactly."
   },
   sources: [
@@ -418,7 +418,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "Read the notice of sale closely",
-      detail: "It gives the date, time and place, a legal description and the street address (CCP 701.540). In a judicial foreclosure, it also has to state the amount owed. And it has to say whether the sale is subject to a right of redemption, meaning the owner can buy the property back afterward (CCP 729.010)."
+      detail: "It gives the date, time and place, a legal description and the street address (CCP 701.540). When the sale is subject to a right of redemption, meaning the owner can buy the property back afterward, the notice says so and states the amount of the secured debt with interest and costs (CCP 729.010(b)(1)). If it doesn’t say so, there’s no redemption period."
     },
     {
       title: "Order a title report",
@@ -426,7 +426,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "Check for homestead rules",
-      detail: "If the property is a person’s home, the sale needs a court order. No bid can be accepted unless it is more than the homestead exemption plus all liens. A bid under 90% of fair market value needs court approval (CCP 704.740, 704.800). The exemption is the county’s median home price from the year before, but never less than about $370,000 or more than about $740,000 in 2026 (the $300,000 floor and $600,000 cap in the law, adjusted each January for inflation) (CCP 704.730).*"
+      detail: "If the property is a person’s home, the sale needs a court order. No bid can be accepted unless it is more than the homestead exemption plus all liens. A bid under 90% of fair market value needs court approval (CCP 704.740, 704.800). The exemption is the county’s median home price from the year before, but never less than $373,175 or more than $746,350 for 2026 (the $300,000 floor and $600,000 cap in the law, adjusted every January 1 for inflation, so a little higher from January 2027) (CCP 704.730)."
     },
     {
       title: "Pre-qualify and bring funds",
@@ -1905,7 +1905,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "Use a licensed agent",
-      detail: "HUD requires a HUD-registered broker to bid for you. For HomeSteps and HomePath, your agent works with the listing agent. If you’re buying to live there, say so. Owner-occupants get early or priority offer periods."
+      detail: "HUD requires a HUD-registered broker to bid for you. For HomeSteps and HomePath, your agent works with the listing agent. Owner-occupants (buyers who will live in the home) get early or priority offer periods, so as an investor, ask your agent when that period ends and offer after it. If you’ll live in one unit of a duplex, triplex or fourplex as your main home, tell your agent: you may count as an owner-occupant, and the listing’s terms say how.*"
     },
     {
       title: "Read every addendum",
