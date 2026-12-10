@@ -155,7 +155,7 @@ export default function BusinessAssetsPage({ section }: { section?: string }) {
         <div className="notice" role="note">
           <strong>Official sellers only.</strong> Every seller we link is a court, a court-appointed trustee or receiver, the sheriff, or a government agency. No
           private liquidators or business-for-sale marketplaces. Looking for the building instead? See{' '}
-          <a href="#/search?class=commercial">commercial property</a> and the <a href="#/playbooks/commercial">commercial property guide</a>.
+          <a href="#/search?class=commercial">commercial property</a> and the <a href={state === 'CA' ? '#/playbooks/cacommercial' : '#/playbooks/commercial'}>commercial property guide</a>.
         </div>
       )}
       <StatePicker label="Where is the business?" />

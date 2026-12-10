@@ -43,6 +43,9 @@ const TYPES = [
   { href: '#/pre-foreclosures', icon: <IconClock />, title: 'Pre-foreclosures', summary: 'Not for sale yet. How a foreclosure reaches the auction', tone: 'stop' as const },
 ];
 
+/** With California chosen, a sale guide tile opens California's guide (its key starts with "ca"). */
+const caGuide = (state: string | null, href: string) => (state === 'CA' && /^#\/playbooks\/(foreclosure|hoa|sheriff|irs|commercial)$/.test(href) ? href.replace('#/playbooks/', '#/playbooks/ca') : href);
+
 export default function NoListingsYet({ what = 'Property listings' }: { what?: string }) {
   const [mine] = useMyState();
   // Listings so far are Clark County, Nevada's: a visitor from another state is told so plainly and sent to their own sources.
@@ -69,7 +72,7 @@ export default function NoListingsYet({ what = 'Property listings' }: { what?: s
       )}
       <h2 className="page-section-title no-listings-head">Every type of sale</h2>
       <div className="drill-tiles">
-        {TYPES.filter((t) => !(elsewhere && t.nvOnly)).map((t) => <Tile key={t.href} href={t.href} icon={t.icon} title={t.title} summary={t.summary} tone={t.tone} />)}
+        {TYPES.filter((t) => !(elsewhere && t.nvOnly)).map((t) => <Tile key={t.href} href={caGuide(mine, t.href)} icon={t.icon} title={t.title} summary={t.summary} tone={t.tone} />)}
       </div>
       <h2 className="page-section-title no-listings-head">Official places to find sales now</h2>
       <ul className="source-links">

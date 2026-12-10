@@ -706,6 +706,8 @@ export const roadmapFor = (path: RoadmapPath, state: StateCode | null = getMySta
     stop: 'Remodeling or reselling before any redemption period ends (a redemption undoes your purchase), before your title company or attorney answers on the challenge or recovery-suit window, or before you have lawful possession puts that money at risk. Your situation and risk tolerance decide when to start; ask your attorney.*',
     doneWhen: 'The end of any redemption period or window is on your calendar, you have lawful possession, and your title company or attorney has said remodeling can start.',
   } : { ...s, steps: s.steps.map((x) => x.replace(/ In Texas, a tax sale’s period is counted from the day the deed is filed for record\./, '')), stop: s.stop?.replace(/ After a Texas HOA sale[^.]*\./, '') }))
+  // California's escrow withholding line only for California (or before a state is chosen, when each line names its state).
+  .map((s) => (s.id === 'exit-sell' && state && state !== 'CA' ? { ...s, steps: s.steps.filter((x) => !/^In California\b/.test(x)) } : s))
   // Arizona's lien practice is its own tax lien drill (the practice runs follow Nevada).
   .map((s) => (s.id === 'c-practice' && state === 'AZ' ? { ...s, action: 'Open the Arizona tax lien drill', href: '#/practice/drills/tax-lien-az', steps: s.steps.filter((x) => !/^In Nevada\b/.test(x)) } : s.id === 'c-practice' && state === 'NV' ? { ...s, steps: s.steps.filter((x) => !/^In Arizona\b/.test(x)) } : s));
 
