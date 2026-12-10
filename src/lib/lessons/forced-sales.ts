@@ -65,7 +65,7 @@ export const forcedSales: Lesson = {
             ],
           },
         },
-        'California adds a step for homes of one to four units: after the auction, tenants and other eligible bidders have 15 days to send a bid or a written notice that they intend to bid. If anyone does, a tenant can match the winning bid, and other eligible bidders can beat it, until day 45. So the winning bid isn’t final for 15 days, and can be for up to 45. The step doesn’t apply when an owner-occupant wins at the auction (Civil Code 2924m, in effect until 2031).',
+        'California adds a step for homes of one to four units: after the auction, tenants and other eligible bidders have 15 days to send a bid or a written notice that they intend to bid. If anyone does, a tenant can match the winning bid, and other eligible bidders can beat it, until day 45. So the winning bid isn’t final for 15 days, and can be for up to 45. From January 1, 2027, the step covers sales under a first deed of trust or mortgage, with no exception for a winning bidder who will live there (Civil Code 2924m, in effect until 2031). A sale held through December 31, 2026 falls under the earlier version of the law: ask the trustee which rules apply.*',
       ],
     },
     {

@@ -187,7 +187,7 @@ export const TX_GUIDES_2: Playbook[] = [
       url: TX('PR', '24')
     }
   ],
-  team: [TEAM.title, TEAM.attorney, TEAM.insurance, TEAM.eviction, TEAM.cpa],
+  team: [TEAM.title, TEAM.attorney, TEAM.insurance, TEAM.evictionOther, TEAM.cpa],
   lastReviewed: "2026-10-05",
   state: 'TX'
 },

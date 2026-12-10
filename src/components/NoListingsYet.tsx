@@ -1,6 +1,7 @@
 import { HUD_CLARK_SEARCH } from '../lib/reoSources';
 import { useMyState } from '../lib/myState';
 import { stateByCode } from '../lib/regions';
+import { guideKey } from '../lib/narrow';
 import { Tile } from './DrillDown';
 import EmptyState from './EmptyState';
 import { IconBank, IconBadge, IconCalendar, IconClock, IconFile, IconFlag, IconHome, IconLayers, IconShield, IconSteps, IconTools } from './Icons';
@@ -43,7 +44,12 @@ const TYPES = [
   { href: '#/pre-foreclosures', icon: <IconClock />, title: 'Pre-foreclosures', summary: 'Not for sale yet. How a foreclosure reaches the auction', tone: 'stop' as const },
 ];
 
-export default function NoListingsYet({ what = 'Property listings' }: { what?: string }) {
+/** With California chosen, a sale guide tile opens California's guide (its key starts with "ca"). On the practice search,
+ *  whose note sends the reader to "its guide", the tax sale, bank-owned and short sale tiles open California's guides too. */
+const CA_PRACTICE_GUIDES: Record<string, string> = { '#/live': `#/playbooks/${guideKey('CA', 'tax')}`, '#/bank-owned': `#/playbooks/${guideKey('CA', 'reo')}`, '#/short-sales': `#/playbooks/${guideKey('CA', 'short')}` };
+const caGuide = (state: string | null, href: string, practice = false) => (state === 'CA' && /^#\/playbooks\/(foreclosure|hoa|sheriff|irs|commercial)$/.test(href) ? href.replace('#/playbooks/', '#/playbooks/ca') : state === 'CA' && practice && CA_PRACTICE_GUIDES[href] ? CA_PRACTICE_GUIDES[href] : href);
+
+export default function NoListingsYet({ what = 'Property listings', practice = false }: { what?: string; /** The search's practice (sample) listings cover another state only: say so. */ practice?: boolean }) {
   const [mine] = useMyState();
   // Listings so far are Clark County, Nevada's: a visitor from another state is told so plainly and sent to their own sources.
   const elsewhere = !!mine && mine !== 'NV';
@@ -52,12 +58,14 @@ export default function NoListingsYet({ what = 'Property listings' }: { what?: s
   return (
     <div className="no-listings">
       {elsewhere ? (
-        <EmptyState title="No local listings are connected yet">
+        <EmptyState title={practice ? `No listings for ${name} yet` : 'No local listings are connected yet'}>
+          {practice && <p>The practice listings in this search are fictional and cover Clark County, Nevada only, so there are none for {name}. To try the search with them, choose Nevada as your state.</p>}
           <p>
             We connect official sources one at a time, and we only call a property for sale once a sale is on the official record. For {name},
             start at Find deals: it lists your county’s official offices and upcoming sales.
           </p>
           <p><a className="btn" href="#/find-deals">Find deals in {name}&nbsp;→</a></p>
+          {practice && <p>To learn how each kind of sale works in {name}, open its guide under Every type of sale below.</p>}
         </EmptyState>
       ) : (
         <EmptyState title={`${what} are being connected`}>
@@ -69,7 +77,7 @@ export default function NoListingsYet({ what = 'Property listings' }: { what?: s
       )}
       <h2 className="page-section-title no-listings-head">Every type of sale</h2>
       <div className="drill-tiles">
-        {TYPES.filter((t) => !(elsewhere && t.nvOnly)).map((t) => <Tile key={t.href} href={t.href} icon={t.icon} title={t.title} summary={t.summary} tone={t.tone} />)}
+        {TYPES.filter((t) => !(elsewhere && t.nvOnly)).map((t) => <Tile key={t.href} href={caGuide(mine, t.href, practice)} icon={t.icon} title={t.title} summary={t.summary} tone={t.tone} />)}
       </div>
       <h2 className="page-section-title no-listings-head">Official places to find sales now</h2>
       <ul className="source-links">

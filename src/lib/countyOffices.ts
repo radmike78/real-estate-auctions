@@ -436,11 +436,11 @@ export const COUNTY_OFFICES: Record<string, CountyOffices> = {
     sheriff: { url: "https://www.sierracounty.ca.gov/298/Sheriff-Coroner", checked: "2026-10-08", contactOnly: true },
   },
   "CA/Siskiyou": {
-    taxSale: { url: "https://www.siskiyoucounty.gov/treasurer-taxcollector/page/tax-sale-auction", checked: "2026-09-29", note: "Recent sales ran online through Bid4Assets; start from the county’s page for the current sale." },
-    treasurer: { url: "https://www.siskiyoucounty.gov/treasurer-taxcollector", checked: "2026-09-29" },
-    assessor: { url: "https://www.siskiyoucounty.gov/assessor-recorder", checked: "2026-09-29" },
-    recorder: { url: "https://www.siskiyoucounty.gov/assessor-recorder/page/recorder-division", checked: "2026-09-29" },
-    sheriff: { url: "https://www.siskiyoucounty.gov/civildivision", checked: "2026-10-10", contactOnly: true },
+    taxSale: { url: "https://www.siskiyoucounty.gov/792/Tax-Sale-Auction", checked: "2026-12-10", note: "Recent sales ran online through Bid4Assets; start from the county’s page for the current sale." },
+    treasurer: { url: "https://www.siskiyoucounty.gov/176/Treasurer-Tax-Collector", checked: "2026-12-10" },
+    assessor: { url: "https://www.siskiyoucounty.gov/211/Assessor-Recorder", checked: "2026-12-10" },
+    recorder: { url: "https://www.siskiyoucounty.gov/268/Recorder-Division", checked: "2026-12-10" },
+    sheriff: { url: "https://www.siskiyoucounty.gov/733/Civil-Division", checked: "2026-12-10", contactOnly: true },
   },
   "CA/Solano": {
     taxSale: { url: "https://www.solanocounty.gov/government/treasurer-tax-collector-county-clerk/tax-collector/tax-sale-general-information", checked: "2026-09-29" },

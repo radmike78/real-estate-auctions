@@ -55,6 +55,13 @@ export const NV_STATEWIDE_PAGES: DealSource[] = [
   { name: 'Short sales', url: '#/short-sales', what: 'How short sales work in Nevada and how to find them through an agent.' },
 ];
 
+/** California's own guides on this site, for any California county (no county has a live sale list here yet). */
+export const CA_STATEWIDE_PAGES: DealSource[] = [
+  { name: 'Sale guides', url: '#/playbooks?state=CA', what: 'California’s tax sales, trustee (foreclosure), HOA, sheriff and IRS sales, bank-owned homes, short sales and commercial property, step by step (check your county’s own rules).' },
+  { name: 'Bank-owned & government homes', url: '#/bank-owned', what: 'Where bank-owned and government homes are listed, and how each one sells.' },
+  { name: 'Short sales', url: '#/playbooks/cashort', what: 'How short sales work in California and how to find them through an agent.' },
+];
+
 export const countyKey = (state: StateCode, county: string) => `${state}/${county}`;
 
 /** Listing portals and auction marketplaces: useful, but not the official seller. Shown only under "Other sites". */
@@ -96,6 +103,9 @@ export const STATE_SALES: Record<StateCode, string[]> = {
   CA: [
     'Tax sales: the tax collector sells tax-defaulted property after 5 years (3 for nonresidential commercial), usually online.',
     'Foreclosures: trustee auctions at least 3 months after the notice of default; on 1–4 unit homes, eligible bidders have 15 days after the sale to say they’ll bid, and up to 45 days to make that bid (Civil Code 2924m). The owner can’t redeem afterward. If the sale wiped out a junior federal tax lien, the United States can still redeem within 120 days (26 USC 7425).',
+    'HOA sales: an HOA can foreclose only once unpaid assessments reach $1,800 or are more than 12 months late (Civil Code 5720). After a nonjudicial HOA sale the former owner can redeem for 90 days (Civil Code 5715(b)), and the trustee’s deed comes only after that (CCP 729.080).',
+    'Sheriff’s (court) sales: after a judicial foreclosure whose judgment allows a deficiency, the sale is subject to redemption, and the notice of sale says so. The former owner can redeem for 3 months if the sale paid the debt with interest and costs, otherwise 1 year (CCP 729.010, 729.030). You get a certificate of sale first and the deed after (CCP 729.040, 729.080).',
+    'IRS sales: after an IRS seizure sale, the owner, or anyone with an interest in the property or a lien on it, can redeem for 180 days by paying your price plus 20% a year (26 U.S.C. 6337(b)). You get a certificate of sale first and the deed after (6338).',
   ],
   AZ: [
     'Tax sales: the county treasurer sells tax liens, not property, each February; bidders bid the interest rate down from 16%. Separately, the county board of supervisors auctions land the state already took by tax deed (A.R.S. 42-18301 to 42-18303).',
@@ -143,7 +153,11 @@ export const countyOfficeCards = (state: StateCode, offices?: CountyOffices): De
   for (const label of [...officeLabelsFor(state).slice(0, 1), ...(offices?.specialAssessment ? [SPECIAL_ASSESSMENT] : []), ...officeLabelsFor(state).slice(1)]) {
     const office = offices?.[label.key];
     if (!office) continue;
-    const description = office.contactOnly
+    // (A California county with no tax-sale page of its own: the link is where it announces its sales, not a sale page.)
+    const noPage = state === 'CA' && label.key === 'taxSale' && !office.contactOnly && /^No tax-sale page/i.test(office.note ?? '');
+    const description = noPage
+      ? 'Where the county announces its tax sales. Ask the office for dates, rules, deposits and how to bid.'
+      : office.contactOnly
       ? 'Official office contact or directory. Ask the office about these services and where current records or sale information are published.'
       : label.key === 'sheriff'
         ? 'Civil services and judgment enforcement. Confirm any current property sales, notices and bidding rules with the office.'

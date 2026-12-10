@@ -20,6 +20,15 @@ export function transferTaxFor(state: StateCode, county: string, city?: string |
       hint: 'Your area is the City of Riverside: if this property is inside the city, enter $1.10 per $500 (the county’s $0.55 doubled; Riverside County Recorder). Outside the city, keep $0.55.',
       more: 'California counties charge $0.55 for each $500 of value (Revenue and Taxation Code 11911), not counting liens that stay with the property. Inside the City of Riverside the rate is $1.10 per $500, per the Riverside County Recorder’s Documentary Transfer Tax information sheet. Ask your title company to confirm it for the property’s address.',
     };
+  // The City of Los Angeles adds its own tax: $2.25 per $500 (0.45%), and Measure ULA's 4% of the whole price over
+  // $5,400,000 and under $10,900,000, 5.5% at $10,900,000 or more, for transactions closing after June 30, 2026 (City of
+  // Los Angeles Office of Finance, Real Property Transfer Tax and Measure ULA FAQ; the thresholds change every July 1).
+  if (state === 'CA' && county === 'Los Angeles' && city === 'Los Angeles')
+    return {
+      per500: 0.55,
+      hint: 'Your area is the City of Los Angeles: if this property is inside the city, enter $2.80 per $500 (the county’s $0.55 plus the city’s $2.25; Los Angeles Office of Finance). A price over $5,400,000 also owes measure ULA: 4% of the whole price, or 5.5% at $10,900,000 or more (for closings after June 30, 2026; the limits change each July 1). Add it to your costs if you’ll pay it*. Outside the city, keep $0.55.',
+      more: 'California counties charge $0.55 for each $500 of value (Revenue and Taxation Code 11911), not counting liens that stay with the property. Inside the City of Los Angeles the city adds $2.25 for each $500 (0.45%), and measure ULA adds 4% of the whole price when it’s over $5,400,000 and under $10,900,000, or 5.5% at $10,900,000 or more, for closings after June 30, 2026 (City of Los Angeles Office of Finance; the limits are adjusted every July 1). Who pays is up to the contract or the sale’s terms*; ask your title company or escrow for the total for the property’s address.',
+    };
   if (state === 'CA')
     return {
       per500: 0.55,

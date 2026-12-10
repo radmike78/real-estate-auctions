@@ -928,7 +928,7 @@ export const DRILLS: Drill[] = [
         multi: false,
         options: [
           { label: 'Not for at least 15 days. Eligible tenants and bidders can give notice, then a tenant can match, and other eligible bidders can beat, my bid until day 45', good: true, why: 'Right (Civil Code 2924m). Until the sale is final you don’t get the trustee’s deed, so don’t take possession or start work. Once the deed is recorded on time, the sale counts as complete from 8 a.m. on the sale day (Civil Code 2924h(c)).' },
-          { label: 'Immediately, when the auctioneer accepts my bid', good: false, why: 'Only a prospective owner-occupant who signs the required declaration gets a final sale right away.' },
+          { label: 'Immediately, when the auctioneer accepts my bid', good: false, why: 'Not for a home of 1 to 4 units sold under a first deed of trust: the sale isn’t final until the 15-day window passes, or the 45-day window if an eligible bidder gives notice, even if the buyer will live in one unit (Civil Code 2924m). Until then, title stays with the former owner.' },
           { label: 'After a 1-year redemption period', good: false, why: 'A trustee’s sale under a deed of trust has no redemption period in California (an HOA’s nonjudicial sale has 90 days, Civil Code 5715(b)); the 2924m window is a different rule.' },
         ],
         lesson: 'Plan for the 15 to 45 day window: keep your funds available and don’t start work on a property that isn’t yours yet.',
@@ -1003,8 +1003,8 @@ export const DRILLS: Drill[] = [
         question: 'What should you plan for after the sale?',
         multi: false,
         options: [
-          { label: 'Wait for the recorded deed, then expect about a year before title insurance and major work', good: true, why: 'Right. A challenge must start within 1 year of the deed (R&T 3725), and counties such as Los Angeles and San Diego advise waiting about a year before improving.' },
-          { label: 'Start building the day after the auction', good: false, why: 'Title doesn’t pass until the deed is recorded, often about 60 to 70 days later in Los Angeles County.' },
+          { label: 'Wait for the recorded deed, then expect about a year before title insurance and major work', good: true, why: 'Right. A challenge must start within 1 year of the deed (R&T 3725), and counties such as Los Angeles and San Diego advise waiting about a year before improving*.' },
+          { label: 'Start building the day after the auction', good: false, why: 'Title doesn’t pass until the deed is recorded, often about 60 to 70 days later in Los Angeles County*.' },
         ],
         lesson: 'Pay in the exact form and by the deadline your county sets; a missed deadline can cost your deposit.',
       },

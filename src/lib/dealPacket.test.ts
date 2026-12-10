@@ -304,8 +304,11 @@ describe('the deal packet', () => {
     // An untouched stored 0 isn't "No redemption" chosen: Fix and sell starts from the sale's rule, and so do the dates.
     localStorage.setItem('fsf.bid.analyzed-d1.v1.typed.v1', JSON.stringify(['exitValue']));
     expect(dateGuide({ ...deal, state: 'CA', kind: 'court', plan: 'flip' }).map((g) => g.what)).toContain('Redemption period ends');
-    // Picked (or confirmed) "No redemption": no such date.
+    // Picked "No redemption" but not confirmed: it doesn't settle the notice-of-sale question (cafix4 F1), so the date stays.
     localStorage.setItem('fsf.bid.analyzed-d1.v1.typed.v1', JSON.stringify(['exitValue', 'rulePick_CA_court_none']));
+    expect(dateGuide({ ...deal, state: 'CA', kind: 'court', plan: 'flip' }).map((g) => g.what)).toContain('Redemption period ends');
+    // Picked and confirmed ("I've checked the records"): no such date.
+    localStorage.setItem('fsf.bid.analyzed-d1.v1', JSON.stringify({ minimumBid: 100000, exitValue: 250000, repairs: 20000, holdingMonths: 6, monthlyCarry: 1100, redemptionMonths: 0, redemptionRatePct: 0, redemptionChecked: 1 }));
     expect(dateGuide({ ...deal, state: 'CA', kind: 'court', plan: 'flip' }).map((g) => g.what)).not.toContain('Redemption period ends');
     localStorage.removeItem('fsf.bid.analyzed-d1.v1.typed.v1');
     // A typed 0 on a sale the law gives a period (a Nevada sheriff's sale, 1 year): said, without "0-month".

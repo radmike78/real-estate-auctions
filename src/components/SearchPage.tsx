@@ -107,6 +107,22 @@ export default function SearchPage({ initialLocation = '', initialSaleTypes = []
     );
   }
 
+  // California chosen while the listings (the practice data included) cover only Clark County, Nevada: the owl says so at
+  // the top and points to Find deals and California's guides, instead of an empty list under the filters.
+  if (state === 'CA' && !properties.some((property) => property.state === state)) {
+    return (
+      <main className="page">
+        <PageHero
+          eyebrow={<span className="eyebrow">California · Official sources only</span>}
+          title={<>Properties <span className="grad">for sale</span></>}
+          sub="Forced-sale properties from official records: tax sales, foreclosures, bank-owned homes and more."
+        />
+        <NoListingsYet practice={SHOW_SAMPLE_DATA} />
+        <Disclaimer kind="sales" compact />
+      </main>
+    );
+  }
+
   return (
     <main className="search-page">
       <div className="search-top">
