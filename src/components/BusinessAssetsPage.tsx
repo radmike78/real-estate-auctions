@@ -5,7 +5,7 @@ import ByState from './ByState';
 import StatePicker from './StatePicker';
 import { getMyState, nameYourState, useMyState } from '../lib/myState';
 import { stateByCode } from '../lib/regions';
-import { BUYING, NEVADA_ONLY_SOURCES, NOTICES, SELLERS } from '../lib/states/businessAssets';
+import { BUYING, NEVADA_ONLY_SOURCES, NOTICES, SELLERS, sellersCoverAssignments } from '../lib/states/businessAssets';
 import Disclaimer from './Disclaimer';
 import DrillDown, { type DrillSection } from './DrillDown';
 import PageHero from './PageHero';
@@ -42,7 +42,7 @@ export const SECTIONS: DrillSection[] = [
     content: () => (
       <>
         <h3 className="topic-head">{nameYourState('Official sellers in your state', getMyState())}</h3>
-        <p>Court-appointed receivers, bankruptcy trustees and the sheriff. Where a state has a law on assignments for the benefit of creditors (a private process, not a court sale), its line covers that too.{getMyState() ? '' : ' Each line names its state.'}</p>
+        <p>Court-appointed receivers, bankruptcy trustees and the sheriff.{sellersCoverAssignments(getMyState()) ? ' Where a state has a law on assignments for the benefit of creditors (a private process, not a court sale), its line covers that too.' : ''}{getMyState() ? '' : ' Each line names its state.'}</p>
         <ByState lines={SELLERS} />
         <h3 className="topic-head">Where sales are noticed</h3>
         <ByState lines={NOTICES} />

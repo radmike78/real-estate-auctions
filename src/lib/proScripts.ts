@@ -55,7 +55,7 @@ export const PRO_SCRIPTS: Record<ProKey, ProScript> = {
     get: ['A written bid for your scope: permits, timeline and a payment schedule tied to finished work', 'Any license or registration the work requires (state trade licenses, city registration), and proof of insurance', 'A lien release for each payment, from them and from the subcontractors and suppliers it covers'],
   },
   insurance: {
-    say: '“I’m buying [address] as [a rental I won’t live in / a 2-to-4-unit building where I’ll live in one unit / a flip], closing on [date]. Could you quote a policy for that use? What’s not covered, what’s the deductible, and are there limits if it’s empty for a while? When can coverage start?”',
+    say: '“I’m buying [address] as [a rental I won’t live in / a duplex, triplex or fourplex where I’ll live in one unit / a flip], closing on [date]. Could you quote a policy for that use? What’s not covered, what’s the deductible, and are there limits if it’s empty for a while? When can coverage start?”',
     bring: ['Address, year built, size and roof age', 'How you’ll use it, and whether it will sit empty'],
     get: ['A written quote for how you’ll use it: what’s not covered, the deductible and any limits while it’s empty', 'The date coverage starts'],
   },

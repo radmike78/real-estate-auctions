@@ -40,6 +40,7 @@ export const WHERE_TO_LOOK: { title: string; what: string }[] = [
 export const COUNTY_PAGES: Record<string, DealSource[]> = {
   'NV/Clark': [
     { name: 'Live tax sales', url: '#/live', what: 'Upcoming county tax sales we’ve checked against the official lists, where a county posts one, and IRS sales.' },
+    { name: 'Trustee and HOA foreclosure auctions', url: '#/pre-foreclosures/where-notices', what: 'Where their notices of sale are recorded, posted and published, and how to follow a home to its auction.' },
     { name: 'Bank-owned & government homes', url: '#/bank-owned', what: 'Where Clark County bank-owned and government homes are listed, and how each one sells.' },
     { name: 'Short sales', url: '#/short-sales', what: 'How short sales work in Nevada and how to find them through an agent.' },
     { name: 'Business assets & closures', url: '#/business-assets', what: 'Court, receiver and government sales of business property and equipment.' },

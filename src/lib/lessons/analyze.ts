@@ -177,7 +177,7 @@ export const analyze: Lesson = {
               ],
               [
                 'Forced sales',
-                'Auctions and bank sales usually come as-is. Check each guide for what applies.',
+                'Trustee’s foreclosure sales are exempt from the seller’s disclosure form (NRS 113.130(2)); a bank’s later resale generally isn’t, though some banks say it is.* Auctions and bank sales usually come as-is. Check each guide for what applies.',
                 'Foreclosure sales, court-ordered sales and many resales by the foreclosing lender are exempt from the Transfer Disclosure Statement (Civil Code 1102.2).',
                 'Auctions and bank sales usually come as-is. Read the sale’s terms.',
                 'Auctions and bank sales usually come as-is. Read the sale’s terms.',

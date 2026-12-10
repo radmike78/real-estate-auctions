@@ -423,7 +423,7 @@ describe('Nevada round 4 flow', () => {
 
   it('drops past registration and signing rows once they’re behind you, and keeps “It was redeemed” in the last week', () => {
     const won = { ...EMPTY_PACKET, dates: [{ when: '2026-10-01', what: 'Bidder registration (if required)', who: 'me' }, { when: '2026-10-02', what: 'Sale day', who: '' }, { when: '2026-10-05', what: 'Payment deadline', who: 'Trustee' }] };
-    expect(dealNextTask(nvFlip, won, now, 'contract').label).toMatch(/^The payment deadline for .* passed .*contact the trustee and an attorney today.*NRS 107.083/);
+    expect(dealNextTask(nvFlip, won, now, 'contract').label).toMatch(/^Did you pay for .*\? Payment was due Oct 5, 2026\. If you haven’t paid, contact the trustee and an attorney today.*NRS 107.083/);
     const signed = { ...EMPTY_PACKET, dates: [{ when: '2026-10-05', what: 'Contract signed', who: 'Agent' }] };
     expect(dealNextTask({ ...nvFlip, kind: 'short', plan: 'rent' }, signed, now, 'contract').label).toMatch(/^Send the earnest money/);
     const hoa = { ...nvFlip, kind: 'hoa' as const };
@@ -1658,10 +1658,10 @@ describe('Nevada round 4 flow', () => {
     // The pre-sale "funds ready" tick isn't payment: the reminder stays until the payment is marked.
     saveLog('analyzed:f1', cleanLog({ rows: { terms: { done: true } } }));
     const unpaid = { ...EMPTY_PACKET, dates: [{ when: '2026-09-01', what: 'Sale day', who: 'A', resolved: true }, { when: '2026-09-01', what: 'Payment deadline', who: 'Me' }] };
-    expect(dealNextTask(hoa, unpaid, now, 'contract').label).toMatch(/^The payment deadline for .* passed/);
+    expect(dealNextTask(hoa, unpaid, now, 'contract').label).toMatch(/^Did you pay for .*\? Payment was due Sep 1, 2026\. If you haven’t paid, contact the HOA’s foreclosure agent and an attorney today\./);
     const pp = { ...EMPTY_PACKET, dates: [unpaid.dates[0], { ...unpaid.dates[1], resolved: true }] };
     savePacket('analyzed:f1', pp);
-    expect(dealNextTask(hoa, pp, now, 'contract').label).not.toMatch(/Overdue by .* Payment deadline|payment deadline for .* passed/);
+    expect(dealNextTask(hoa, pp, now, 'contract').label).not.toMatch(/Overdue by .* Payment deadline|payment deadline for .* passed|^Did you pay for/);
     expect(stageTasks(hoa, 'contract', pp, now).find((x) => x.key === 'dates')!.label).toBe('Put 2210 Mesa Verde Ln’s recording date on its calendar');
     saveLog('analyzed:f1', cleanLog({ rows: {} }));
     localStorage.setItem('fsf.calc.rent.f1.v1', JSON.stringify({ atPrice: 150000 }));
@@ -1792,8 +1792,11 @@ describe('Nevada round 4 flow', () => {
     const rp = { ...EMPTY_PACKET, dates: [{ when: '2026-07-01', what: 'Payment deadline', who: 'Me', resolved: true }, { when: '2026-07-08', what: 'Deed recorded', who: 'Trustee' }] };
     const t = dealNextTask(nvFlip, rp, now, 'contract');
     // (round 160 CL-4) The reader typed this recording date: it's theirs, not an “expected” one.
-    expect(t.label).toBe('You entered Jul 8, 2026 as the recording date for 2210 Mesa Verde Ln’s deed. If that’s the date on the recorded deed, mark it handled; if it isn’t recorded yet, ask your contact (Trustee) when it will be recorded.');
+    expect(t.label).toBe('You entered Jul 8, 2026 as the recording date for 2210 Mesa Verde Ln’s deed. If that’s the date on the recorded deed, press “The deed is recorded”; if it isn’t recorded yet, ask your contact (Trustee) when it will be recorded.');
     expect(t.label).not.toMatch(/expected/);
+    // (lows163 item 8) The button the step names is its own, and it carries the date the step already asked about, so it doesn't ask again.
+    expect(t.advance?.label).toBe('The deed is recorded: mark it');
+    expect(t.advance?.confirmed).toEqual({ what: 'Deed recorded', when: '2026-07-08' });
     const tax = { ...nvFlip, kind: 'taxSale' as const };
     const sp = { ...EMPTY_PACKET, dates: [{ when: '2026-10-01', what: 'Sale day', who: 'T', resolved: true }, { when: '2026-10-01', what: 'Payment deadline', who: 'Me', resolved: true }] };
     expect(stageTasks(tax, 'contract', sp, now).find((x) => x.key === 'sid-affidavit')!.redate).toMatchObject({ when: '2026-10-21', who: 'Me' });
@@ -3631,7 +3634,7 @@ describe('round 39: Eureka sealed-bid sale', () => {
     savePacket(`analyzed:${tr.id}`, pt);
     const tt = dealNextTask(tr, pt, new Date('2026-11-19T20:00:00Z'), 'contract').label;
     expect(tt).toMatch(/Your own reminder “Payment due” says Nov 24, 2026: count on it only if the trustee gave you that date in writing\*\. If not: Payment is usually due at the sale/);
-    expect(tt).toMatch(/The sale was on Nov 17, 2026: if you haven’t paid, contact the trustee and an attorney today/);
+    expect(tt).toMatch(/Did you pay\? The sale was on Nov 17, 2026\. If you haven’t paid, contact the trustee and an attorney today: a winner who doesn’t pay can be held liable for the loss \(NRS 107\.083\)/);
     const ow: Deal = { ...deal, id: 'v128c', name: '52 Oak', state: 'NV', county: 'Clark', kind: 'trustee', plan: 'flip', stage: 'owned' };
     const po = { ...EMPTY_PACKET, dates: [{ when: '2026-11-01', what: 'Sale day', who: 'T', resolved: true }, { when: '2026-11-01', what: 'Payment deadline', who: 'Me', resolved: true }, { when: '2026-11-22', what: 'Balance due', who: 'Contractor', own: true }, { when: '2026-10-30', what: 'Payment due', who: 'Me', own: true }] };
     const kept = siteSidFirst(po, ow, po, '2026-11-26', 'owned').dates.map((x) => x.what);

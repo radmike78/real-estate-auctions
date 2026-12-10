@@ -388,7 +388,7 @@ export default function PropertyPage({ id, section }: { id: string; section?: st
           {p.status === 'BROKER_OFFER' && p.ownerOfRecord ? (
             <div><dt>Seller (owner of record)</dt><dd>{p.ownerOfRecord}</dd></div>
           ) : (
-            <div><dt>Owner of record</dt><dd className="muted">{forSale ? 'Not shown: you don’t need it to research or bid. The county’s records are linked on this page.' : 'Not shown: this home isn’t for sale. Follow it through the official notice and the trustee, county office or agency named on it.'}</dd></div>
+            <div><dt>Owner of record</dt><dd className="muted">{!forSale ? 'Not shown: this home isn’t for sale. Follow it through the official notice and the trustee, county office or agency named on it.' : views.some((v) => v.key === 'assessor') ? 'Not shown: you don’t need it to research or bid. The county’s records are linked on this page.' : s?.saleType === 'REO' ? 'Not shown: you don’t need it to research or bid.' : 'Not shown: you don’t need it to research or bid. The official notice of sale names the parcel; the trustee, sheriff or county office named on it has the sale’s records.'}</dd></div>
           )}
           {p.legalDescription && <div><dt>Legal description</dt><dd className="small">{p.legalDescription}</dd></div>}
           <div><dt>Type</dt><dd>{p.propertyType}</dd></div>
@@ -397,9 +397,9 @@ export default function PropertyPage({ id, section }: { id: string; section?: st
           {p.sqft && <div><dt>Living area</dt><dd>{p.sqft.toLocaleString()} sq ft</dd></div>}
           {!!p.lotSqft && <div><dt>Lot</dt><dd>{p.lotSqft.toLocaleString()} sq ft</dd></div>}
           {p.yearBuilt && <div><dt>Year built</dt><dd>{p.yearBuilt}</dd></div>}
-          <div><dt>Assessed value <span className="prov official">County Assessor</span></dt><dd>{notChecked(p.assessedValue, 'See the Assessor record')}</dd></div>
+          <div><dt>Assessed value <span className="prov official">County Assessor</span></dt><dd>{notChecked(p.assessedValue, forSale ? 'See the Assessor record' : 'Not shown: this home isn’t for sale')}</dd></div>
           <div><dt>Estimated market value <span className="prov estimate">Estimate, not verified</span></dt><dd>{notChecked(p.estimatedMarketValue, 'Not estimated: pull recent sales of similar properties')}</dd></div>
-          <div><dt>Last sale <span className="prov official">County Recorder</span></dt><dd>{p.lastSale ? `${fmtMoney(p.lastSale.price)} on ${fmtDate(p.lastSale.date)}` : verified ? <span className="muted">See the Recorder</span> : 'None on record'}</dd></div>
+          <div><dt>Last sale <span className="prov official">County Recorder</span></dt><dd>{p.lastSale ? `${fmtMoney(p.lastSale.price)} on ${fmtDate(p.lastSale.date)}` : verified ? <span className="muted">{forSale ? 'See the Recorder' : 'Not shown: this home isn’t for sale'}</span> : 'None on record'}</dd></div>
           {forSale ? <div><dt>Occupancy <span className="prov estimate">Confirm from the street or the listing</span></dt><dd>{p.occupancy}</dd></div> : <div><dt>Occupancy</dt><dd className="muted">Not shown: this home isn’t for sale. Don’t visit or contact the owner.</dd></div>}
           <div><dt>Record updated</dt><dd>{fmtDateTime(p.lastUpdated)}</dd></div>
         </dl>
