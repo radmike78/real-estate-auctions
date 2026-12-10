@@ -178,11 +178,13 @@ describe('CA8 CC F1 and CL8-10: the trustee guide leads with the 15/45-day rule,
   it('glance row', () => {
     expect(glance).toMatch(/^The sale is not final right away\. For a 1 to 4 unit home, eligible tenants/);
     expect(glance.indexOf('15 days')).toBeLessThan(glance.indexOf('From January 1, 2027'));
-    expect(glance.indexOf('From January 1, 2027')).toBeLessThan(glance.indexOf('December 31, 2026'));
+    // (calows2: the bidder list now names 2026 owner-occupants too; the dated 2026 note still comes last.)
+    expect(glance.indexOf('From January 1, 2027')).toBeLessThan(glance.lastIndexOf('December 31, 2026'));
   });
   it('step: the general rule, the 2027 scope, then the 2026 note for a buyer who will occupy the home, asterisked', () => {
     expect(step.indexOf('45 days')).toBeLessThan(step.indexOf('From January 1, 2027'));
-    expect(step).toContain('could make the sale final at once.* That exception is for a buyer who will occupy the home: if you’re buying to rent or resell, plan on the 15 to 45 days.');
+    // (calows2, CA9 CC F3: the 2026 rule is now confirmed from the official 2025–2026 text, so that asterisk went.)
+    expect(step).toContain('makes the sale final at once (Civ 2924m(a)(1), (c)(1) and 2924h(c), as in effect through 2026). That exception is for a buyer who will occupy the home: if you’re buying to rent or resell, plan on the 15 to 45 days.');
     expect(step).toContain('ask the trustee in writing which version applies to your sale and whether the exception does.*');
     expect(step).not.toContain('For a sale from January 1, 2027 of a 1 to 4 unit home');
   });
@@ -238,7 +240,8 @@ describe('CL8-4: the 2924m row and step words', () => {
   it('the row: no nested parenthesis, no unnamed exception', () => {
     const g = dateGuide({ state: 'CA', kind: 'trustee' }).find((x) => x.what === CA_INTENT_ROW)!;
     expect(g.when).toMatch(/^For a home of 1–4 units\. From January 1, 2027, only one sold under a first deed of trust or mortgage\. Ends at 5 p\.m\. on the 15th day after the sale/);
-    expect(g.missed).toBe('If none gives notice or bids in time, the sale is final and your win stands (Civil Code 2924m(b)(1)).');
+    // (calows2, CA9 CC F2: both versions' subdivisions.)
+    expect(g.missed).toBe('If none gives notice or bids in time, the sale is final and your win stands (Civil Code 2924m(b)(1) for a sale from January 1, 2027; 2924m(c)(2) for an earlier sale).');
   });
   it('during the window the stage waits; after it, it asks the trustee; once handled, recording is next', () => {
     const r = seed({ id: 'd1', kind: 'trustee', stage: 'contract' }, trustee(), '2027-01-12');
@@ -285,7 +288,8 @@ describe('CL8-7: Live tax sales in California points to the California tax guide
 
 describe('CL8-8: three phrases rewritten plainly', () => {
   it('HomeSteps and the IRS transfer tax (California guides)', () => {
-    expect(JSON.stringify(playbookByKey('careo'))).toContain('First Look doesn’t cover multi-family homes or vacant land, so investors can offer on those as soon as they’re listed.');
+    // (calows2, CL9-8: the third exclusion named, and the 2-to-4-unit question.)
+    expect(JSON.stringify(playbookByKey('careo'))).toContain('First Look doesn’t cover multi-family homes, vacant land or homes with known extreme environmental conditions, so investors can offer on those as soon as they’re listed.');
     expect(JSON.stringify(playbookByKey('careo'))).not.toContain('left out');
     expect(JSON.stringify(playbookByKey('cairs'))).toContain('The government exemption covers deeds to a government agency, not deeds from one (R&T 11922), so expect transfer tax on your IRS deed*; confirm the amount with the county recorder.');
   });
@@ -302,7 +306,8 @@ describe('CL8-9: Analyze’s “Before you commit” names the real wait for Cal
   it('trustee: the 2924m wait; tax: R&T 3707; neither asks about a redemption right', () => {
     const t = box('trustee');
     expect(t).toContain('the 2924m wait:');
-    expect(t).toContain('Add those weeks to Months to fix and sell.');
+    // (calows2, CL9-1: worded for the plan.)
+    expect(t).toContain('Add those weeks (about half a month to 1½ months) to Months to fix and sell, not to Redemption wait.');
     expect(t).not.toContain('Any right to buy it back');
     const x = box('taxSale');
     expect(x).toContain('R&amp;T 3707');

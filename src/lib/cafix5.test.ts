@@ -24,9 +24,10 @@ describe('F1: Civil Code 2924m from January 1, 2027', () => {
     expect(g).toContain('There is no exception for a winning bidder who will live there');
     expect(g).toContain('even if you’ll live in one unit: the law has no exception for that');
     expect(g).toContain('It is a 2-unit building, so the sale is not final yet.');
-    // (Sales this month fall under the earlier text, which couldn't be fetched: dated and asterisked.)
+    // (Sales this month fall under the earlier text: dated.)
     expect(g).toContain('A sale held through December 31, 2026 falls under the earlier version of 2924m');
-    expect(g).toMatch(/could make the sale final at once\.\*/);
+    // (calows2, CA9 CC F3: confirmed from the official 2025–2026 text, so no asterisk on it now.)
+    expect(g).toContain('makes the sale final at once (Civ 2924m(a)(1), (c)(1) and 2924h(c), as in effect through 2026).');
   });
   it('the pre-foreclosure timeline, lesson, insurance pro guide and check drop the owner-occupant exception', () => {
     const pre = TIMELINE.CA!.map((l) => l.text).join(' ');
