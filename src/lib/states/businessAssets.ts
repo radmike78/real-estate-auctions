@@ -35,6 +35,9 @@ export const SELLERS: ByStateLines = {
   TX: TX_BIZ_SELLERS,
 };
 
+/** With no state chosen, or when the chosen state's seller lines name an assignee (an assignment for the benefit of creditors). */
+export const sellersCoverAssignments = (st: keyof typeof SELLERS | null | undefined): boolean => !st || (SELLERS[st] ?? []).some((x) => /\bassignee\b/i.test(x.text));
+
 /** Taxes, liens and bulk-sale rules that matter when you buy assets or a whole business, by state. */
 export const BUYING: ByStateLines = {
   NV: [
