@@ -125,7 +125,7 @@ export default function FindDealsPage() {
         {!mine && <p className="muted">Showing Clark County, Nevada. Pick your state and county above to see the official sources where you want to buy.</p>}
       </PageHero>
 
-      <NarrowDown config={findDealsConfig()} intro="Answer two quick questions and we’ll point you to the best places to look first. Other sources stay available in the expandable groups below." />
+      <NarrowDown config={findDealsConfig(area.state)} intro="Answer two quick questions and we’ll point you to the best places to look first. Other sources stay available in the expandable groups below." />
       {(() => {
         // Your lien route comes from a Nevada or Arizona lien deal while these sources are for another state: say where
         // that deal's lien sales are, so "Find your next lien sale" doesn't end here.

@@ -42,7 +42,7 @@ export function Calculators({ initial, onTab, state, offer = false, dealId, onAn
 }
 
 /** The checks that most often change a beginner's numbers, shown where the decision is made. */
-function BeforeYouCommit({ plan, state, saleKind, dealId }: { plan?: string; state?: StateCode; saleKind?: string; dealId?: string }) {
+export function BeforeYouCommit({ plan, state, saleKind, dealId }: { plan?: string; state?: StateCode; saleKind?: string; dealId?: string }) {
   // (Re-read when Fix and sell saves a rule: the redemption lines follow it.)
   const [, setTick] = useState(0);
   useEffect(() => { const on = () => setTick((n) => n + 1); window.addEventListener(CONFIRMED_EVENT, on); window.addEventListener(PROGRESS_EVENT, on); return () => { window.removeEventListener(CONFIRMED_EVENT, on); window.removeEventListener(PROGRESS_EVENT, on); }; }, []);
@@ -78,6 +78,8 @@ function BeforeYouCommit({ plan, state, saleKind, dealId }: { plan?: string; sta
           : saleKind === 'irs' && !irsNone ? <li><strong>The right to buy it back:</strong> the owner, or anyone with an interest in the property or a lien on it, has 180 days after an IRS sale, at your price plus 20% a year, compounded daily (26 U.S.C. 6337(b), 6622). You get a certificate of sale first.</li>
           : state === 'NV' && saleKind === 'trustee' ? <li><strong>No owner buy-back after a Nevada trustee’s sale</strong> (NRS 107.080(5)), but a challenge window: 30 days after the trustee’s deed is recorded, or 90 days after the sale for anyone who didn’t get proper notice (NRS 107.080(5), (6)).</li>
           : state === 'NV' && saleKind === 'taxSale' ? <><li><strong>No owner buy-back after the Treasurer’s sale,</strong> but a suit to recover it can be brought for 2 years after the deed is delivered (NRS 361.600).</li><li><strong>Any SID certificate on the parcel:</strong> if a city, town or county gave the Treasurer an affidavit, by 3 business days before the sale, that the parcel has an unpaid special improvement district (SID) certificate of sale, you must pay the city, town or county what’s owed within 20 days after the sale, or the sale is void and the Treasurer may keep up to 10% of what you paid (NRS 361.595(6)).</li></>
+          : state === 'CA' && saleKind === 'trustee' ? <li><strong>No owner buy-back after a California trustee’s sale, but the 2924m wait:</strong> on a home of 1–4 units, the sale isn’t final for 15 days, or up to 45 days if an eligible bidder gives notice of intent to bid. Until then your money is tied up and you don’t get the deed (Civil Code 2924m). From January 1, 2027, this covers sales under a first deed of trust or mortgage. Add those weeks to Months to fix and sell.</li>
+          : state === 'CA' && saleKind === 'taxSale' ? <li><strong>No owner buy-back after a California tax sale you pay in full:</strong> the owner can redeem only until the close of business on the last business day before the sale starts (R&T 3707). The right revives if a credit sale the tax collector approved isn’t paid in full in time, or the parcel doesn’t sell. Check the day before the sale that the parcel is still offered.</li>
           : <li><strong>Any right to buy it back (redemption)</strong> and how long it lasts for this kind of sale in your state.*</li>}
         <li><strong>Who lives there,</strong> and the court process to get possession.</li>
         <li><strong>Insurance from the day it’s yours.</strong> <a href="#/learn/analyze">What to ask</a></li>

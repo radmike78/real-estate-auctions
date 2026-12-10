@@ -42,7 +42,7 @@ export const SECTIONS: DrillSection[] = [
     content: () => (
       <>
         <h3 className="topic-head">{nameYourState('Official sellers in your state', getMyState())}</h3>
-        <p>Court-appointed receivers, bankruptcy trustees and the sheriff.{sellersCoverAssignments(getMyState()) ? ' Where a state has a law on assignments for the benefit of creditors (a private process, not a court sale), its line covers that too.' : ''}{getMyState() ? '' : ' Each line names its state.'}</p>
+        <p>Court-appointed receivers, bankruptcy trustees and the sheriff.{getMyState() === 'CA' ? ' In California a business can also make an assignment for the benefit of creditors, a private process, not a court sale (see the list below).' : sellersCoverAssignments(getMyState()) ? ' Where a state has a law on assignments for the benefit of creditors (a private process, not a court sale), its line covers that too.' : ''}{getMyState() ? '' : ' Each line names its state.'}</p>
         <ByState lines={SELLERS} />
         <h3 className="topic-head">Where sales are noticed</h3>
         <ByState lines={NOTICES} />

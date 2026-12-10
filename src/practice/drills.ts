@@ -914,7 +914,8 @@ export const DRILLS: Drill[] = [
     teaser: 'You win a duplex at a California foreclosure auction for $450,000. Then the clock starts.',
     where: 'A fictional duplex at a trustee’s sale in California. These rules apply to 1–4 unit homes.',
     facts: [
-      { label: 'Sale', value: 'Trustee’s sale, California' },
+      { label: 'Sale', value: 'Trustee’s sale, California, held in February 2027' },
+      { label: 'Loan foreclosed', value: 'The first deed of trust' },
       { label: 'Property', value: 'A 2-unit building; one unit is rented' },
       { label: 'Your winning bid', value: '$450,000 by cashier’s check' },
       { label: 'You plan to', value: 'Rent both units, not live there' },
@@ -928,7 +929,7 @@ export const DRILLS: Drill[] = [
         multi: false,
         options: [
           { label: 'Not for at least 15 days. Eligible tenants and bidders can give notice, then a tenant can match, and other eligible bidders can beat, my bid until day 45', good: true, why: 'Right (Civil Code 2924m). Until the sale is final you don’t get the trustee’s deed, so don’t take possession or start work. Once the deed is recorded on time, the sale counts as complete from 8 a.m. on the sale day (Civil Code 2924h(c)).' },
-          { label: 'Immediately, when the auctioneer accepts my bid', good: false, why: 'Not for a home of 1 to 4 units sold under a first deed of trust: the sale isn’t final until the 15-day window passes, or the 45-day window if an eligible bidder gives notice, even if the buyer will live in one unit (Civil Code 2924m). Until then, title stays with the former owner.' },
+          { label: 'Immediately, when the auctioneer accepts my bid', good: false, why: 'Not for a sale from January 1, 2027 of a home of 1 to 4 units sold under a first deed of trust, like this one: the sale isn’t final until the 15-day window passes, or the 45-day window if an eligible bidder gives notice, even if the buyer will live in one unit (Civil Code 2924m). Until then, title stays with the former owner.' },
           { label: 'After a 1-year redemption period', good: false, why: 'A trustee’s sale under a deed of trust has no redemption period in California (an HOA’s nonjudicial sale has 90 days, Civil Code 5715(b)); the 2924m window is a different rule.' },
         ],
         lesson: 'Plan for the 15 to 45 day window: keep your funds available and don’t start work on a property that isn’t yours yet.',

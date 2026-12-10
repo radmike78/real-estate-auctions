@@ -40,6 +40,8 @@ export function oneState(text: string, st: StateCode | null): string {
     .replace(/\s*Choose your state (?:above|below) to see only its [^.]*\./g, '')
     .replace(/\b(in|across) (?:all five states|Nevada, California, Arizona, Utah and Texas)\b/g, `$1 ${nameOf(st)}`)
     .replace(/The rules change a lot from state to state\.(\s*)/g, `This lesson shows the rules in ${nameOf(st)}.$1`)
+    // (California sells no tax lien certificates: its tax sales sell the property, so no lien-certificate aside there.)
+    .replace(/ \(or, for lien certificates, to being repaid\)/g, (m) => (st === 'CA' ? '' : m))
     .replace(/[^]*/, (t) => nameYourState(t, st))
     .trim();
 }
