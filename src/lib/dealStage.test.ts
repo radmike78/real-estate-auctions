@@ -822,7 +822,7 @@ describe('Nevada round 4 flow', () => {
     expect(tasks.some((x) => x.key === 'sid-affidavit' || x.key === 'sid-paid-affidavit')).toBe(false);
     expect(tasks.some((x) => /the sale is void/.test(x.undo?.label ?? ''))).toBe(false);
     // A deed ticked ahead of its date isn't on record yet: the SID question (and its 20-day warning) stays.
-    const ahead = { ...EMPTY_PACKET, dates: [sale, { when: '2026-12-10', what: 'Treasurer’s deed recorded', who: 'Treasurer', resolved: true }] };
+    const ahead = { ...EMPTY_PACKET, dates: [sale, { when: '2099-12-10', what: 'Treasurer’s deed recorded', who: 'Treasurer', resolved: true }] };
     savePacket(`analyzed:${tax.id}`, ahead);
     expect(stageTasks(tax, 'owned', ahead, later).some((x) => x.key === 'sid-affidavit')).toBe(true);
     // At Won, a future-dated tick doesn't put 'the deed is recorded' first.
@@ -1801,7 +1801,7 @@ describe('Nevada round 4 flow', () => {
     const sp = { ...EMPTY_PACKET, dates: [{ when: '2026-10-01', what: 'Sale day', who: 'T', resolved: true }, { when: '2026-10-01', what: 'Payment deadline', who: 'Me', resolved: true }] };
     expect(stageTasks(tax, 'contract', sp, now).find((x) => x.key === 'sid-affidavit')!.redate).toMatchObject({ when: '2026-10-21', who: 'Me' });
     const listing = { ...nvFlip, kind: 'listing' as const };
-    savePacket('analyzed:f1', { ...EMPTY_PACKET, dates: [{ when: '2026-12-10', what: 'Closing', who: 'Escrow', resolved: true }] });
+    savePacket('analyzed:f1', { ...EMPTY_PACKET, dates: [{ when: '2099-12-10', what: 'Closing', who: 'Escrow', resolved: true }] });
     expect(stageHint('contract', listing)).not.toMatch(/^Closed\?/);
     saveDeals([{ ...listing, stage: 'closed' }]);
     const lines = packetSections({ ...listing, stage: 'closed' }, { ...EMPTY_PACKET, dates: [{ when: '2026-11-20', what: 'Seller’s disclosure form due', who: 'Seller' }] }, now).find((x) => x.key === 'dates')!.lines.join(' | ');
