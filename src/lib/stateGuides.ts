@@ -218,7 +218,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       label: "1 to 4 unit homes",
-      value: "The sale is not final right away. For sales from January 1, 2027 of a 1 to 4 unit home under a first deed of trust or mortgage: eligible tenants and certain nonprofits, community land trusts, limited-equity co-ops and public agencies have 15 days to bid or say they plan to bid, and up to 45 days to make that bid if one gave notice. There is no exception for a winning bidder who will live there, and title stays with the former owner until the sale is final (Civ 2924m(a), (b), (f), in effect until January 1, 2031). A sale held through December 31, 2026 falls under the earlier version of the law: see the step below.*"
+      value: "The sale is not final right away. For a 1 to 4 unit home, eligible tenants and certain nonprofits, community land trusts, limited-equity co-ops and public agencies have 15 days to bid or say they plan to bid, and up to 45 days to make that bid if one gave notice, and title stays with the former owner until the sale is final (Civ 2924m(b), (f)). From January 1, 2027, this covers sales under a first deed of trust or mortgage. There is no exception for a winning bidder who will live there (Civ 2924m(a), in effect until January 1, 2031). A sale held through December 31, 2026 falls under the earlier version of the law: see the step below.*"
     },
     {
       label: "Liens",
@@ -256,7 +256,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "For 1 to 4 unit homes, wait for finality",
-      detail: "For a sale from January 1, 2027 of a 1 to 4 unit home under a first deed of trust or mortgage, the sale is not final for at least 15 days, even if you’ll live in one unit: the law has no exception for that (Civ 2924m(a), (b)). During that time, an eligible tenant or other eligible bidder can send a bid or a notice that they intend to bid. If one does, a tenant can match, and other eligible bidders can beat, your bid until 45 days after the sale (Civ 2924m). Title stays with the former owner until the sale is final (Civ 2924m(f)), and you don’t get the trustee’s deed, so don’t take possession or start work. Once the deed is recorded on time, the sale counts as complete from 8 a.m. on the sale day (Civ 2924h(c)). A sale held through December 31, 2026 falls under the earlier version of 2924m, under which a winning bidder who would live in the home and signed the required affidavit could make the sale final at once.* Ask the trustee which version applies to your sale."
+      detail: "For a 1 to 4 unit home, the sale is not final for at least 15 days (Civ 2924m(b)). During that time, an eligible tenant or other eligible bidder can send a bid or a notice that they intend to bid. If one does, a tenant can match, and other eligible bidders can beat, your bid until 45 days after the sale (Civ 2924m). Title stays with the former owner until the sale is final (Civ 2924m(f)), and you don’t get the trustee’s deed, so don’t take possession or start work. Once the deed is recorded on time, the sale counts as complete from 8 a.m. on the sale day (Civ 2924h(c)). From January 1, 2027, this covers sales under a first deed of trust or mortgage, even if you’ll live in one unit: the law has no exception for that (Civ 2924m(a)). A sale held through December 31, 2026 falls under the earlier version of 2924m, under which a winning bidder who would live in the home and signed the trustee’s affidavit could make the sale final at once.* That exception is for a buyer who will occupy the home: if you’re buying to rent or resell, plan on the 15 to 45 days. If you will live in one unit, ask the trustee in writing which version applies to your sale and whether the exception does.*"
     },
     {
       title: "Get and record the trustee’s deed",
@@ -1731,7 +1731,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       label: "California transfer tax",
-      value: "Counties and cities can charge a tax when a deed transfers real property (R&T 11911). The government exemption covers deeds where the agency is getting title, not selling it (R&T 11922). Confirm what you’ll owe with the county recorder."
+      value: "Counties and cities can charge a tax when a deed transfers real property (R&T 11911). The government exemption covers deeds to a government agency, not deeds from one (R&T 11922), so expect transfer tax on your IRS deed*; confirm the amount with the county recorder."
     }
   ],
   steps: [
@@ -1883,7 +1883,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       label: "Freddie Mac (HomeSteps)",
-      value: "First Look: for the first 30 days in the MLS, only owner-occupants, public entities and certain nonprofits can offer. Investors can offer after that. Multi-family homes and vacant land are left out."
+      value: "First Look: for the first 30 days in the MLS, only owner-occupants, public entities and certain nonprofits can offer. Investors can offer after that. First Look doesn’t cover multi-family homes or vacant land, so investors can offer on those as soon as they’re listed."
     },
     {
       label: "Fannie Mae (HomePath)",

@@ -153,7 +153,9 @@ export default function LivePage() {
         <section className="live-wait" aria-labelledby="wait-head">
           <h2 id="wait-head">While you wait</h2>
           <div className="drill-tiles">
-            {SHOW_SAMPLE_DATA && <Tile href="#/search?type=TAX_DEED" icon={<IconSearch />} title="Sample tax-sale listings" summary="See how a tax-sale listing looks, with liens and equity worked out" />}
+            {/* (California: the sample listings are Nevada's only, so its tile opens the California tax sale guide instead of an empty search) */}
+            {SHOW_SAMPLE_DATA && myState !== 'CA' && <Tile href="#/search?type=TAX_DEED" icon={<IconSearch />} title="Sample tax-sale listings" summary="See how a tax-sale listing looks, with liens and equity worked out" />}
+            {myState === 'CA' && <Tile href={`#/playbooks/${guideKey('CA', 'tax')}`} icon={<IconSearch />} title="California tax sale guide" summary="How a California tax-deed sale works, step by step, from the county’s notice to your deed" />}
             <Tile href="#/about/sale-types" icon={<IconLayers />} title="How tax sales work" summary="What you receive at a tax sale compared with other forced sales" />
             <Tile href="#/learn/financing" icon={<IconBank />} title="Know how you’ll pay" tone="go" summary="Tax sales need certified funds on a short deadline. Plan where the money will come from" />
           </div>

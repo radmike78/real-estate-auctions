@@ -50,6 +50,9 @@ const BUY_Q: NarrowQuestion = {
   ],
   suggest: () => ({ value: 'agent', why: 'Buying through an agent lets you inspect, get an appraisal and back out if something’s wrong. Auctions usually want full payment (cash or certified funds) at the sale or soon after, and need more research.' }),
 };
+/** The "How do you want to buy?" question for a state: California sells no tax lien certificates (its tax sales sell the
+ *  property, R&T 3691), so its auction hint doesn't name them. */
+const buyQ = (st?: string | null): NarrowQuestion => (st === 'CA' ? { ...BUY_Q, options: BUY_Q.options.map((o) => (o.value === 'auction' ? { ...o, hint: 'Tax, foreclosure, sheriff, HOA and IRS sales' } : o)) } : BUY_Q);
 
 const PROPERTY_Q: NarrowQuestion = {
   key: 'property',
@@ -101,9 +104,9 @@ function salesFor(buy: string, property: string): { kind: string; why: string }[
 }
 
 /** Find Deals: where to look first, for the way and the property they want. */
-export function findDealsConfig(): NarrowConfig {
+export function findDealsConfig(st?: string | null): NarrowConfig {
   return {
-    questions: [BUY_Q, PROPERTY_Q],
+    questions: [buyQ(st), PROPERTY_Q],
     result: ({ buy, property }) => {
       if (buy === 'agent') {
         return [
@@ -153,9 +156,9 @@ export function financingConfig(): NarrowConfig {
 }
 
 /** Search: where to start, before the filters. */
-export function searchConfig(): NarrowConfig {
+export function searchConfig(st?: string | null): NarrowConfig {
   return {
-    questions: [BUY_Q],
+    questions: [buyQ(st)],
     result: ({ buy }) => buy === 'agent'
       ? [
         { label: 'Bank-owned and government homes', href: '#/bank-owned', why: 'Homes sold by banks, HUD, Fannie Mae and Freddie Mac, usually through an agent, with time to inspect.' },
@@ -171,7 +174,7 @@ export function searchConfig(): NarrowConfig {
 /** Sale guides: which guides to read first. */
 export function guidesConfig(myState: string | null): NarrowConfig {
   return {
-    questions: [...(myState ? [] : [STATE_Q]), BUY_Q, PROPERTY_Q],
+    questions: [...(myState ? [] : [STATE_Q]), buyQ(myState), PROPERTY_Q],
     result: (raw) => {
       const st = raw.state || myState || 'NV';
       return salesFor(raw.buy, raw.property).map((s) => ({ label: playbookByKey(guideKey(st, s.kind))?.title ?? s.kind, href: `#/playbooks/${guideKey(st, s.kind)}`, why: s.why }));
@@ -262,7 +265,7 @@ export function toolkitConfig(next?: { label: string; href: string }): NarrowCon
 }
 
 /** Practice: where to start among the practice deal, the full purchase, auction practice and the drills. */
-export function practiceConfig(auctionPracticeHere: boolean): NarrowConfig {
+export function practiceConfig(auctionPracticeHere: boolean, st?: string | null): NarrowConfig {
   return {
     questions: [
       {
@@ -274,7 +277,7 @@ export function practiceConfig(auctionPracticeHere: boolean): NarrowConfig {
         ],
         suggest: () => ({ value: 'no', why: 'Start there: it’s one short decision at a time, and it teaches the checks that Part 2 and the drills use.' }),
       },
-      BUY_Q,
+      buyQ(st),
     ],
     result: ({ started, buy }) => {
       const picks: NarrowPick[] = [];

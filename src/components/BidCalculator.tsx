@@ -1,4 +1,4 @@
-import { caCourtAnswer, caCourtAnswerWords, caRuleAgrees, followCaCourtAnswer, cashShortAfter, noPriceAfter, owedWords, pricePhase, type SettledContext, noRedemptionWords, shortestRedemptionMonths, shortestRedemptionWords, shorterThanLaw, waitWords } from '../lib/dealPacket';
+import { caCourtAnswer, caCourtAnswerWords, caRuleAgrees, followCaCourtAnswer, syncCaCourtNoneRows, cashShortAfter, noPriceAfter, owedWords, pricePhase, type SettledContext, noRedemptionWords, shortestRedemptionMonths, shortestRedemptionWords, shorterThanLaw, waitWords } from '../lib/dealPacket';
 import { loadDeals, type Deal } from '../lib/analyze';
 import { beforeDeed, certificateFirst, redeemedWin, paymentPassed, redemptionPast, savedStageOf, sealedBid } from '../lib/dealStage';
 
@@ -234,7 +234,9 @@ export default function BidCalculator({ propertyId, saveAs, defaults = START_INP
   const moreForField = (f: Field) =>
     // A sale that usually has no redemption (a trustee's mortgage foreclosure): the help says a wait is your what-if.
     f.k === 'redemptionMonths' && f.more && choices?.start === 'none' && (ruleNow === 'custom' || ruleNow === 'none') && saleKind ? `${noRedemptionWords({ state: region.state, kind: saleKind as Deal['kind'] })} A wait here is your own what-if: it only adds holding costs. The exceptions are the rules in the menu (for example a junior federal tax lien wiped out by the sale, which gives the United States 120 days). Ask an attorney which applies.`
-      : f.k === 'redemptionMonths' && f.more && region.state === 'TX' && pickOf() !== 'usFederal' && pickOf() !== 'usCourt' ? f.more.replace('Optional remodeling', `${txRepaid()} Optional remodeling`) : moreFor(f);
+      : f.k === 'redemptionMonths' && f.more && region.state === 'TX' && pickOf() !== 'usFederal' && pickOf() !== 'usCourt' ? f.more.replace('Optional remodeling', `${txRepaid()} Optional remodeling`)
+      // (California: its own rule as the example, not Nevada's.)
+      : f.k === 'redemptionMonths' && f.more && region.state === 'CA' ? f.more.replace('(Nevada’s HOA rule does; its sheriff-sale rule doesn’t)', '(a California court-sale redemption repays taxes and reasonable amounts for fire insurance, upkeep and repairs, CCP 729.060)') : moreFor(f);
   const uid = useId();
   function save(next: BidInputs) {
     if (!storeId) return;
@@ -388,6 +390,12 @@ export default function BidCalculator({ propertyId, saveAs, defaults = START_INP
       save(next);
       return next;
     });
+  // (A California court sale: confirming "No redemption" here, or taking it back, tidies or restores its packet's
+  //  redemption rows, as the packet's own "No" answer does.)
+  useEffect(() => {
+    if (!caCourtSale) return;
+    try { syncCaCourtNoneRows({ id: ownDeal!.id, state: 'CA', kind: 'court' }); } catch { /* the rows stay as they were */ }
+  }, [caCourtSale, i.redemptionChecked, i.redemptionMonths, typedKeys]); // eslint-disable-line react-hooks/exhaustive-deps
   const markTyped = (k: keyof BidInputs) =>
     setTypedKeys((t) => {
       if (t.has(k)) return t;

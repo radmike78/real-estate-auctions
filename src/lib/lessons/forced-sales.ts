@@ -75,7 +75,8 @@ export const forcedSales: Lesson = {
         { list: [
           'Nevada: after a sheriff’s execution sale, the former owner, or a creditor with a later lien, can buy it back within 1 year by paying your price plus 1% a month, and certain taxes and liens you paid (NRS 21.210).',
           'Nevada HOA foreclosures: the former owner, or a lender whose loan ranked below the HOA’s lien, can buy it back within 60 days by paying your price plus 1% a month and certain costs (NRS 116.31166(3)). You get a certificate of sale first, and the first mortgage may survive*.',
-          'California: only when the judgment allows a deficiency (the notice of sale says whether the sale is subject to redemption): 3 months after a judicial foreclosure sale if the sale paid the debt in full, or 1 year if it didn’t (CCP 729.010, 729.030).',
+          'California: only when the judgment allows a deficiency (the notice of sale then says the sale is subject to redemption; if it doesn’t say so, there’s no redemption period): 3 months after a judicial foreclosure sale if the sale paid the debt in full, or 1 year if it didn’t (CCP 729.010, 729.030).',
+          'California HOA foreclosures: after a nonjudicial HOA sale, the former owner can buy it back within 90 days. You get the trustee’s deed only after that (Civil Code 5715(b); CCP 729.035, 729.080).',
           'Arizona: 6 months after a judicial foreclosure sale, or 30 days if the judgment found the property both abandoned and not used mainly for farming or grazing. After that, junior lienholders can redeem in turn, 5 days each (A.R.S. 12-1282).',
           'Utah: 180 days after a sheriff’s sale.',
           'Texas execution sales: no right to redeem after a sheriff’s or constable’s execution sale. The deed passes only what the debtor owned, so older liens stay (Civil Practice and Remedies Code 34.045).',

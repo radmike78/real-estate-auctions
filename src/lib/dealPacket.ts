@@ -470,7 +470,7 @@ export function savePacket(dealId: string, p: PacketData) {
     /* storage unavailable: the packet lasts for this visit */
   }
   // (A California court sale's Fix and sell numbers follow its notice-of-sale answer, given or taken back here.)
-  try { if (dealId.startsWith('analyzed:')) { const dd = loadDeals().find((x) => `analyzed:${x.id}` === dealId); if (dd && dd.state === 'CA' && dd.kind === 'court') followCaCourtAnswer(dd); } } catch { /* the numbers stay as they were */ }
+  try { if (dealId.startsWith('analyzed:')) { const dd = loadDeals().find((x) => `analyzed:${x.id}` === dealId); if (dd && dd.state === 'CA' && dd.kind === 'court') { followCaCourtAnswer(dd); syncCaCourtNoneRows(dd); } } } catch { /* the numbers stay as they were */ }
   try { (onPacketSaved as unknown as SaveHook).hook?.(dealId); } catch { /* a settle that fails leaves the save as it was */ }
 }
 
@@ -723,6 +723,37 @@ export function followCaCourtAnswer(d: { id?: string; state?: Deal['state']; kin
   if (mark !== typed.has(CA_FOLLOWS)) saveConfirmed(key, new Set([...typed].filter((x) => x !== CA_FOLLOWS).concat(mark ? [CA_FOLLOWS] : [])));
   return to !== null;
 }
+/**
+ * A California court sale with no notice-of-sale answer in its packet, whose Fix and sell numbers use "No redemption" and
+ * the reader confirmed it there (the deed-of-sale steps, as caRedemption): its rows read as a "No" answer leaves them. The
+ * certificate's recording row becomes the deed's ("Deed or certificate recorded"), and the blank, open "Redemption period
+ * ends" and "Deed delivered (if no one redeemed)" rows go (a dated or handled one is the reader's and stays). Once that
+ * confirmation is taken back (Undo, or another rule picked) and the packet still has no answer row at all, the recording
+ * row named for the deed, while it's still blank, becomes the certificate's again and blank redemption rows come back, as the
+ * steps then allow for a redemption period. (A packet with an answer row, even one taken back, or with a recording dated or
+ * marked, is left as it is.) Returns whether
+ * the packet changed. Any other deal: nothing.
+ */
+export function syncCaCourtNoneRows(d: { id?: string; state?: Deal['state']; kind?: Deal['kind'] | string } | undefined): boolean {
+  if (!d?.id || d.state !== 'CA' || d.kind !== 'court') return false;
+  const pid = `analyzed:${d.id}`;
+  const p = loadPacketRaw(pid);
+  if (!p.dates.length || p.dates.some((x) => !x.own && CA_COURT_ANSWER_ROWS.some((w) => sameDate(x, w)))) return false;
+  const RED = ['Redemption period ends', 'Deed delivered (if no one redeemed)'];
+  const site = (w: string) => p.dates.some((x) => !x.own && sameDate(x, w));
+  let dates = p.dates;
+  if (caCourtNoneConfirmed(d.id)) {
+    dates = renameMerged(dates, 'Certificate of sale recorded', 'Deed or certificate recorded').filter((x) => x.own || !!x.when || !!x.resolved || !RED.some((w) => sameDate(x, w)));
+  } else if (site('Deed or certificate recorded') && !site('Certificate of sale recorded') && p.dates.every((x) => x.own || !sameDate(x, 'Deed or certificate recorded') || (!x.when && !x.resolved))) {
+    dates = renameMerged(dates, 'Deed or certificate recorded', 'Certificate of sale recorded');
+    const add = RED.filter((w) => !dates.some((x) => !x.own && sameDate(x, w))).map((w) => ({ when: '', what: w, who: '' }));
+    const at = dates.findIndex((x) => !x.own && sameDate(x, 'Certificate of sale recorded'));
+    if (add.length) dates = [...dates.slice(0, at + 1), ...add, ...dates.slice(at + 1)];
+  }
+  if (JSON.stringify(dates) === JSON.stringify(p.dates)) return false;
+  savePacket(pid, { ...p, dates });
+  return true;
+}
 /** The reader's own Fix and sell rule disagrees with the packet's answer on a California court sale: one plain line for
  *  Key dates and the download, or ''. The deal's steps and dates follow the answer (caRedemption). */
 export function caCourtConflict(d: { id?: string; state?: Deal['state']; kind?: Deal['kind'] }): string {
@@ -845,7 +876,7 @@ export function dateGuide(d: Pick<Deal, 'kind' | 'state'> & { plan?: Deal['plan'
     { what: 'Rescission window ends', when: 'For a home of 1 to 4 units, a condo or a co-op unit: within 15 days after the sale.', who: 'The lender (mortgagee), the trustee or a substitute trustee', todo: 'Repairs or new contracts before it passes put that money at risk if the sale is undone. The reasons the law lists include: the sale’s legal requirements weren’t met, the default was cured before the sale, or a bankruptcy stay was in effect.', missed: 'A notice mailed and recorded by day 15 counts even if it reaches you later; after that, the sale can’t be rescinded under that law.*', why: 'Property Code 51.016' },
     ...names(['Deed recorded', ...(typedWait(d) ? ['Redemption period ends'] : [])])];
   if (d.kind === 'trustee' && d.state === 'CA') return [{ what: 'Bidder registration (if required)', when: 'Ask the trustee before the sale; each trustee sets its own terms.', who: 'You, with the trustee', todo: 'Confirm how to bid and pay.', missed: 'You may not be able to bid.' }, ...names(['Sale day', 'Payment deadline']),
-    { what: CA_INTENT_ROW, when: 'For a home of 1–4 units (for a sale from January 1, 2027, one sold under a first deed of trust or mortgage): 5 p.m. on the 15th day after the sale (the next business day if that’s a weekend or holiday). DeedOwl works it out from the Sale day, skipping weekends and California court holidays (CCP 12a, 135); confirm the date with the trustee*. It’s other bidders’ window, not a deadline of yours.', who: 'Eligible bidders, such as eligible tenants and certain nonprofits and public agencies', todo: 'Ask the trustee whether any eligible bidder sent a bid or a notice of intent to bid; until the window passes, your win isn’t final and title stays with the former owner. Your next action asks for the answer.', missed: 'If none gives notice or bids in time, your win stands, unless an exception applies.*', why: 'Civil Code 2924m(b), (f), in effect until January 1, 2031' },
+    { what: CA_INTENT_ROW, when: 'For a home of 1–4 units. From January 1, 2027, only one sold under a first deed of trust or mortgage. Ends at 5 p.m. on the 15th day after the sale (the next business day if that’s a weekend or holiday). DeedOwl works it out from the Sale day, skipping weekends and California court holidays (CCP 12a, 135); confirm the date with the trustee*. It’s other bidders’ window, not a deadline of yours.', who: 'Eligible bidders, such as eligible tenants and certain nonprofits and public agencies', todo: 'Ask the trustee whether any eligible bidder sent a bid or a notice of intent to bid; until the window passes, your win isn’t final and title stays with the former owner. Your next action asks for the answer.', missed: 'If none gives notice or bids in time, the sale is final and your win stands (Civil Code 2924m(b)(1)).', why: 'Civil Code 2924m(b), (f), in effect until January 1, 2031' },
     { what: CA_BID_ROW, when: 'Only if an eligible bidder gave notice of intent: 5 p.m. on the 45th day after the sale (the next business day if that’s a weekend or holiday). Mark the notice in Your next action and DeedOwl works the date out, skipping weekends and California court holidays (confirm it with the trustee*); without a notice it stays blank.', who: 'The eligible bidder who gave notice', todo: 'Plan for the chance that a higher eligible bid replaces yours. If it does, the trustee returns your bid within 30 days after the sale is final.', missed: 'If no qualifying bid arrives in time, your win stands.', why: 'Civil Code 2924m(b), (e), in effect until January 1, 2031' },
     ...names(['Deed recorded', ...(typedWait(d) ? ['Redemption period ends'] : [])])];
   // California tax sale (leginfo.legislature.ca.gov): the owner can redeem until the close of business on the last business

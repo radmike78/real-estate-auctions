@@ -149,7 +149,7 @@ export default function PracticePage({ sale }: { sale?: string }) {
         />
         <PracticeRibbon />
         <DealJourneyEntry />
-        <NarrowDown config={practiceConfig(!otherState)} intro="Answer two quick questions and we’ll point you to the best practice to start with. Everything else stays on this page below." />
+        <NarrowDown config={practiceConfig(!otherState, mineRaw)} intro="Answer two quick questions and we’ll point you to the best practice to start with. Everything else stays on this page below." />
         {/* Ads only here, above all the practice: never beside the forced-sale runs and drills, and not on the auction or lien routes. */}
         <AdSpot spot="practice" allow={!chosen && !sale && !ownPractice} />
         <details className="practice-more" open><summary>All the ways to practice: {otherState ? 'a full purchase and quick drills, including auction drills' : 'a full purchase, auctions and quick drills'}</summary>
