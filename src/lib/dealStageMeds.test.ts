@@ -413,7 +413,9 @@ describe('offers under contract: worded deadline steps (C27, C28, C32)', () => {
     expect(ended.t.tick?.label).toBe('I finished my reviews and I’m going ahead: mark it handled');
     expect(press(ended, 'I finished my reviews and I’m going ahead: mark it handled').t.label).not.toMatch(/feasibility/i);
     // Days before, the countdown's words are as before.
-    expect(seed(deal, com, '2026-11-27').t.label).toBe('In 3 days: Feasibility (due-diligence) period ends for 7 Elm St (who: Me).');
+    const ahead = seed(deal, com, '2026-11-27').t;
+    expect(ahead.label).toBe('In 3 days: Feasibility (due-diligence) period ends for 7 Elm St (who: Me). This is your time to check the building before you’re committed: inspect it and review its leases, income and expenses, title, survey, zoning and environmental reports. If you decide not to buy, cancel in writing before it ends, as your contract allows*, or your earnest money may be at risk. Once you finish your reviews and decide to go ahead, mark it handled: that also marks the inspection task done in My plan.');
+    expect(ahead.produces).toBe('your reviews done and your decision before the deadline: go ahead, or cancel in writing');
   });
 
   it('C28: a short sale’s approval deadline says what to do when the approval comes, and an approval dated after it gets an answer', () => {
