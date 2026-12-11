@@ -76,8 +76,9 @@ const box = (kind: string, plan = 'flip', st = 'CA', dealId?: string) => { if (!
 const guideRed = (id: string) => dateGuide(loadDeals().find((x) => x.id === id)!).find((g) => g.what === RED)!.when;
 const FS_NONE = 'pick “No redemption” in Fix and sell';
 const FS_PAID = 'pick “debt paid” in Fix and sell';
-const TYPE_IT_OPEN = 'if the notice or your attorney confirms that, answer it in the deal packet: once you’ve answered that the notice says the sale is subject to redemption, it asks whether the sale paid the debt; CCP 729.030';
-const TYPE_IT = 'if the notice or your attorney confirms that, answer “The sale paid the debt” when the deal packet asks, in Your next action; CCP 729.030';
+// (calows7, C15-F1 and CL15-3: the certificate of sale states the period; the packet's follow-up is named, not "answer it in the deal packet".)
+const TYPE_IT_OPEN = 'Your certificate of sale states which redemption period applies (CCP 729.040). If the notice doesn’t say so';
+const TYPE_IT = 'Your certificate of sale states which redemption period applies (CCP 729.040): if it says 3 months, answer “The sale paid the debt” when the deal packet asks, in Your next action.';
 
 describe('T13-F1: a rent or commercial plan isn’t pointed to Fix and sell', () => {
   it('rent wait note: the packet question, said for when it asks; flip keeps the Fix and sell pointer', () => {
@@ -106,13 +107,13 @@ describe('T13-F1: a rent or commercial plan isn’t pointed to Fix and sell', ()
       expect(w).toContain(TYPE_IT_OPEN);
       expect(w).not.toContain(FS_PAID);
       expect(w).not.toContain(FS_NONE);
-      expect(w).toContain('Answer the question in Your next action, and the plain deed steps follow.');
+      expect(w).toContain('Answer the question in Your next action. If the notice doesn’t say so, the plain deed steps follow; if it does, the deal packet then asks which period your certificate of sale states.'); // (calows7, CL15-3)
       // (Answered "Yes": still no pointer to Fix and sell.)
       press(read('g1', DAY), YES);
-      expect(guideRed('g1')).toBe(`1 year after the sale, or 3 months if the sale’s proceeds covered the debt with interest and costs (${TYPE_IT}).`);
+      expect(guideRed('g1')).toBe(`1 year after the sale, or 3 months if the sale’s proceeds covered the debt with interest and costs (CCP 729.030). ${TYPE_IT}`);
     }
     seed({ id: 'g2', kind: 'court', stage: 'contract', plan: 'flip' }, courtWon(), '2026-12-05', numbers('g2', 12));
-    expect(guideRed('g2')).toContain(`(if the notice or your attorney confirms that, ${FS_PAID})`);
+    expect(guideRed('g2')).toContain(`Your certificate of sale states which redemption period applies (CCP 729.040): if it says 3 months, ${FS_PAID}.`); // (calows7, C15-F1)
     expect(guideRed('g2')).toContain(`(or ${FS_NONE} and confirm it there with “I’ve checked the records”)`);
     // ("Debt paid" already picked there: still said as what the reader did.)
     seed({ id: 'g3', kind: 'court', stage: 'contract', plan: 'rent' }, courtWon(), '2026-12-05', numbers('g3', 3, { pick: 'caJudicialPaid' }));
@@ -138,7 +139,7 @@ describe('C13-F1 and CL13-1: the certificate cites CCP 729.040, and each outcome
   });
   it('Before you commit: the open question and the “Yes” answer', () => {
     seed({ id: 'c1', kind: 'court', stage: 'contract' }, courtWon(), '2026-12-05', numbers('c1', 12));
-    expect(box('court', 'flip', 'CA', 'c1')).toContain('or 3 months if the sale paid the debt with interest and costs (CCP 729.030), and you get a certificate of sale first (CCP 729.040); if it doesn’t, the levying officer gives you a deed of sale once you pay (CCP 701.660).');
+    expect(box('court', 'flip', 'CA', 'c1')).toContain('or 3 months if the sale paid the debt with interest and costs (CCP 729.030), and you get a certificate of sale first (CCP 729.040); if it doesn’t, the levying officer gives you a deed of sale once you’ve paid (CCP 701.660).'); // (calows7, CL15-5: won and paid)
     press(read('c1', DAY), YES);
     expect(box('court', 'flip', 'CA', 'c1')).toContain('(CCP 729.010, 729.030). You get a certificate of sale first (CCP 729.040). If that’s wrong');
   });

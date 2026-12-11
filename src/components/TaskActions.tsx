@@ -69,7 +69,9 @@ export default function TaskActions({ task, dealId, edit, after, big = false }: 
             const kept4 = tick.dropsAll ? kept3.filter((x) => x.own || x.resolved || !tick.dropsAll!.some((r) => sameDate(x, r))) : kept3;
             /* (rows the answer makes moot, but only while blank: a date, a Who or a tick the reader gave one makes it theirs, and it stays) */
             const kept5 = tick.dropsBlank ? kept4.filter((x) => x.own || x.resolved || !!x.when || !!(x.who ?? '').trim() || !tick.dropsBlank!.some((r) => sameDate(x, r))) : kept4;
-            return { ...p, dates: tick.renames ? renameMerged(kept5, tick.renames.from, tick.renames.to) : kept5 };
+            /* (a follow-up's answer rows this answer makes moot go, ticked or not; one the reader added, or typed their own Who on, stays) */
+            const kept6 = tick.dropsAnswers ? kept5.filter((x) => x.own || !tick.dropsAnswers!.some((r) => sameDate(x, r.row) && (!(x.who ?? '').trim() || (x.who ?? '').trim() === r.who))) : kept5;
+            return { ...p, dates: tick.renames ? renameMerged(kept6, tick.renames.from, tick.renames.to) : kept6 };
           });
           if (tick.step) markDealStepDone(`analyzed:${dealId}`, tick.step);
           if (tick.then) setDealStage(dealId, tick.then);
