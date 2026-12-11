@@ -156,7 +156,7 @@ describe('T10-F1: a dated certificate row kept on a confirmed â€œNo redemptionâ€
 describe('C10-F2, CL10-1 and CL10-2: the trustee guide, split by sale date, with the 2026 owner-occupant conditions listed', () => {
   const g = playbookByKey('caforeclosure')!;
   // (calows4, CL11-1: the 2026 owner-occupant conditions are now their own step, right after this one.)
-  const step = g.steps.find((s) => s.title === 'Sales held through December 31, 2026: buyers who will live there')!.detail;
+  const step = g.steps.find((s) => s.title === 'Sales held through December 31, 2026: the live-in buyer exception')!.detail;
   it('the key facts: the general rule, then a row for each sale date', () => {
     const rows = g.glance.filter((x) => /1 to 4 unit/.test(x.label));
     expect(rows.map((x) => x.label)).toEqual(['1 to 4 unit homes', '1 to 4 units: sales from January 1, 2027', '1 to 4 units: sales through December 31, 2026']);

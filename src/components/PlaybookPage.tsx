@@ -121,7 +121,7 @@ export function sections(p: Playbook): DrillSection[] {
       summary: `${p.steps.length} steps, ${/sid|lien/.test(p.key) ? 'from the sale list to being repaid (or asking for a deed)' : /short|reo|listing/.test(p.key) ? 'from finding it to closing' : 'from finding it to taking possession'}`,
       content: () => (
         <ol className="steps-rich">
-          {p.steps.map((s) => <li key={s.title}><strong>{s.title}</strong><span><Cited text={s.detail} plain={boldNumbers} />{s.link && <> <a href={s.link.href}>{s.link.label}&nbsp;→</a></>}</span></li>)}
+          {p.steps.map((s) => <li key={s.title} className={s.wide ? 'step-wide' : undefined}><strong>{s.title}</strong><span><Cited text={s.detail} plain={boldNumbers} />{s.link && <> <a href={s.link.href}>{s.link.label}&nbsp;→</a></>}</span></li>)}
         </ol>
       ),
     },

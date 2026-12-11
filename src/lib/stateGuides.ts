@@ -226,7 +226,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       label: "1 to 4 units: sales through December 31, 2026",
-      value: "The earlier version of the law applies. People who will live in the home are eligible bidders too, and a winning bidder who will live there may make the sale final at once: see “Sales held through December 31, 2026: buyers who will live there” in Step by step."
+      value: "The earlier version of the law applies. People who will live in the home are eligible bidders too, and a winning bidder who will live there may make the sale final at once: see “Sales held through December 31, 2026: the live-in buyer exception” in Step by step."
     },
     {
       label: "Liens",
@@ -264,10 +264,12 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "For 1 to 4 unit homes, wait for finality",
+      wide: true,
       detail: "For a 1 to 4 unit home, the sale is not final for at least 15 days (Civ 2924m). If you’re buying to rent or resell, plan on waiting 15 to 45 days for the sale to become final. During that time, an eligible tenant or other eligible bidder can send a bid or a notice that they intend to bid. If one does, a tenant can match, and other eligible bidders can beat, your bid until 45 days after the sale (Civ 2924m). Title stays with the former owner until the sale is final (Civ 2924m(f)), and you don’t get the trustee’s deed, so don’t take possession or start work. Once the deed is recorded on time, the sale counts as complete from 8 a.m. on the sale day (Civ 2924h(c)). From January 1, 2027, this covers sales under a first deed of trust or mortgage, even if you’ll live in one unit: the law has no exception for that (Civ 2924m(a)). A sale held through December 31, 2026 falls under the earlier version of 2924m: see the next step."
     },
     {
-      title: "Sales held through December 31, 2026: buyers who will live there",
+      title: "Sales held through December 31, 2026: the live-in buyer exception",
+      wide: true,
       detail: "Under the earlier version of 2924m, the sale is final at once if the winning bidder meets all of these (Civ 2924m(a)(1), (c)(1) and 2924h(c), as in effect through 2026): (1) they are a person, not a company; (2) they will move in as their primary residence within 60 days after the trustee’s deed is recorded, and stay at least a year; (3) they are not the borrower (trustor), the borrower’s child, spouse or parent, or the grantor of a living trust named on the title when the notice of default was recorded; (4) they are not the borrower’s employee, officer or member, or an owner of a borrower that’s a company (unless it’s publicly traded); (5) they are not buying as someone else’s agent; and (6) they give the trustee their own affidavit or declaration saying so. Deadline for the affidavit: at the sale, or to the trustee by 5 p.m. on the next business day. That exception is for a buyer who will occupy the home: if you’re buying to rent or resell, plan on the 15 to 45 days. If you will live in one unit, ask the trustee in writing which version applies to your sale and whether the exception does.*"
     },
     {

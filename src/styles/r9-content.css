@@ -163,6 +163,14 @@
   .steps-rich:has(> :nth-child(7):last-child) > li, .risk-list:has(> :nth-child(7):last-child) > li { grid-column: span 3; }
   .steps-rich:has(> :nth-child(7):last-child) > li:nth-child(n+5), .risk-list:has(> :nth-child(7):last-child) > li:nth-child(n+5) { grid-column: span 4; }
 }
+/* A guide with long steps (marked wide: only California's trustee-sale guide, 10 steps with steps 7 and 8 wide): 4 cards a
+   row, a wide card taking two of them, so the long steps aren’t narrow columns over empty cards (rows 4 | 2+wide | wide+2).
+   The doubled class outranks the card-count rules in review-guides.css. */
+@media (min-width: 1301px) {
+  .steps-rich.steps-rich:has(> li.step-wide) { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .steps-rich:has(> li.step-wide) > li { grid-column: span 3; }
+  .steps-rich:has(> li.step-wide) > li.step-wide { grid-column: span 6; }
+}
 @media (min-width: 861px) and (max-width: 1300px) {
   /* Not four cards: those sit on a two-column grid here (2 + 2). */
   .steps-rich > li:last-child:nth-child(3n+1):not(:nth-child(4)), .risk-list > li:last-child:nth-child(3n+1):not(:nth-child(4)) { grid-column: 1 / -1; }
