@@ -81,10 +81,10 @@ describe('T12-F1: a confirmed “No redemption” on a rent or commercial plan c
     confirm('t1', true);
     for (const plan of ['rent', 'commercial']) {
       const t = box('court', plan, 'CA', 't1');
-      expect(t).toContain('If that changes, <button type="button" class="linkish">undo the confirmation</button>; the deal packet then asks what the notice of sale says.');
+      expect(t).toContain('If that’s wrong, <button type="button" class="linkish">undo the confirmation</button>; the deal packet then asks what the notice of sale says.');
       expect(t).not.toContain('in Fix and sell.');
     }
-    expect(box('court', 'flip', 'CA', 't1')).toContain('If that changes, press “Undo”, under the redemption rule above.');
+    expect(box('court', 'flip', 'CA', 't1')).toContain('If that’s wrong, press “Undo”, under the redemption rule above.'); // (calows6, CL13-3)
     expect(calculatorPageSource).toContain('undoCaCourtNoneConfirm(dealId)');
   });
   it('the Undo takes back only the confirmation, restores the rows and reopens the notice-of-sale question', () => {
@@ -126,7 +126,7 @@ describe('CL12-5: the packet “Yes” line says how to change it', () => {
     press(seed({ id: 'y1', kind: 'court', stage: 'contract' }, courtWon(), '2026-12-05', numbers('y1', 12)), YES);
     expect(read('y1', DAY).rows).toContain(CA_COURT_RED_YES);
     const t = box('court', 'flip', 'CA', 'y1');
-    expect(t).toContain('You get a certificate of sale first. If that’s wrong, remove the “Notice of sale: sold subject to redemption” row in the deal packet’s Key dates and answer again.</li>');
+    expect(t).toContain('You get a certificate of sale first (CCP 729.040). If that’s wrong, remove the “Notice of sale: sold subject to redemption” row in the deal packet’s Key dates and answer again.</li>');
     expect(box('court', 'rent', 'CA', 'y1')).toContain('remove the “Notice of sale: sold subject to redemption” row');
   });
 });
@@ -202,7 +202,7 @@ describe('CL12-2 and CL12-3: the kept-row note', () => {
 
 describe('CL12-4: the loan hint follows the notice-of-sale question', () => {
   it('while the question is open, the hint names both outcomes; once settled, it follows the answer', () => {
-    expect(CA_COURT_LOAN_IF).toBe('You get a certificate of sale first, or a deed of sale once you pay, depending on whether the notice of sale says the sale is subject to redemption (CCP 729.010, 701.660). Lenders usually won’t lend until you have the deed*, so any loan is a refinance after that. Ask yours about its waiting period.');
+    expect(CA_COURT_LOAN_IF).toBe('If the notice of sale says the sale is subject to redemption (CCP 729.010), you get a certificate of sale first and the deed of sale only after the redemption period, if no one redeems (CCP 729.040, 729.080); if it doesn’t, the levying officer gives you a deed of sale once you’ve paid (CCP 701.660). Lenders usually won’t lend until you have the deed*, so any loan is a refinance after that. Ask yours about its waiting period.');
     expect(bidCalculatorSource).toContain("ownDeal && beforeDeed(ownDeal) ? caCourtUnconfirmed(ownDeal) ? CA_COURT_LOAN_IF : 'You’ve won a certificate of sale, not the deed.");
     expect(holdCalculatorsSource).toContain("sealed === 'cert' ? certIf ? CA_COURT_LOAN_IF : 'You’ve won a certificate of sale, not the deed.");
     expect(holdCalculatorsSource.match(/caCourtUnconfirmed\(od\)/g)!.length).toBe(2);

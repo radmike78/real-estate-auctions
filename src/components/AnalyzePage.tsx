@@ -1,4 +1,4 @@
-import { redeemedDeal, sidClosedNote, washoeTaxWhen, irsPayLater, irsMonthEnd, lienRowUnsure, prettyDay, nvNow, treasurerGave, sidBeforePayNear as sidBeforePay, sellerShort, taxPayState, unpaidAfterSale, sidState, sidPending, deedOnRecord, beforeDeed, beforeWhat, clarkPayDay, clarkWinnerPast, nvLienDueLikelyPassed, nvLienDueToday, paidAtWin, liveIn, stageLabel, stageOf, finishedDeal } from '../lib/dealStage';
+import { redeemedDeal, sidClosedNote, washoeTaxWhen, irsPayLater, irsMonthEnd, lienRowUnsure, prettyDay, nvNow, treasurerGave, sidBeforePayNear as sidBeforePay, sellerShort, taxPayState, unpaidAfterSale, sidState, sidPending, deedOnRecord, beforeWhat, clarkPayDay, clarkWinnerPast, nvLienDueLikelyPassed, nvLienDueToday, paidAtWin, liveIn, stageLabel, stageOf, finishedDeal } from '../lib/dealStage';
 import { CONFIRMED_EVENT } from '../lib/calcConfirmation';
 import { planNow, practiceLienDeal, roadmapNextStep } from '../lib/planNext';
 import { lienDealFor, planPath, progressChanged } from '../lib/roadmapState';
@@ -18,7 +18,7 @@ import { useMarkStep, stepEyebrow } from '../lib/path';
 import { dropStateLead, getMyState, nameYourState, useMyState, setMyState } from '../lib/myState';
 import { STATES, countyName, stateByCode, type StateCode } from '../lib/regions';
 import { CURRENT_KEY, KEPT_NOTE_KEY, makeRealDeal, OPENED_KEY, clearLienDraftNumbers, keepUnsavedDraft, movedFrom, noteStateMove, savingPractice, PLANS, calcTabFor, checklistFor, carryDraftNumbers, clearDraftNumbers, cleanDeal, forgetDeal, nextStamp, restoreDraftNumbers, kindLabel, kindsFor, loadDeals, plansFor, saveDeals, withPlan, type Deal, type Plan, type Prefill, type SaleKind } from '../lib/analyze';
-import { checkAdvice, loadPacket, NO_PRICE_AFTER, overdueIntro, pricePhase, sameDate, sidDeadline } from '../lib/dealPacket';
+import { checkAdvice, loadPacket, noDeedOf, NO_PRICE_AFTER, overdueIntro, pricePhase, sameDate, sidDeadline } from '../lib/dealPacket';
 import CheckFold from './CheckFold';
 import { linkLabel } from '../lib/linkLabel';
 import { worksheetDownPct, investorProfile, commercialLoanStart } from '../lib/myPlan';
@@ -453,7 +453,7 @@ export default function AnalyzePage({ plan, prefill }: { plan?: Plan; prefill?: 
     if (sd.kind === 'lien' && stageOf(sd) === 'contract' && !paidAtWin(sd)) return { text: `You were picked. If you haven’t paid yet, pay ${sd.state === 'NV' ? (sd.county === 'Clark' ? 'by 10:00 a.m. Nevada time the business day after the sale (Clark County Treasurer; after a Thursday sale that may be the next Monday*)' : 'before 10 a.m. Nevada time on the payment deadline (by default the day after the sale, NRS 271.560)') : 'by the payment deadline'}; check the date in the deal packet, and mark it handled in the deal packet’s Your next action once you’ve paid. These numbers are a check, not a decision.`, packet: true };
     const ph = pricePhase(sd);
     if (ph === 'agreed') return { text: `You’ve already agreed on a price, so these numbers are a check, not a decision. ${NO_PRICE_AFTER.agreed}` };
-    if (ph) return { text: `You’ve already ${['listing', 'reo', 'short'].includes(sd.kind) ? 'bought it' : 'won it'}, so these numbers are a check, not a decision. ${checkAdvice('them', !!beforeDeed(sd))}` };
+    if (ph) return { text: `You’ve already ${['listing', 'reo', 'short'].includes(sd.kind) ? 'bought it' : 'won it'}, so these numbers are a check, not a decision. ${checkAdvice('them', noDeedOf(sd))}` };
     if (sd.kind === 'lien' && ['contract', 'closed', 'owned'].includes(stageOf(sd))) return { text: `You ${stageOf(sd) === 'contract' ? 'were picked for this certificate' : 'already hold this certificate'}, so these numbers are a check, not a decision. If they don’t work, talk to your attorney and advisors about your options: each person’s situation decides which fits.` };
     return null;
   })();
