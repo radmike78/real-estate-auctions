@@ -171,6 +171,15 @@
   .steps-rich:has(> li.step-wide) > li { grid-column: span 3; }
   .steps-rich:has(> li.step-wide) > li.step-wide { grid-column: span 6; }
 }
+/* calows6 (CL13-4): the same guide on the three-column band (861 to 1300px). A 6-column grid: a card spans 2 and a wide card 3,
+   and the cards after the wide ones span 3, so the rows read 3 | 3 | wide+wide | 2 (1 to 6, 7 and 8, then 9 and 10) with no
+   long step beside a mostly blank card and no empty slot. Still the full page width; only lists with a wide step. */
+@media (min-width: 861px) and (max-width: 1300px) {
+  .steps-rich.steps-rich:has(> li.step-wide) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .steps-rich.steps-rich:has(> li.step-wide) > li { grid-column: span 2; }
+  .steps-rich.steps-rich:has(> li.step-wide) > li.step-wide,
+  .steps-rich.steps-rich:has(> li.step-wide) > li.step-wide ~ li:not(.step-wide) { grid-column: span 3; }
+}
 @media (min-width: 861px) and (max-width: 1300px) {
   /* Not four cards: those sit on a two-column grid here (2 + 2). */
   .steps-rich > li:last-child:nth-child(3n+1):not(:nth-child(4)), .risk-list > li:last-child:nth-child(3n+1):not(:nth-child(4)) { grid-column: 1 / -1; }

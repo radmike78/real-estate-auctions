@@ -695,8 +695,21 @@ export function renameMerged<T extends { what: string; when: string; own?: boole
   const keep = idx.find((k) => !!rows[k].resolved) ?? idx.find((k) => !!rows[k].when) ?? idx[0];
   return rows.flatMap((x, k) => (!hit(x) ? [x] : k === keep ? [sameDate(x, to) ? x : { ...x, what: to }] : []));
 }
+/** The reader's follow-up answer on a California court sale the notice says is subject to redemption (cafix14, T14-F1):
+ *  the sale's proceeds covered the debt with interest and costs, so the redemption period is 3 months (CCP 729.030(a)). */
+export const CA_COURT_PAID_YES = 'Sale proceeds: covered the debt (3-month redemption)';
+/** …or that isn't confirmed (they didn't, or the reader isn't sure): the steps count the 1-year period (CCP 729.030(b)). */
+export const CA_COURT_PAID_NO = 'Sale proceeds: not confirmed to cover the debt (1-year redemption)';
+/** A California court sale's follow-up answer from its packet, read only with a "Yes" notice-of-sale answer ('' until
+ *  given, and once that answer is taken back). Handled rows only, as caCourtAnswer; both somehow marked counts as the
+ *  longer period. */
+export const caCourtPaidAnswer = (id?: string): 'paid' | 'unpaid' | '' => {
+  if (!id || caCourtAnswer(id) !== 'yes') return '';
+  const rows = loadPacketRaw(`analyzed:${id}`).dates.filter((x) => !x.own && !!x.resolved);
+  return rows.some((x) => sameDate(x, CA_COURT_PAID_NO)) ? 'unpaid' : rows.some((x) => sameDate(x, CA_COURT_PAID_YES)) ? 'paid' : '';
+};
 /** The answer rows, which are never a date task or the Next line of their own (an un-ticked one is an answer taken back). */
-export const CA_COURT_ANSWER_ROWS = [CA_COURT_RED_YES, CA_COURT_RED_NO];
+export const CA_COURT_ANSWER_ROWS = [CA_COURT_RED_YES, CA_COURT_RED_NO, CA_COURT_PAID_YES, CA_COURT_PAID_NO];
 /** The notice-of-sale answer in words, for Fix and sell and the packet. */
 export const caCourtAnswerWords = (a: 'yes' | 'no'): string => (a === 'no' ? 'the notice of sale doesn’t say the sale is subject to redemption, or that you got a deed of sale (CCP 701.660)' : 'the notice of sale says the sale is subject to redemption (CCP 729.010)');
 /** A California court sale's rule picked by the reader in Fix and sell (a menu pick, or "custom" for a typed wait), or ''. */
@@ -811,6 +824,14 @@ export function caCourtConflict(d: { id?: string; state?: Deal['state']; kind?: 
   const i = sanitizeInputs(raw, BLANK_INPUTS);
   if (!pick && !i.redemptionChecked) return '';
   const rule = redemptionRule({ state: 'CA', kind: 'court', id: d.id }, i);
+  // (cafix14, T14-F1: the follow-up answer on whether the sale paid the debt wins over a period length picked there.)
+  const pa = caCourtPaidAnswer(d.id);
+  if (a === 'yes' && pa && caRuleAgrees(a, rule, i.redemptionMonths) && (pa === 'paid' ? rule === 'caJudicialShort' : rule === 'caJudicialPaid')) {
+    const label = `“${offeredRedemptionRules('CA', 'court')[rule]?.label ?? rule}”`;
+    const said = pa === 'paid' ? 'the sale’s proceeds covered the debt with interest and costs (3 months, CCP 729.030)' : 'it isn’t confirmed the sale’s proceeds covered the debt with interest and costs (1 year, CCP 729.030)';
+    return fixAndSellShown(d.id) ? `Fix and sell disagrees with your answer: you marked that ${said}, but its numbers (Analyze) use ${label}, the rule you ${pick ? 'picked' : 'confirmed'} there. These dates and steps follow your answer here; pick “${offeredRedemptionRules('CA', 'court')[pa === 'paid' ? 'caJudicialPaid' : 'caJudicialShort']?.label}” in Fix and sell so the numbers agree, or, if the answer is wrong, remove its row here and answer again.`
+      : `Your answer here and your earlier Fix and sell pick disagree: you marked that ${said}, but you picked ${label} earlier, in Fix and sell. These dates and steps follow your answer here; if the answer is wrong, remove its row here and answer again.`;
+  }
   if (caRuleAgrees(a, rule, i.redemptionMonths)) return '';
   const used = rule === 'custom' ? `your own ${waitWords(Math.round(i.redemptionMonths * 10) / 10)}` : `“${offeredRedemptionRules('CA', 'court')[rule]?.label ?? rule}”`;
   return `Fix and sell disagrees with your answer: you marked that ${caCourtAnswerWords(a)}, but its numbers (Analyze) use ${used}, the rule you ${pick ? 'picked' : 'confirmed'} there. These dates and steps follow the notice of sale; pick ${a === 'no' ? '“No redemption”' : 'the redemption rule that applies'} in Fix and sell so the numbers agree, or, if the answer is wrong, remove its row here and answer again.`;
@@ -819,13 +840,43 @@ export function caCourtConflict(d: { id?: string; state?: Deal['state']; kind?: 
  *  from the notice of sale): its redemption wording stays conditional, and its steps ask. */
 export const caCourtUnconfirmed = (d: { state?: Deal['state']; kind: Deal['kind']; id?: string }): boolean => d.state === 'CA' && d.kind === 'court' && caRedemption(d) && caCourtAnswer(d.id) === '';
 /** The loan hint on a won California court sale while the notice-of-sale question is open (caCourtUnconfirmed): the
- *  certificate isn't certain yet, so the hint says both outcomes (CCP 729.010, 729.040; a deed of sale otherwise, 701.660). */
-export const CA_COURT_LOAN_IF = 'You get a certificate of sale first, or a deed of sale once you pay, depending on whether the notice of sale says the sale is subject to redemption (CCP 729.010, 701.660). Lenders usually won’t lend until you have the deed*, so any loan is a refinance after that. Ask yours about its waiting period.';
+ *  certificate isn't certain yet, so the hint says which outcome goes with which answer (CCP 729.010, 729.040; a deed of
+ *  sale otherwise, 701.660; calows6, C13-F1 and CL13-1). */
+export const CA_COURT_LOAN_IF = 'If the notice of sale says the sale is subject to redemption (CCP 729.010), you get a certificate of sale first and the deed of sale only after the redemption period, if no one redeems (CCP 729.040, 729.080); if it doesn’t, the levying officer gives you a deed of sale once you’ve paid (CCP 701.660). Lenders usually won’t lend until you have the deed*, so any loan is a refinance after that. Ask yours about its waiting period.';
 /** "If the notice of sale says …": the condition a California court sale's redemption wording carries until it's answered. */
 export const CA_COURT_IF = 'only if the notice of sale says the property is sold subject to the right of redemption (CCP 729.010)';
-/** A California court sale's redemption period in months: 3 with "debt paid" picked in Fix and sell, else 1 year (the longer
- *  period, as Analyze starts with; CCP 729.030). */
-export const caCourtMonths = (d: { id?: string }): 3 | 12 => (savedRule({ state: 'CA', kind: 'court', id: d.id, plan: 'flip' }) === 'caJudicialPaid' ? 3 : 12);
+/** A California court sale's redemption period in months (CCP 729.030): the packet's follow-up answer when given (cafix14,
+ *  T14-F1: it wins over Fix and sell, as the notice-of-sale answer does), else 3 with "debt paid" picked in Fix and sell,
+ *  else 1 year (the longer period, as Analyze starts with). */
+export const caCourtMonths = (d: { id?: string }): 3 | 12 => ((pa) => (pa ? (pa === 'paid' ? 3 : 12) : savedRule({ state: 'CA', kind: 'court', id: d.id, plan: 'flip' }) === 'caJudicialPaid' ? 3 : 12))(caCourtPaidAnswer(d.id));
+/** Where a California court sale's period length comes from: the packet's follow-up answer, or Fix and sell ('fs', with or
+ *  without a "debt paid" pick). */
+export const caCourtMonthsFrom = (d: { id?: string }): 'packet' | 'fs' => (caCourtPaidAnswer(d.id) ? 'packet' : 'fs');
+/** The 3-month date after a Sale day (CCP 729.030(a)), counted as redemptionEnd counts months. */
+export const caThreeMonthDay = (sd: string): string => {
+  const t = new Date(`${sd}T12:00:00`);
+  const m = (t.getMonth() + 3) % 12;
+  t.setMonth(t.getMonth() + 3);
+  if (t.getMonth() !== m) t.setDate(0);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+};
+/**
+ * cafix14, T14-F1: a California court sale's typed "Redemption period ends" that falls on or after the 3-month date but
+ * before the 1-year end the steps count (`law`). That date is lawful when the sale's proceeds covered the debt (CCP
+ * 729.030(a)), so it isn't called earlier than the law allows: the note says why the steps count 1 year and how to answer.
+ * '' for any other deal or date (then the plain note applies).
+ */
+export function caCourtThreeMonthNote(d: { id?: string; state?: Deal['state']; kind: Deal['kind']; plan?: Deal['plan'] }, p: PacketData, typed: string, law: string): string {
+  if (d.state !== 'CA' || d.kind !== 'court' || !d.id || !typed || !law || typed >= law || !caRedemption(d) || caCourtMonths(d) !== 12) return '';
+  const sd = p.dates.find((x) => sameDate(x, 'Sale day') && x.when)?.when;
+  if (!sd || typed < caThreeMonthDay(sd)) return '';
+  const pa = caCourtPaidAnswer(d.id);
+  const how = pa === 'unpaid' ? `You marked that this isn’t confirmed (the “${CA_COURT_PAID_NO}” row); if the notice or your attorney confirms it, remove that row and answer again.`
+    : fixAndSellShown(d.id, d.plan) ? 'If the notice or your attorney confirms it, pick “debt paid” in Fix and sell, and the 3-month end applies.'
+    : caCourtAnswer(d.id) === 'yes' ? 'If the notice or your attorney confirms it, answer “The sale paid the debt” when the deal packet asks (in Your next action), and the 3-month end applies.'
+    : 'Answer the notice-of-sale question in Your next action first; if the sale is subject to redemption, the deal packet then asks whether the sale paid the debt.';
+  return `This date is before ${prettyDay(law)}, the end these steps count: 1 year after the Sale day. The period is 3 months only if the sale’s proceeds covered the debt with interest and costs (CCP 729.030). ${how} If the date here is a mistake, change it.`;
+}
 
 /** A redemption wait typed in Fix and sell for this deal (a what-if its price is built on). */
 function typedWait(d: Pick<Deal, 'state' | 'kind'> & { id?: string; plan?: Deal['plan'] }): boolean {
@@ -836,6 +887,23 @@ function typedWait(d: Pick<Deal, 'state' | 'kind'> & { id?: string; plan?: Deal[
   // Only a wait someone can actually redeem in (not your what-if on a sale with no right of redemption).
   return Math.round(i.redemptionMonths * 10) > 0 && redemptionWho(d, i) !== null;
 }
+
+/** Whether this deal's Fix and sell numbers (and their rule menu) are on its Analyze page: only on a flip plan. A deal
+ *  that can't be found keeps the Fix and sell wording. (calows6, T13-F1: a rent or commercial plan, which may be locked,
+ *  isn't pointed to a page it doesn't show.) */
+const fixAndSellShown = (dealId?: string, plan?: Deal['plan']): boolean => {
+  const pl = plan ?? (dealId ? loadDeals().find((x) => x.id === dealId)?.plan : undefined);
+  return pl === undefined || pl === 'flip';
+};
+/** Whether a California court deal's packet asks the notice-of-sale question now (caCourtTask: won and paid, or at the
+ *  certificate stage), rather than once it's won and paid. */
+export const caCourtAsksNow = (dealId?: string): boolean => {
+  const d = dealId ? loadDeals().find((x) => x.id === dealId) : undefined;
+  if (!d) return false;
+  const st = stageOf(d);
+  // (cafix14, T14-F2: at Owned, before the deed, the question is asked too, as at the certificate stage.)
+  return (st === 'contract' && paidAtWin(d)) || st === 'closed' || (st === 'owned' && !soldOf(d));
+};
 
 /** What to do about it, the same in Analyze and the packet. */
 export const RENT_WAIT_ADVICE = 'These numbers start the rent right away: count that time’s holding costs, with no rent, in your budget (for example under Possession costs)';
@@ -849,8 +917,8 @@ export function rentWaitNote(state: string | null | undefined, kind: string | nu
   if (state === 'NV' && kind === 'court') return 'After a Nevada sheriff’s sale the owner, or a creditor with a later judgment or mortgage lien, can redeem for 1 year, and whoever lives there may generally keep using the property until then (NRS 21.200, 21.210, 21.240)*. If a tenant rents it, you’re entitled to that rent during the year, but it’s subtracted from what you’re repaid if someone redeems (NRS 21.250).';
   if (state === 'CA' && kind === 'hoa') return 'After a California HOA foreclosure sale the former owner can redeem for 90 days, and the trustee’s deed comes only after that (Civil Code 5715(b); CCP 729.035, 729.080). Until then you’re entitled to the rents or the value of their use, but they come off what you’re repaid if someone redeems (CCP 729.060, 729.090)*.';
   if (state === 'CA' && kind === 'court' && dealId && !caRedemption({ state: 'CA', kind: 'court', id: dealId })) return null;
-  if (state === 'CA' && kind === 'court' && dealId && caCourtUnconfirmed({ state: 'CA', kind: 'court', id: dealId })) return `A California court sale has a redemption period ${CA_COURT_IF}: then the former owner can redeem for 1 year, or 3 months if the sale paid the debt with interest and costs, and the deed of sale comes only after that (CCP 729.030, 729.080)${caCourtMonths({ id: dealId }) === 3 ? ' (you picked 3 months in Fix and sell)' : ''}, and until then you’re entitled to the rents or the value of their use, but they come off what you’re repaid if someone redeems (CCP 729.060, 729.090). If the notice doesn’t say so, the levying officer gives you a deed of sale once you pay (CCP 701.660): answer in the deal packet, or pick “No redemption” in Fix and sell and confirm it there with “I’ve checked the records”.`;
-  if (state === 'CA' && kind === 'court') return `After a California court sale subject to redemption the former owner can redeem for 1 year, or 3 months if the sale paid the debt with interest and costs, and the deed of sale comes only after that (CCP 729.030, 729.080)${dealId && caCourtMonths({ id: dealId }) === 3 ? ' (you picked 3 months in Fix and sell)' : ''}. Until then you’re entitled to the rents or the value of their use, but they come off what you’re repaid if someone redeems (CCP 729.060, 729.090).`;
+  if (state === 'CA' && kind === 'court' && dealId && caCourtUnconfirmed({ state: 'CA', kind: 'court', id: dealId })) return `A California court sale has a redemption period ${CA_COURT_IF}: then the former owner can redeem for 1 year, or 3 months if the sale paid the debt with interest and costs, and the deed of sale comes only after that (CCP 729.030, 729.080)${caCourtMonths({ id: dealId }) === 3 ? ' (you picked 3 months in Fix and sell)' : ''}, and until then you’re entitled to the rents or the value of their use, but they come off what you’re repaid if someone redeems (CCP 729.060, 729.090). If the notice doesn’t say so, the levying officer gives you a deed of sale once you pay (CCP 701.660): ${fixAndSellShown(dealId) ? 'answer in the deal packet, or pick “No redemption” in Fix and sell and confirm it there with “I’ve checked the records”' : `answer the notice-of-sale question in the deal packet${caCourtAsksNow(dealId) ? '' : ' once you’ve won and paid (it asks then)'}`}.`;
+  if (state === 'CA' && kind === 'court') return `After a California court sale subject to redemption the former owner can redeem for 1 year, or 3 months if the sale paid the debt with interest and costs, and the deed of sale comes only after that (CCP 729.030, 729.080)${dealId && caCourtMonths({ id: dealId }) === 3 ? (caCourtMonthsFrom({ id: dealId }) === 'packet' ? ' (you marked in the deal packet that the sale paid the debt: 3 months)' : ' (you picked 3 months in Fix and sell)') : ''}. Until then you’re entitled to the rents or the value of their use, but they come off what you’re repaid if someone redeems (CCP 729.060, 729.090).`;
   if (state === 'NV' && kind === 'hoa') return 'After a Nevada HOA sale the former owner, or a lender whose recorded loan ranked below the HOA’s lien, can redeem for 60 days, and you get the deed only after that (NRS 116.31166).';
   if (kind === 'irs') return 'After an IRS sale the owner, or anyone with an interest in the property or a lien on it, can redeem for 180 days, and you get the deed only after that (26 U.S.C. 6337(b), 6338).';
   return null;
@@ -965,8 +1033,15 @@ export function dateGuide(d: Pick<Deal, 'kind' | 'state'> & { plan?: Deal['plan'
   // California (leginfo.legislature.ca.gov): an HOA sale's 90 days (Civil Code 5715(b), CCP 729.035); a court sale's 3
   // months if the sale paid the debt with interest and costs, else 1 year (CCP 729.030); only the judgment debtor or a
   // successor in interest may redeem (729.020), at the price CCP 729.060 sets.
+  // (calows6, T13-F1: "debt paid" can be picked only in Fix and sell, shown on a flip plan; on a rent or commercial plan,
+  //  which may be locked, the reader types the 3-month end into the row instead.)
+  const caFs = !(d.state === 'CA' && d.kind === 'court') || fixAndSellShown(d.id, d.plan);
+  // (cafix14, T14-F1: there, the deal packet asks whether the sale paid the debt once the notice-of-sale answer is "Yes",
+  //  and that answer sets the end; a typed date alone doesn't.)
+  const caPaid = d.state === 'CA' && d.kind === 'court' ? caCourtPaidAnswer(d.id) : '';
+  const caDebtPaidHow = caFs ? 'if the notice or your attorney confirms that, pick “debt paid” in Fix and sell' : caCourtUnconfirmed(d) ? 'if the notice or your attorney confirms that, answer it in the deal packet: once you’ve answered that the notice says the sale is subject to redemption, it asks whether the sale paid the debt; CCP 729.030' : 'if the notice or your attorney confirms that, answer “The sale paid the debt” when the deal packet asks, in Your next action; CCP 729.030';
   const caEnds = caCert
-    ? { what: 'Redemption period ends', when: d.kind === 'hoa' ? '90 days after the sale.' : caCourtUnconfirmed(d) ? `Only if the notice of sale says the property is sold subject to the right of redemption (CCP 729.010(b)(1)): then ${caCourtMonths(d) === 3 ? '3 months after the sale (you picked “debt paid” in Fix and sell), or 1 year if the sale’s proceeds didn’t cover the debt with interest and costs' : '1 year after the sale, or 3 months if the sale’s proceeds covered the debt with interest and costs (if the notice or your attorney confirms that, pick “debt paid” in Fix and sell)'}. If it doesn’t say so, there’s no redemption period: the levying officer gives you a deed of sale once you pay (CCP 701.660). Answer the question in Your next action (or pick “No redemption” in Fix and sell and confirm it there with “I’ve checked the records”), and the plain deed steps follow.` : caCourtMonths(d) === 3 ? '3 months after the sale (you picked “debt paid” in Fix and sell: the sale’s proceeds covered the debt with interest and costs). If they didn’t, it’s 1 year.' : '1 year after the sale, or 3 months if the sale’s proceeds covered the debt with interest and costs (if the notice or your attorney confirms that, pick “debt paid” in Fix and sell).', who: d.kind === 'hoa' ? 'The former owner, or a successor in interest' : 'The former owner (the judgment debtor), or a successor in interest', todo: 'Secure, insure and maintain the property; remodeling before it ends puts that money at risk if someone redeems. Keep receipts for taxes, assessments, fire insurance, upkeep, repairs and payments on earlier liens: a redemption repays reasonable amounts of these with interest, less any rents or the value of your use, which can be offset (CCP 729.060).', missed: `After it ends, no one can redeem under that law, and the ${d.kind === 'hoa' ? 'trustee’s deed' : 'deed of sale'} can follow if no one redeemed (CCP 729.080(a)).`, why: d.kind === 'hoa' ? 'Civil Code 5715(b); CCP 729.035' : 'CCP 729.010, 729.020 and 729.030' }
+    ? { what: 'Redemption period ends', when: d.kind === 'hoa' ? '90 days after the sale.' : caCourtUnconfirmed(d) ? `Only if the notice of sale says the property is sold subject to the right of redemption (CCP 729.010(b)(1)): then ${caCourtMonths(d) === 3 ? '3 months after the sale (you picked “debt paid” in Fix and sell), or 1 year if the sale’s proceeds didn’t cover the debt with interest and costs' : `1 year after the sale, or 3 months if the sale’s proceeds covered the debt with interest and costs (${caDebtPaidHow})`}. If it doesn’t say so, there’s no redemption period: the levying officer gives you a deed of sale once you pay (CCP 701.660). Answer the question in Your next action${caFs ? ' (or pick “No redemption” in Fix and sell and confirm it there with “I’ve checked the records”)' : ''}, and the plain deed steps follow.` : caPaid === 'paid' ? `3 months after the sale (you marked in the deal packet that the sale’s proceeds covered the debt with interest and costs; CCP 729.030). If they didn’t, it’s 1 year: remove the “${CA_COURT_PAID_YES}” row in Key dates and answer again.` : caPaid === 'unpaid' ? `1 year after the sale (you marked in the deal packet that it isn’t confirmed the sale’s proceeds covered the debt with interest and costs). If the notice or your attorney confirms they did, it’s 3 months: remove the “${CA_COURT_PAID_NO}” row in Key dates and answer again (CCP 729.030).` : caCourtMonths(d) === 3 ? '3 months after the sale (you picked “debt paid” in Fix and sell: the sale’s proceeds covered the debt with interest and costs). If they didn’t, it’s 1 year.' : `1 year after the sale, or 3 months if the sale’s proceeds covered the debt with interest and costs (${caDebtPaidHow}).`, who: d.kind === 'hoa' ? 'The former owner, or a successor in interest' : 'The former owner (the judgment debtor), or a successor in interest', todo: 'Secure, insure and maintain the property; remodeling before it ends puts that money at risk if someone redeems. Keep receipts for taxes, assessments, fire insurance, upkeep, repairs and payments on earlier liens: a redemption repays reasonable amounts of these with interest, less any rents or the value of your use, which can be offset (CCP 729.060).', missed: `After it ends, no one can redeem under that law, and the ${d.kind === 'hoa' ? 'trustee’s deed' : 'deed of sale'} can follow if no one redeemed (CCP 729.080(a)).`, why: d.kind === 'hoa' ? 'Civil Code 5715(b); CCP 729.035' : 'CCP 729.010, 729.020 and 729.030' }
     : null;
   // An IRS sale: 180 days for the owner or anyone with an interest in it (26 U.S.C. 6337(b)).
   const irsEnds = d.kind === 'irs' ? { what: 'Redemption period ends', when: '180 days after the sale.', who: 'The owner, or anyone with an interest in the property or a lien on it', todo: 'Secure, insure and maintain the property; remodeling before it ends puts that money at risk. A redemption repays your price plus 20% a year, compounded daily, not taxes or upkeep you pay.', missed: 'After it ends, it can’t be redeemed under that law, and the deed can follow.*', why: '26 U.S.C. 6337(b)(1) and (2)' } : null;
@@ -1064,10 +1139,10 @@ export const CASH_SHORT_AFTER: Record<'agreed' | 'owed' | 'paid', string> = {
 
 /** Where a fixed price's advice is shown: the kind of sale and state (what a winner who doesn't pay faces), and whether
  * the deed is still ahead (a redemption period: no renting or selling yet). */
-export type SettledContext = { kind?: string; state?: string; county?: string; noDeed?: boolean; /** A won bid's payment deadline that passed unpaid (its date). */ payOverdue?: string; /** The packet already said the deadline passed, on the line above. */ overdueSaid?: boolean; /** The payment and penalty are said elsewhere on the screen (the result at your price): don't repeat them. */ quiet?: boolean };
+export type SettledContext = { kind?: string; state?: string; county?: string; noDeed?: NoDeed; /** A won bid's payment deadline that passed unpaid (its date). */ payOverdue?: string; /** The packet already said the deadline passed, on the line above. */ overdueSaid?: boolean; /** The payment and penalty are said elsewhere on the screen (the result at your price): don't repeat them. */ quiet?: boolean };
 
 /** The context for a deal. */
-export const settledCtx = (d: Deal): SettledContext => ({ kind: d.kind, state: d.state, county: d.county, noDeed: !!beforeDeed(d), payOverdue: pricePhase(d) === 'owed' ? paymentPassed(d) || undefined : undefined });
+export const settledCtx = (d: Deal): SettledContext => ({ kind: d.kind, state: d.state, county: d.county, noDeed: noDeedOf(d), payOverdue: pricePhase(d) === 'owed' ? paymentPassed(d) || undefined : undefined });
 
 /** What a Nevada winner who doesn't pay the bid faces, by kind of sale. */
 export const defaultWords = (c: SettledContext = {}): string => {
@@ -1127,7 +1202,14 @@ export const NO_PRICE_AFTER: Record<'agreed' | 'owed' | 'paid', string> = {
 
 /** NO_PRICE_AFTER for this sale: what not paying costs, and no renting or selling before the deed. */
 /** One wording for checking the numbers after a win or purchase, and for what to wait for before the deed. */
-export const checkAdvice = (what: string, noDeed = false): string => (noDeed
+/** Before the deed: true, or 'if' while a California court sale's notice-of-sale question is open (whether there's a
+ *  redemption period at all isn't known yet; calows6, CL13-2). */
+export type NoDeed = boolean | 'if';
+/** NoDeed for a deal: false once the deed is in hand (or none comes first), 'if' while caCourtUnconfirmed. */
+export const noDeedOf = (d: Pick<Deal, 'kind'> & { state?: Deal['state']; id?: string; plan?: Deal['plan'] }): NoDeed => (!beforeDeed(d) ? false : caCourtUnconfirmed(d) ? 'if' : true);
+export const checkAdvice = (what: string, noDeed: NoDeed = false): string => (noDeed === 'if'
+  ? `Check ${what} against evidence. Until any redemption period ends (the notice of sale says whether there is one) and the deed is yours, ask your attorney before renting, selling or remodeling; once it’s yours, ${OPTIONS}`
+  : noDeed
   ? `Check ${what} against evidence. Until the redemption period ends and the deed is yours, ask your attorney before renting, selling or remodeling; once it’s yours, ${OPTIONS}`
   : `Check ${what} against evidence, then ${OPTIONS}`);
 
@@ -1696,6 +1778,8 @@ export function packetSections(d: Deal, p: PacketData = loadPacket(`analyzed:${d
     if (!certificateFirst(d) || redeemedIn(pk) || !sameDate(x, 'Redemption period ends')) return '';
     if (!effEnd) return ' (the date you entered; enter the Sale day to check it against the law)';
     const can = effEnd < todayHere ? 'someone could redeem until' : 'someone can redeem until';
+    // (cafix14, T14-F1: a California court sale's 3-month date: 1 year only until the reader says the sale paid the debt.)
+    if (x.when < effEnd && caCourtThreeMonthNote(d, pk, x.when, effEnd)) return ` (the date you entered; ${can} ${prettyDay(effEnd)}, 1 year after the sale, unless the sale’s proceeds covered the debt with interest and costs: then 3 months, CCP 729.030)`;
     if (x.when < effEnd) return ` (the date you entered; ${can} ${prettyDay(effEnd)}, the law’s end after this sale)`;
     return lawEnd && x.when > lawEnd ? ` (the date you entered, later than the law’s end of ${prettyDay(lawEnd)})` : '';
   };

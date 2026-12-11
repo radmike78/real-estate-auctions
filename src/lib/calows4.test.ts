@@ -162,9 +162,9 @@ describe('T11-F2, CL11-5 and CL11-6: Before you commit (California only)', () =>
   it('CL11-6 court, confirmed in Fix and sell: names the Undo and where it is', () => {
     seed({ id: 'b1', kind: 'court', stage: 'contract' }, courtWon(), '2026-12-05', numbers('b1', 0, { pick: 'none' }));
     confirm('b1', true);
-    expect(box('court', 'flip', 'CA', 'b1')).toContain('(CCP 701.660). If that changes, press “Undo”, under the redemption rule above.');
+    expect(box('court', 'flip', 'CA', 'b1')).toContain('(CCP 701.660). If that’s wrong, press “Undo”, under the redemption rule above.'); // (calows6, CL13-3)
     // (calows5 T12-F1: on a rent plan, Fix and sell isn't shown, so the Undo is right here.)
-    expect(box('court', 'rent', 'CA', 'b1')).toContain('(CCP 701.660). If that changes, <button type="button" class="linkish">undo the confirmation</button>; the deal packet then asks what the notice of sale says.');
+    expect(box('court', 'rent', 'CA', 'b1')).toContain('(CCP 701.660). If that’s wrong, <button type="button" class="linkish">undo the confirmation</button>; the deal packet then asks what the notice of sale says.');
     expect(box('court', 'flip', 'CA', 'b1')).not.toContain('Undo it there');
   });
   it('CL11-6 court, answered in the packet: “No” names its row; “Yes” says where it was marked', () => {

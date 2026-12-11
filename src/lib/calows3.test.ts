@@ -197,7 +197,7 @@ describe('CL10-3, CL10-5 and CL10-7: Before you commit (California only)', () =>
     confirm('d1', true);
     const t = box('court', 'flip', 'CA', 'd1');
     expect(t).toContain('Check these now that you won it');
-    expect(t).toContain('you confirmed in Fix and sell that the notice of sale doesn’t say the sale is subject to redemption, so the levying officer gives you a deed of sale once you pay (CCP 701.660). If that changes, press “Undo”, under the redemption rule above.'); // (calows4, CL11-6)
+    expect(t).toContain('you confirmed in Fix and sell that the notice of sale doesn’t say the sale is subject to redemption, so the levying officer gives you a deed of sale once you pay (CCP 701.660). If that’s wrong, press “Undo”, under the redemption rule above.'); // (calows4, CL11-6; calows6, CL13-3)
     expect(t).not.toContain('Any right to buy it back');
     expect(t).not.toContain('Whether the notice of sale says');
   });

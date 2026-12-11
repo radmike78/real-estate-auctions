@@ -1,4 +1,4 @@
-import { CA_COURT_LOAN_IF, caCourtUnconfirmed, caCourtAnswer, caCourtAnswerWords, caRuleAgrees, followCaCourtAnswer, syncCaCourtNoneRows, cashShortAfter, noPriceAfter, owedWords, pricePhase, type SettledContext, noRedemptionWords, shortestRedemptionMonths, shortestRedemptionWords, shorterThanLaw, waitWords } from '../lib/dealPacket';
+import { CA_COURT_LOAN_IF, caCourtUnconfirmed, noDeedOf, caCourtAnswer, caCourtAnswerWords, caRuleAgrees, followCaCourtAnswer, syncCaCourtNoneRows, cashShortAfter, noPriceAfter, owedWords, pricePhase, type SettledContext, noRedemptionWords, shortestRedemptionMonths, shortestRedemptionWords, shorterThanLaw, waitWords } from '../lib/dealPacket';
 import { loadDeals, type Deal } from '../lib/analyze';
 import { beforeDeed, certificateFirst, redeemedWin, paymentPassed, redemptionPast, savedStageOf, sealedBid } from '../lib/dealStage';
 
@@ -200,7 +200,7 @@ export default function BidCalculator({ propertyId, saveAs, defaults = START_INP
     : { bid: 'bid', Bid: 'Bid', opening: 'opening bid', Opening: 'Opening bid', max: 'Your maximum bid', day: 'on auction day' };
   const region = useCalcRegion();
   // What a winner who doesn't pay faces, and whether the deed is still ahead, for the after-price advice.
-  const sctx: SettledContext = { kind: saleKind, state: region.state ?? undefined, county: ownDeal?.county, payOverdue: phase === 'owed' && ownDeal ? paymentPassed(ownDeal) || undefined : undefined, noDeed: !!ownDeal && wonBid && !!beforeDeed(ownDeal) };
+  const sctx: SettledContext = { kind: saleKind, state: region.state ?? undefined, county: ownDeal?.county, payOverdue: phase === 'owed' && ownDeal ? paymentPassed(ownDeal) || undefined : undefined, noDeed: !!ownDeal && wonBid && noDeedOf(ownDeal) };
   // Your area's city, when it's in this deal's county (a city rate, such as the City of Riverside's).
   const myArea = getMyArea();
   const tax = transferTaxFor(region.state, region.county, myArea && myArea.state === region.state && myArea.county === region.county ? myArea.city : null);
