@@ -21,8 +21,9 @@ export interface Playbook {
   plain?: string;
   forSale: boolean;
   glance: { label: string; value: string }[];
-  /** `link`: a page on this site the step names (shown after its text). */
-  steps: { title: string; detail: string; link?: { label: string; href: string } }[];
+  /** `link`: a page on this site the step names (shown after its text). `wide`: a long step that takes two columns on a
+   *  wide screen, so it isn't a narrow column with empty cards beside it (see styles/r9-content.css). */
+  steps: { title: string; detail: string; link?: { label: string; href: string }; wide?: boolean }[];
   survives: { wipedOut: string[]; mayStay: string[] };
   mistakes: { mistake: string; prevent: string }[];
   example: { title: string; story: string; lesson: string };

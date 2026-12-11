@@ -652,6 +652,20 @@ function caCourtNoneConfirmed(id?: string): boolean {
   const raw = read(`fsf.bid.analyzed-${id}.v1`);
   return !!raw && typeof raw === 'object' && !!sanitizeInputs(raw, BLANK_INPUTS).redemptionChecked;
 }
+/** Takes back "No redemption" confirmed in Fix and sell on a California court sale, as Fix and sell's own "Undo" does
+ *  (only the confirmation: the rule picked there stays), and restores the packet's redemption rows the confirmation
+ *  tidied (syncCaCourtNoneRows). For Analyze on a rent or commercial plan, where Fix and sell (and its Undo) isn't
+ *  shown. Returns whether anything changed. Any other deal, or one not confirmed that way: nothing. */
+export function undoCaCourtNoneConfirm(id?: string): boolean {
+  const d = id ? loadDeals().find((x) => x.id === id) : undefined;
+  if (!id || !d || d.state !== 'CA' || d.kind !== 'court' || !caCourtNoneConfirmed(id) || caCourtAnswer(id)) return false;
+  const key = `fsf.bid.analyzed-${id}.v1`;
+  const raw = read(key);
+  if (!raw || typeof raw !== 'object') return false;
+  try { localStorage.setItem(key, JSON.stringify({ ...(raw as object), redemptionChecked: 0 })); } catch { return false; }
+  try { syncCaCourtNoneRows({ id, state: 'CA', kind: 'court' }); } catch { /* the rows stay as they were */ }
+  return true;
+}
 /** A California court sale whose Fix and sell numbers use "No redemption" without the reader confirming it: the steps
  *  still ask the notice-of-sale question, and say the pick isn't confirmed. */
 export function caCourtNoneUnconfirmed(id?: string): boolean {
@@ -771,7 +785,17 @@ export function syncCaCourtNoneRows(d: { id?: string; state?: Deal['state']; kin
 export function caCourtKeptRowNote(d: { id?: string; state?: Deal['state']; kind?: Deal['kind'] | string }, x: PacketDate): string {
   if (!d.id || d.state !== 'CA' || d.kind !== 'court' || x.own || !['Redemption period ends', 'Deed delivered (if no one redeemed)'].some((w) => sameDate(x, w))) return '';
   if (caRedemption({ state: 'CA', kind: 'court', id: d.id })) return '';
-  const why = (x.who ?? '').trim() ? 'you added a note to it' : x.when ? 'you entered a date for it' : x.resolved ? 'you marked it handled' : '';
+  const who = (x.who ?? '').trim();
+  // (The deed row: there is still a deed, the deed of sale (CCP 701.660), so the note points to the row that tracks its
+  //  recording, "Deed or certificate recorded", when the packet has it, instead of calling the deed moot.)
+  if (sameDate(x, 'Deed delivered (if no one redeemed)')) {
+    const rec = loadPacketRaw(`analyzed:${d.id}`).dates.some((r) => !r.own && sameDate(r, 'Deed or certificate recorded')) ? 'Deed or certificate recorded' : '';
+    const lead = `There’s no redemption period on this sale, so you get a deed of sale once you pay (CCP 701.660)${rec ? `; its recording is tracked in the “${rec}” row` : ''}.`;
+    return x.resolved ? `${lead} This row is kept because you marked it handled; remove it if you no longer need it.`
+      : x.when ? `${lead} This row is kept because you entered a date for it: ${rec ? `move the date to the “${rec}” row and remove this one, or mark this row handled once the deed of sale is recorded` : 'mark it handled once the deed of sale is recorded, or remove it if you no longer need it'}.`
+      : who ? `${lead} This row is kept because you filled in who handles it (“${who}”); remove it if you no longer need it.` : '';
+  }
+  const why = who ? `you filled in who handles it (“${who}”)` : x.when ? 'you entered a date for it' : x.resolved ? 'you marked it handled' : '';
   return why ? `There’s no redemption period on this sale, so this row no longer applies to it. It’s kept because ${why}; remove it if you no longer need it.` : '';
 }
 /** The reader's own Fix and sell rule disagrees with the packet's answer on a California court sale: one plain line for
@@ -794,6 +818,9 @@ export function caCourtConflict(d: { id?: string; state?: Deal['state']; kind?: 
 /** A California court sale counted as subject to redemption only by default (Fix and sell's rule, not the reader's answer
  *  from the notice of sale): its redemption wording stays conditional, and its steps ask. */
 export const caCourtUnconfirmed = (d: { state?: Deal['state']; kind: Deal['kind']; id?: string }): boolean => d.state === 'CA' && d.kind === 'court' && caRedemption(d) && caCourtAnswer(d.id) === '';
+/** The loan hint on a won California court sale while the notice-of-sale question is open (caCourtUnconfirmed): the
+ *  certificate isn't certain yet, so the hint says both outcomes (CCP 729.010, 729.040; a deed of sale otherwise, 701.660). */
+export const CA_COURT_LOAN_IF = 'You get a certificate of sale first, or a deed of sale once you pay, depending on whether the notice of sale says the sale is subject to redemption (CCP 729.010, 701.660). Lenders usually won’t lend until you have the deed*, so any loan is a refinance after that. Ask yours about its waiting period.';
 /** "If the notice of sale says …": the condition a California court sale's redemption wording carries until it's answered. */
 export const CA_COURT_IF = 'only if the notice of sale says the property is sold subject to the right of redemption (CCP 729.010)';
 /** A California court sale's redemption period in months: 3 with "debt paid" picked in Fix and sell, else 1 year (the longer

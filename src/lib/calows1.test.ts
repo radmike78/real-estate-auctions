@@ -176,7 +176,7 @@ describe('CA8 CC F1 and CL8-10: the trustee guide leads with the 15/45-day rule,
   // (calows3, CL10-1: the glance row is now split by sale date into three rows; this joins them in order.)
   const glance = g.glance.filter((x) => /1 to 4 unit/.test(x.label)).map((x) => x.value).join(' ');
   // (calows4, CL11-1: the 2026 owner-occupant conditions are now their own step, right after this one; joined here in order.)
-  const step = ['For 1 to 4 unit homes, wait for finality', 'Sales held through December 31, 2026: buyers who will live there'].map((t) => playbookByKey('caforeclosure')!.steps.find((s) => s.title === t)!.detail).join(' ');
+  const step = ['For 1 to 4 unit homes, wait for finality', 'Sales held through December 31, 2026: the live-in buyer exception'].map((t) => playbookByKey('caforeclosure')!.steps.find((s) => s.title === t)!.detail).join(' ');
   it('glance row', () => {
     expect(glance).toMatch(/^The sale is not final right away for a 1 to 4 unit home: eligible bidders \(eligible tenants/);
     expect(glance.indexOf('15 days')).toBeLessThan(glance.indexOf('first deed of trust'));

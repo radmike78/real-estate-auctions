@@ -93,14 +93,16 @@ describe('CL11-2: the packet’s “No” answer keeps a redemption row the read
     const rows = [...courtWon().slice(0, 3), row(RED, '', false, 'me'), row(DEED_AFTER_WAIT, '2027-01-04')];
     const n = press(seed({ id: 'n5', kind: 'court', stage: 'contract' }, rows, '2026-12-05', numbers('n5', 12)), NO);
     const red = n.p.dates.find((x) => x.what === RED)!;
-    expect(caCourtKeptRowNote(n.d, red)).toBe('There’s no redemption period on this sale, so this row no longer applies to it. It’s kept because you added a note to it; remove it if you no longer need it.');
-    expect(caCourtKeptRowNote(n.d, n.p.dates.find((x) => x.what === DEED_AFTER_WAIT)!)).toContain('It’s kept because you entered a date for it;');
+    // (calows5 CL12-3: “you filled in who handles it”, not “you added a note to it”.)
+    expect(caCourtKeptRowNote(n.d, red)).toBe('There’s no redemption period on this sale, so this row no longer applies to it. It’s kept because you filled in who handles it (“me”); remove it if you no longer need it.');
+    // (calows5 CL12-2: the deed row points to the deed of sale's recording row.)
+    expect(caCourtKeptRowNote(n.d, n.p.dates.find((x) => x.what === DEED_AFTER_WAIT)!)).toContain('This row is kept because you entered a date for it: move the date to the “Deed or certificate recorded” row');
     expect(caCourtKeptRowNote(n.d, n.p.dates.find((x) => x.what === 'Sale day')!)).toBe('');
     // (Fix and sell's confirmed “No redemption”: the same line.)
     seed({ id: 'n6', kind: 'court', stage: 'contract' }, [...courtWon().slice(0, 3), row(RED, '', false, 'me'), row(DEED_AFTER_WAIT)], '2026-12-05', numbers('n6', 0, { pick: 'none' }));
     confirm('n6', true);
     const c = read('n6', DAY);
-    expect(caCourtKeptRowNote(c.d, c.p.dates.find((x) => x.what === RED)!)).toContain('It’s kept because you added a note to it');
+    expect(caCourtKeptRowNote(c.d, c.p.dates.find((x) => x.what === RED)!)).toContain('It’s kept because you filled in who handles it (“me”)'); // (calows5 CL12-3)
     // (Subject to redemption, the question still open, CA HOA and Nevada: no line.)
     const open = seed({ id: 'n7', kind: 'court', stage: 'contract' }, rows, '2026-12-05', numbers('n7', 12));
     expect(caCourtKeptRowNote(open.d, open.p.dates.find((x) => x.what === RED)!)).toBe('');
@@ -161,7 +163,8 @@ describe('T11-F2, CL11-5 and CL11-6: Before you commit (California only)', () =>
     seed({ id: 'b1', kind: 'court', stage: 'contract' }, courtWon(), '2026-12-05', numbers('b1', 0, { pick: 'none' }));
     confirm('b1', true);
     expect(box('court', 'flip', 'CA', 'b1')).toContain('(CCP 701.660). If that changes, press “Undo”, under the redemption rule above.');
-    expect(box('court', 'rent', 'CA', 'b1')).toContain('(CCP 701.660). If that changes, press “Undo” under the redemption rule in Fix and sell.');
+    // (calows5 T12-F1: on a rent plan, Fix and sell isn't shown, so the Undo is right here.)
+    expect(box('court', 'rent', 'CA', 'b1')).toContain('(CCP 701.660). If that changes, <button type="button" class="linkish">undo the confirmation</button>; the deal packet then asks what the notice of sale says.');
     expect(box('court', 'flip', 'CA', 'b1')).not.toContain('Undo it there');
   });
   it('CL11-6 court, answered in the packet: “No” names its row; “Yes” says where it was marked', () => {
@@ -179,10 +182,10 @@ describe('CL11-1: the trustee guide leads with the investor’s wait; the 2026 o
   const g = playbookByKey('caforeclosure')!;
   const titles = g.steps.map((s) => s.title);
   const wait = g.steps.find((s) => s.title === 'For 1 to 4 unit homes, wait for finality')!.detail;
-  const occ = g.steps.find((s) => s.title === 'Sales held through December 31, 2026: buyers who will live there')!.detail;
+  const occ = g.steps.find((s) => s.title === 'Sales held through December 31, 2026: the live-in buyer exception')!.detail;
   it('the steps, in order', () => {
     const i = titles.indexOf('For 1 to 4 unit homes, wait for finality');
-    expect(titles[i + 1]).toBe('Sales held through December 31, 2026: buyers who will live there');
+    expect(titles[i + 1]).toBe('Sales held through December 31, 2026: the live-in buyer exception');
     expect(titles[i + 2]).toBe('Get and record the trustee’s deed');
   });
   it('the wait step: the general rule, then the rent-or-resell line, then the windows', () => {
@@ -200,7 +203,7 @@ describe('CL11-1: the trustee guide leads with the investor’s wait; the 2026 o
     for (const k of ['(2) they will move in as their primary residence within 60 days', '(3) they are not the borrower (trustor)', '(4) they are not the borrower’s employee', '(5) they are not buying as someone else’s agent;', '(6) they give the trustee their own affidavit or declaration saying so.', 'Deadline for the affidavit: at the sale, or to the trustee by 5 p.m. on the next business day.', 'if you’re buying to rent or resell, plan on the 15 to 45 days.', 'ask the trustee in writing which version applies to your sale and whether the exception does.*']) expect(occ).toContain(k);
   });
   it('the key-facts row points to the new step', () => {
-    expect(g.glance.find((x) => x.label === '1 to 4 units: sales through December 31, 2026')!.value).toMatch(/see “Sales held through December 31, 2026: buyers who will live there” in Step by step\.$/);
+    expect(g.glance.find((x) => x.label === '1 to 4 units: sales through December 31, 2026')!.value).toMatch(/see “Sales held through December 31, 2026: the live-in buyer exception” in Step by step\.$/);
   });
 });
 
