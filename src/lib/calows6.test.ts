@@ -76,7 +76,8 @@ const box = (kind: string, plan = 'flip', st = 'CA', dealId?: string) => { if (!
 const guideRed = (id: string) => dateGuide(loadDeals().find((x) => x.id === id)!).find((g) => g.what === RED)!.when;
 const FS_NONE = 'pick “No redemption” in Fix and sell';
 const FS_PAID = 'pick “debt paid” in Fix and sell';
-const TYPE_IT = 'if the notice or your attorney confirms that, type that date, 3 months after the sale, into the “Redemption period ends” row in Key dates yourself; CCP 729.030';
+const TYPE_IT_OPEN = 'if the notice or your attorney confirms that, answer it in the deal packet: once you’ve answered that the notice says the sale is subject to redemption, it asks whether the sale paid the debt; CCP 729.030';
+const TYPE_IT = 'if the notice or your attorney confirms that, answer “The sale paid the debt” when the deal packet asks, in Your next action; CCP 729.030';
 
 describe('T13-F1: a rent or commercial plan isn’t pointed to Fix and sell', () => {
   it('rent wait note: the packet question, said for when it asks; flip keeps the Fix and sell pointer', () => {
@@ -96,11 +97,13 @@ describe('T13-F1: a rent or commercial plan isn’t pointed to Fix and sell', ()
     seed({ id: 'r4', kind: 'court', stage: 'contract', plan: 'rent', state: 'NV', county: 'Clark' }, courtWon(), '2026-12-05', numbers('r4', 12));
     expect(rentWaitNote('NV', 'court', 'r4')).toMatch(/^After a Nevada sheriff’s sale/);
   });
-  it('the “Redemption period ends” guide row: type the 3-month date into the row; flip keeps “debt paid”', () => {
+  // (cafix14, T14-F1: a typed date alone isn't accepted as the 3-month end, so the row now points to the packet's
+  //  follow-up question on whether the sale paid the debt, instead of to typing the date.)
+  it('the “Redemption period ends” guide row: the packet’s question on the debt; flip keeps “debt paid”', () => {
     for (const plan of ['rent', 'commercial'] as const) {
       seed({ id: 'g1', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('g1', 12));
       const w = guideRed('g1');
-      expect(w).toContain(TYPE_IT);
+      expect(w).toContain(TYPE_IT_OPEN);
       expect(w).not.toContain(FS_PAID);
       expect(w).not.toContain(FS_NONE);
       expect(w).toContain('Answer the question in Your next action, and the plain deed steps follow.');

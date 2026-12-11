@@ -11,7 +11,7 @@ import { nvHoliday } from './time';
 import { CURRENT_KEY, DEAL_STAGES, isDealStage, loadDeals, saveDeals, type Deal, type DealStage } from './analyze';
 import { investorProfile } from './myPlan';
 import { cleanBuyBox, EMPTY_BUY_BOX } from './toolkit';
-import { bidTyped, CONTRACT_ROWS, calendarReady, calendarRows, dateRowComplete, sale90, capSid, challenge90Ahead, challengeEnded, sidDeadline, flipSaleLine, savePacket, irsWithoutRedemption, caRedemption, caCourtMonths, caCourtUnconfirmed, caCourtNoneUnconfirmed, CA_COURT_RED_YES, CA_COURT_RED_NO, CA_COURT_ANSWER_ROWS, ca2924m, caWindowEnd, caWindowWords, caNotice, withCaWindows, CA_INTENT_ROW, CA_BID_ROW, CA_NOTICE_ROW, CA_OUTBID_ROW, RECORDED_ROWS, sameEvent, windowEnded, sameDate, registrationRow, ownNamed, handledCopy, sidSiteFor, sidSamePayee, sidPayee, sidNamed, type RowRef, roleTitleFor, loadPacket, calendarComplete, nextDate, savedNumbers, hasSavedNumbers, flipBudget, suggestedDates, type PacketData, onPacketSaved } from './dealPacket';
+import { bidTyped, CONTRACT_ROWS, calendarReady, calendarRows, dateRowComplete, sale90, capSid, challenge90Ahead, challengeEnded, sidDeadline, flipSaleLine, savePacket, irsWithoutRedemption, caRedemption, caCourtMonths, caCourtUnconfirmed, caCourtNoneUnconfirmed, CA_COURT_RED_YES, CA_COURT_RED_NO, CA_COURT_ANSWER_ROWS, CA_COURT_PAID_YES, CA_COURT_PAID_NO, caCourtAnswer, caCourtPaidAnswer, ca2924m, caWindowEnd, caWindowWords, caNotice, withCaWindows, CA_INTENT_ROW, CA_BID_ROW, CA_NOTICE_ROW, CA_OUTBID_ROW, RECORDED_ROWS, sameEvent, windowEnded, sameDate, registrationRow, ownNamed, handledCopy, sidSiteFor, sidSamePayee, sidPayee, sidNamed, type RowRef, roleTitleFor, loadPacket, calendarComplete, nextDate, savedNumbers, hasSavedNumbers, flipBudget, suggestedDates, type PacketData, onPacketSaved } from './dealPacket';
 import { areasFor, loadLog, type EvidenceLog } from './evidence';
 import { loadOwned, type Owned } from './owned';
 import { proGuideByKey } from './proGuide';
@@ -1170,6 +1170,23 @@ function caCourtTask(d: Deal, p: PacketData, now: Date, n: string): PlanTask | u
     /* (an earlier answer taken back, un-ticked, goes; a recording row a "No" renamed becomes the certificate's again) */
     record: { label: 'It says the sale is subject to redemption: mark it', row: { when: today, what: CA_COURT_RED_YES, who: 'The notice of sale', resolved: true }, drops: [CA_COURT_RED_NO], renames: { from: 'Deed or certificate recorded', to: 'Certificate of sale recorded' } } });
 }
+/**
+ * cafix14, T14-F1: a California court sale the notice says is subject to redemption, on a plan where Fix and sell (and its
+ * "debt paid" pick) isn't shown (rent or commercial): whether the sale's proceeds covered the debt with interest and costs,
+ * which makes the redemption period 3 months instead of 1 year (CCP 729.030). "It didn't, or I'm not sure" keeps the longer
+ * period. The answer (caCourtPaidAnswer) sets the end everywhere: Key dates, the wait step, reminders and the redemption
+ * button. Undefined for any other deal, once answered, or once the period is marked over, the deed in hand, or redeemed.
+ */
+function caCourtPaidTask(d: Deal, p: PacketData, now: Date, n: string): PlanTask | undefined {
+  if (!d.id || d.state !== 'CA' || d.kind !== 'court' || !d.plan || d.plan === 'flip' || caCourtAnswer(d.id) !== 'yes' || caCourtPaidAnswer(d.id)) return undefined;
+  if (ticked(p, 'Redemption period ends') || ticked(p, DEED_AFTER_WAIT) || redeemedIn(p)) return undefined;
+  const today = dayOf(d, now);
+  return task({ key: 'ca-court-paid', href: packetHref(d, 'dates'), answer: true, support: [L.pro('attorney')], done: false,
+    label: `Find out whether ${n}’s sale paid the debt: if the sale’s proceeds covered the debt with interest and costs, the redemption period is 3 months after the sale; if not, 1 year (CCP 729.030). The levying officer (usually the sheriff) or your attorney can tell you*`,
+    produces: 'your answer, noted in its deal packet: it sets when the redemption period ends, and when the deed of sale can come. If you’re not sure, choose “It didn’t, or I’m not sure”: the steps then count the longer period, 1 year',
+    tick: { label: 'It didn’t, or I’m not sure: keep 1 year', row: CA_COURT_PAID_NO, who: 'Me', when: today, dropsAll: [CA_COURT_PAID_YES] },
+    record: { label: 'The sale paid the debt: mark it (3 months)', row: { when: today, what: CA_COURT_PAID_YES, who: 'The levying officer or my attorney', resolved: true }, drops: [CA_COURT_PAID_NO] } });
+}
 /** A California court win whose notice-of-sale question is still open (caCourtTask asks it): its stage name and line stay
  *  conditional until the reader answers. */
 function caCourtAsking(d: Pick<Deal, 'kind'> & { state?: Deal['state']; id?: string }): boolean {
@@ -1449,6 +1466,8 @@ export function stageTasks(d: Deal, stage: DealStage = stageOf(d), p: PacketData
       { const t = caFinalTask(d as Deal, p, now, n); if (t && paidIn(p, d)) out.push(t); }
       // (California, a paid court-sale win: whether its notice of sale says it's subject to redemption comes first, CCP 729.010.)
       { const t = caCourtTask(d as Deal, p, now, n); if (t && paidIn(p, d)) out.push(t); }
+      // (cafix14: then, on a rent or commercial plan, whether the sale paid the debt, CCP 729.030.)
+      { const t = caCourtPaidTask(d as Deal, p, now, n); if (t && paidIn(p, d)) out.push(t); }
       if (d.state === 'NV' && d.kind === 'taxSale' && p.dates.some((x) => sameDate(x, SID_VOID_ROW))) return out;
       if (w === 'auction' && !ev('insurance')) area('insurance', `Insure ${n} right away`, certificateFirst(d) ? 'a policy that covers your interest from the day of the sale (ask your insurance agent how to insure a certificate of sale)*, in its evidence log' : 'a policy in your name from the day you own it, in its evidence log', [L.pro('insurance')]);
       if (w === 'auction' && (d.plan === 'flip' || d.plan === 'rent')) out.push(wonPrice(d as Deal, p, n));
@@ -1484,6 +1503,7 @@ export function stageTasks(d: Deal, stage: DealStage = stageOf(d), p: PacketData
     }
     // (California, a court sale at the certificate stage not yet answered: whether its notice says it's subject to redemption, CCP 729.010.)
     { const t = redeemedIn(p) ? undefined : caCourtTask(d as Deal, p, now, n); if (t) out.push(t); }
+    { const t = redeemedIn(p) ? undefined : caCourtPaidTask(d as Deal, p, now, n); if (t) out.push(t); }
     // It was redeemed: collect the payoff (your price plus what the law adds), then it's finished.
     if (certificateFirst(d) && redeemedIn(p)) {
       out.push(task({ key: 'payoff', label: `Collect the redemption money for ${n}`, produces: `the payoff (${d.state === 'NV' && d.kind === 'hoa' ? 'your price plus 1% a month, plus the taxes, assessments, payments on earlier liens (with interest) and needed upkeep you paid: have your receipts ready' : d.state === 'NV' && d.kind === 'court' ? 'your price plus 1% a month, plus the taxes, assessments and payments on earlier liens you paid, with interest, minus any rent you collected, or were entitled to collect, during the wait (NRS 21.210, 21.250): have your receipts ready' : d.state === 'CA' && (d.kind === 'hoa' || d.kind === 'court') ? `your price, plus reasonable amounts you paid for taxes, assessments, fire insurance, upkeep and repairs, and any payment on an earlier lien needed to protect your interest, all with interest at the rate on money judgments, less any rents and profits you received, or the value of your use of the property, which can be offset (CCP 729.060${d.kind === 'hoa' ? ', which CCP 729.035 applies to an HOA sale*' : ''}): have your receipts ready` : d.kind === 'irs' ? 'your price plus interest at 20% a year, compounded daily (26 U.S.C. 6337(b), 6622)' : 'your price plus what the law adds'}) and a receipt. ${d.state === 'CA' && (d.kind === 'hoa' || d.kind === 'court') ? `The person who redeemed deposits the money with ${d.kind === 'court' ? 'the levying officer (usually the sheriff)' : 'whoever ran the sale*'}, who passes it on to you, and a certificate of redemption is recorded (CCP 729.060, 729.080(b)). Ask ${d.kind === 'court' ? 'the sheriff’s civil office' : 'the trustee who ran the sale'} when you’ll be paid.` : d.kind === 'court' ? 'The person who redeemed pays you, or pays the sheriff, who then pays you (NRS 21.230): ask the sheriff’s civil office whether it holds the money.' : d.kind === 'irs' ? 'The person who redeemed pays you; only if you can’t be found in the county is it paid to the IRS for you (26 U.S.C. 6337(b)(2)).' : 'The person who redeemed pays you (NRS 116.31166(3)). If the former owner redeemed, you sign a certificate of redemption for them, which is then recorded (116.31166(5)); if a lender redeemed, whoever ran the sale gives it a deed (116.31166(6)). Ask your attorney which applies.'} Then mark it finished`, href: packetHref(d, 'dates'), tick: { label: `I was repaid for ${n}: mark it finished`, row: REDEEMED_ROW, then: 'passed' }, undo: { label: 'Not redeemed after all? Undo', removeRow: REDEEMED_ROW, ...(!p.dates.some((x) => RECORDED_ROWS.some((r) => sameDate(x, r)) && !!x.resolved) ? { then: 'contract' as DealStage } : {}) }, answer: true, support: [L.pro('attorney')], done: ticked(p, REDEEMED_ROW) }));
@@ -1558,7 +1578,7 @@ export function stageTasks(d: Deal, stage: DealStage = stageOf(d), p: PacketData
 
   if (stage === 'owned') {
     // (A certificate-first deal moved here before the deed: the wait and the deed still come first.)
-    if (wayOf(d) !== 'lien' && certificateFirst(d) && !deedInHand(d) && !redeemedIn(p) && !owned[d.id]?.sold) { const cl = stageTasks(d, 'closed', p, now).filter((t) => !t.done && (t.key === 'redemption-wait' || t.key === 'deed')); const cn = dealNextTask(d, p, now, 'closed'); const ask = cn.key === 'date' && /redeem|redemption/i.test(cn.label) && !cl.some((t) => t.key === cn.key) ? [cn] : []; if (cl.length || ask.length) { out.push(...ask, ...cl.filter((t) => !(ask.length && t.key === 'redemption-wait'))); return out; } }
+    if (wayOf(d) !== 'lien' && certificateFirst(d) && !deedInHand(d) && !redeemedIn(p) && !owned[d.id]?.sold) { const cl = stageTasks(d, 'closed', p, now).filter((t) => !t.done && (t.key === 'redemption-wait' || t.key === 'deed' || /* (cafix14, T14-F2: a California court sale's open questions, as at the certificate stage) */ t.key === 'ca-court-redemption' || t.key === 'ca-court-paid')); const cn = dealNextTask(d, p, now, 'closed'); const ask = cn.key === 'date' && /redeem|redemption/i.test(cn.label) && !cl.some((t) => t.key === cn.key) ? [cn] : []; if (cl.length || ask.length) { out.push(...ask, ...cl.filter((t) => !(ask.length && t.key === 'redemption-wait'))); return out; } }
     if (d.state === 'NV' && d.kind === 'taxSale') { const due = sidPayDue(p, now); if (due) out.push(task({ key: 'sid-pay', label: `Pay off what’s owed on the special improvement district (SID) certificate for ${n}${due.to} by ${prettyDay(due.dl)}, or the sale is void (NRS 361.595(6))${due.also ? `.${due.also.replace(/\.$/, '')}` : ''}${due.dl === sidDeadline(p) && sidClosedNote(d, p, now, due.payee) ? `.${sidClosedNote(d, p, now, due.payee).replace(/\.$/, '')}` : ''}`, produces: 'the payment to the city, town or county’s treasurer, with its receipt, and its affidavit sent to the County Treasurer (NRS 361.595(6)). If you mail the payment, have it arrive by the deadline: don’t count on the postmark*', href: packetHref(d, 'dates'), tick: { label: 'I paid it: mark it handled', row: due.row, setWhen: dayOf(d, now) }, support: [], done: false })); }
     if (d.state === 'NV' && d.kind === 'taxSale' && sidUnasked(d) && !sidAnswered(p)) out.push(sidAffidavitTask(d, p, now, n));
     else if (d.state === 'NV' && d.kind === 'taxSale' && sidState(d) !== 'void' && sidSecondOpen(p, now)) out.push(sidAffidavitTask(d, p, now, n));
@@ -1674,13 +1694,15 @@ function dealNextTask0(d: Deal, p: PacketData, now: Date, stage: DealStage): Pla
   p = fillSealedDay(d, p);
   const t = nextTaskFor(d, p, now, stage);
   // A certificate-first win, paid: the redemption period is running, so someone can redeem any day.
-  return stage === 'contract' && certificateFirst(d) && paidIn(p, d) && !redeemedIn(p) && !handled(p, 'Redemption period ends', now, d) && !t.advance2 && !t.done && t.key !== 'ca-court-redemption' ? { ...t, advance2: redeemButton(d, redeemLabel(d, p, now)) } : t;
+  return stage === 'contract' && certificateFirst(d) && paidIn(p, d) && !redeemedIn(p) && !handled(p, 'Redemption period ends', now, d) && !t.advance2 && !t.done && t.key !== 'ca-court-redemption' && t.key !== 'ca-court-paid' ? { ...t, advance2: redeemButton(d, redeemLabel(d, p, now)) } : t;
 }
 function nextTaskFor(d: Deal, p: PacketData, now: Date, stage: DealStage): PlanTask {
   p = withEffectiveWindows(d, p);
   // A California court sale, won and paid (or at the certificate stage), not yet answered: whether its notice of sale says
   // it's subject to redemption comes first, since that decides the certificate and deed steps (CCP 729.010).
   if (((stage === 'contract' && paidIn(p, d)) || stage === 'closed') && caCourtUnconfirmed(d) && !redeemedIn(p)) { const t = stageTasks(d, stage, p, now).find((x) => x.key === 'ca-court-redemption'); if (t) return t; }
+  // (cafix14: then, on a rent or commercial plan, whether the sale paid the debt, which sets the period's end, CCP 729.030.)
+  if (((stage === 'contract' && paidIn(p, d)) || stage === 'closed') && d.state === 'CA' && d.kind === 'court' && !redeemedIn(p)) { const t = stageTasks(d, stage, p, now).find((x) => x.key === 'ca-court-paid'); if (t) return t; }
   // A certificate-first win left at Won, paid, after its redemption period ended: whether anyone redeemed comes first,
   // as at Certificate of sale recorded.
   if (stage === 'contract' && wayOf(d) !== 'offer' && certificateFirst(d) && paidIn(p, d) && !redeemedIn(p)) {
