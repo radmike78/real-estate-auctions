@@ -82,3 +82,17 @@ export function areaLabel(a: Area): string {
   if (a.county) return `${countyName(a.county)}, ${a.state}`;
   return stateByCode(a.state)?.name ?? a.state;
 }
+
+/** areaLabel in two parts for the header button: the place name, which may be cut short ("Los Ange…"), and the rest,
+ *  which always shows (", CA", or " County, CA" for a county), so the state and whether it's a county stay visible.
+ *  name + rest === areaLabel(a). `short` is what the button shows when even that leaves almost no room: a county's
+ *  " Co., CA" (`when: 'tight'`: the name would show fewer than about 3 letters), or a state's two letters ("CA") in place
+ *  of a cut-off state name (`when: 'cut'`). (calows8, CL16-5.) */
+export function areaLabelParts(a: Area): { name: string; rest: string; short?: { name: string; rest: string; when: 'tight' | 'cut' } } {
+  if (a.city) return { name: a.city, rest: `, ${a.state}` };
+  if (a.county) {
+    const c = countyName(a.county);
+    return c.endsWith(' County') ? { name: a.county, rest: ` County, ${a.state}`, short: { name: a.county, rest: ` Co., ${a.state}`, when: 'tight' } } : { name: c, rest: `, ${a.state}` };
+  }
+  return { name: areaLabel(a), rest: '', short: { name: '', rest: a.state, when: 'cut' } };
+}

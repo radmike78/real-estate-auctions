@@ -2,7 +2,7 @@
 // which county. Saves to the visitor's area (myArea.ts), which the rest of the site follows.
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { areaLabel, areaLong, storedArea, useMyArea, type Area } from '../lib/myArea';
+import { areaLabel, areaLabelParts, areaLong, storedArea, useMyArea, type Area } from '../lib/myArea';
 import { exactPlace, loadPlaces, matchPlaces, type Place } from '../lib/places';
 import { STATES, countyName, type StateCode } from '../lib/regions';
 import { useModal } from '../lib/useModal';
@@ -171,23 +171,43 @@ export function AreaButton() {
   const [area] = useMyArea();
   const [open, setOpen] = useState(false);
   const label = area ? areaLabel(area) : 'Your area';
+  // (calows8, CL16-5: only the place name is cut; ", CA" or " County, CA" always shows. Where even that leaves the name
+  //  almost no room, a county reads " Co., CA", and a cut-off state name gives way to its two letters.)
+  const parts = area ? areaLabelParts(area) : { name: label, rest: '' };
   // While the header is too narrow for the whole name (it ends in "…"), a tooltip shows it in full.
   const long = useRef<HTMLSpanElement>(null);
   const [cut, setCut] = useState(false);
+  const [short, setShort] = useState(false);
+  const when = parts.short?.when;
   useEffect(() => {
     const el = long.current;
     if (!el || typeof ResizeObserver !== 'function') return;
-    const check = () => setCut(el.scrollWidth > el.clientWidth + 1);
+    const check = () => {
+      const c = el.scrollWidth > el.clientWidth + 1;
+      setCut(c);
+      if (c && (when === 'cut' || (when === 'tight' && el.clientWidth < 3 * (parseFloat(getComputedStyle(el).fontSize) || 15)))) setShort(true);
+    };
+    // (The short form stays until the header itself changes size, e.g. the window is resized: then the full form is tried
+    //  again. Only the header's size resets it, never the label's own, so the two can't flip back and forth.)
+    const hdr = el.closest('header');
+    // (After the reset, the label is measured again a frame later, once the full form is drawn.)
+    let first = true;
+    let raf = 0;
+    const reset = () => { if (first) { first = false; return; } setShort(false); cancelAnimationFrame(raf); raf = requestAnimationFrame(check); };
+    setShort(false);
     check();
     const ro = new ResizeObserver(check);
     ro.observe(el);
-    return () => ro.disconnect();
-  }, [label]);
+    const rh = hdr ? new ResizeObserver(reset) : null;
+    rh?.observe(hdr!);
+    return () => { ro.disconnect(); rh?.disconnect(); cancelAnimationFrame(raf); };
+  }, [label, when]);
+  const shown = short && parts.short ? parts.short : parts;
   return (
     <>
-      <button type="button" className="area-btn" onClick={() => setOpen(true)} aria-label={area ? `Your area: ${areaLabel(area)}. Change` : 'Choose your area'} title={cut ? label : undefined}>
+      <button type="button" className="area-btn" onClick={() => setOpen(true)} aria-label={area ? `Your area: ${areaLabel(area)}. Change` : 'Choose your area'} title={cut || (short && !!parts.short) ? label : undefined}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
-        <span ref={long} className="area-long">{label}</span>
+        <span className="area-long"><span ref={long} className="area-name">{shown.name}</span>{shown.rest && <span className="area-rest">{shown.rest}</span>}</span>
         {area && <span className="area-code" aria-hidden>{area.state}</span>}
       </button>
       {open && <AreaDialog onClose={() => setOpen(false)} />}

@@ -2698,6 +2698,11 @@ cite.cite { font-style: normal; font-size: max(0.82em, 15px); color: var(--muted
 /* A long city name ("Rancho Cucamonga, CA") never pushes the header off the side: in the header bar the area button
    gives up room first and its name ends in "…" (the full name is in its label, and in its tooltip while cut). */
 .site-header .area-btn { min-width: 0; }
+/* Only the place name is cut: the state (", CA") and " County" always show, so the button never hides which state or
+   whether it's a county (calows8, CL16-5). */
+.area-btn .area-long { display: inline-flex; min-width: 0; }
+.area-btn .area-name { min-width: 0; }
+.area-btn .area-rest { flex: none; white-space: pre; }
 .area-pick { display: grid; gap: 14px; margin-bottom: 14px; }
 .area-pick fieldset { border: 0; padding: 0; margin: 0; }
 .area-pick legend { font-weight: 700; margin-bottom: 8px; }
