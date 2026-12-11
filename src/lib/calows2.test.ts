@@ -158,15 +158,16 @@ describe('CA9 CC F1: the 30-day losing-bid return applies to sales from January 
   const trustee = (sale: string): Row[] => [row('Sale day', sale, true), row('Payment deadline', sale, true), row(CA_INTENT_ROW), row(CA_BID_ROW), row('Deed recorded')];
   it('the 45-day row is dated both ways', () => {
     const g = dateGuide({ state: 'CA', kind: 'trustee' }).find((x) => x.what === CA_BID_ROW)!;
-    expect(g.todo).toBe('Plan for the chance that a higher eligible bid replaces yours. If it does, for a sale from January 1, 2027 the trustee must return your bid within 30 days after the sale is final (Civil Code 2924m(e)). For an earlier sale the law sets no deadline for returning it: ask the trustee in writing when you’ll get it back.');
+    expect(g.todo).toBe('Plan for the chance that a higher eligible bid replaces yours. If it does, for a sale from January 1, 2027 the trustee must return your bid within 30 days after the sale is final (Civil Code 2924m(e)). For an earlier sale, the law in force when it was held set no deadline for returning it, and whether that 30-day rule also covers such a sale once it becomes final on or after January 1, 2027 is unclear*: ask the trustee in writing when you’ll get it back.'); // (calows3, C10-F1)
     expect(g.why).toBe('Civil Code 2924m(b)(3), (e) for a sale from January 1, 2027; 2924m(c)(4) for an earlier sale; in effect until January 1, 2031');
   });
   it('the 45-day step and the outbid task follow the Sale day', () => {
     const old = press(seed({ id: 'g1', kind: 'trustee', stage: 'contract' }, trustee('2026-12-01'), '2026-12-10'), 'The trustee says an eligible bidder gave notice: mark it');
-    expect(old.t.produces).toContain('If you’re outbid, the law sets no deadline for returning your bid on a sale held before January 1, 2027: ask the trustee in writing when you’ll get it back');
-    expect(old.t.produces).not.toContain('30 days');
+    // (calows3, C10-F1: the 2026 wording now says the 2027 rule's reach is unclear, asterisked.)
+    expect(old.t.produces).toContain('If you’re outbid on a sale held before January 1, 2027, the law in force then set no deadline for returning your bid, and whether the 30-day rule that took effect that day (Civil Code 2924m(e)) covers a sale that becomes final on or after it is unclear*: ask the trustee in writing when you’ll get it back');
+    expect(old.t.produces).not.toContain('within 30 days');
     const oldOut = press(old, 'An eligible bidder outbid me: mark it passed');
-    expect(oldOut.t.produces).toBe('your bid back from the trustee (for a sale held before January 1, 2027, the law sets no deadline for returning it: ask the trustee in writing when you’ll get it back); keep its letter or receipt with the records, and ask an attorney if it doesn’t arrive');
+    expect(oldOut.t.produces).toBe('your bid back from the trustee (for a sale held before January 1, 2027, the law in force then set no deadline for returning it, and whether the 30-day rule that took effect that day, Civil Code 2924m(e), covers a sale that becomes final on or after it is unclear*: ask the trustee in writing when you’ll get it back); keep its letter or receipt with the records, and ask an attorney if it doesn’t arrive');
     const nw = press(seed({ id: 'g2', kind: 'trustee', stage: 'contract' }, trustee('2027-01-08'), '2027-01-12'), 'The trustee says an eligible bidder gave notice: mark it');
     expect(nw.t.produces).toContain('If you’re outbid, the trustee returns your bid within 30 days after the sale is final');
     const nwOut = press(nw, 'An eligible bidder outbid me: mark it passed');
@@ -175,24 +176,26 @@ describe('CA9 CC F1: the 30-day losing-bid return applies to sales from January 
   it('outbid with no Sale day: both versions, dated', () => {
     const r = seed({ id: 'g3', kind: 'trustee', stage: 'passed' }, [row('Sale day'), { ...row(CA_OUTBID_ROW, '2026-12-20'), who: 'The trustee' }], '2026-12-22');
     const t = stageTasks(r.d, 'passed', r.p, r.now).find((x) => x.key === 'bid-back')!;
-    expect(t.produces).toContain('for a sale from January 1, 2027, it must return a losing bid within 30 days after the sale is final, Civil Code 2924m(e); for an earlier sale the law sets no deadline');
+    expect(t.produces).toContain('for a sale from January 1, 2027, it must return a losing bid within 30 days after the sale is final, Civil Code 2924m(e); for an earlier sale the law in force then set no deadline, and whether that 30-day rule covers it once the sale becomes final on or after January 1, 2027 is unclear*: ask the trustee in writing when you’ll get it back)');
   });
 });
 
 describe('CA9 CC F2, F3 and CL9-6: 2924m cites for both versions, the 2026 owner-occupant rule, and the step named', () => {
   const g = JSON.stringify(playbookByKey('caforeclosure'));
-  const glance = g.match(/The sale is not final right away\.[^"]*/)![0];
+  // (calows3, CL10-1: the glance row is now three rows by sale date; joined here in order.)
+  const glance = playbookByKey('caforeclosure')!.glance.filter((x) => /1 to 4 unit/.test(x.label)).map((x) => x.value).join(' ');
   const step = g.match(/For a 1 to 4 unit home, the sale is not final for at least 15 days[^"]*/)![0];
   it('glance row: 2026 owner-occupants listed, no 2027-only cite on the general rule, the step named, no asterisk', () => {
-    expect(glance).toContain('public agencies (and, for a sale held through December 31, 2026, people who will live in the home) have 15 days');
+    expect(glance).toContain('People who will live in the home are eligible bidders too');
     expect(glance).toContain('until the sale is final (Civ 2924m).');
     expect(glance).not.toContain('2924m(b)');
-    expect(glance).toMatch(/falls under the earlier version of the law: see “For 1 to 4 unit homes, wait for finality” in Step by step\.$/);
+    expect(glance).toMatch(/see “For 1 to 4 unit homes, wait for finality” in Step by step\.$/);
     expect(g).toContain('"title":"For 1 to 4 unit homes, wait for finality"');
   });
   it('step: general cite, the bidder’s own affidavit by 5 p.m. the next business day, confirmed (no asterisk there)', () => {
     expect(step).toMatch(/^For a 1 to 4 unit home, the sale is not final for at least 15 days \(Civ 2924m\)\./);
-    expect(step).toContain('gives the trustee their own affidavit or declaration saying so, at the sale or by 5 p.m. on the next business day, makes the sale final at once (Civ 2924m(a)(1), (c)(1) and 2924h(c), as in effect through 2026). That exception is for a buyer who will occupy the home');
+    // (calows3, CL10-2: the same conditions as a numbered list; the 5 p.m. deadline is its own sentence.)
+    expect(step).toContain('(6) they give the trustee their own affidavit or declaration saying so. Deadline for the affidavit: at the sale, or to the trustee by 5 p.m. on the next business day. That exception is for a buyer who will occupy the home');
     expect(step).not.toContain('signed the trustee’s affidavit');
     expect(step).not.toMatch(/final at once\.\*/);
     // (Which version and whether the exception applies to the reader stays a judgment call: asterisked.)
@@ -213,9 +216,10 @@ describe('CA9 CC F4, CL9-1 and CL9-2: Before you commit for California trustee a
   const box = (kind: string, plan = 'flip', st = 'CA') => { fresh(st); return renderToStaticMarkup(createElement(BeforeYouCommit, { plan, state: st as never, saleKind: kind })); };
   it('trustee: the last sentence follows the plan', () => {
     expect(box('trustee')).toContain('Add those weeks (about half a month to 1½ months) to Months to fix and sell, not to Redemption wait.');
+    // (calows3, CL10-7: Commercial now names Months to lease it up and says a larger building isn't covered.)
     for (const plan of ['rent', 'commercial']) {
       const t = box('trustee', plan);
-      expect(t).toContain('Keep that cash free for up to 45 days, and expect rent to start later.');
+      expect(t).toContain(plan === 'rent' ? 'Keep that cash free for up to 45 days, and expect rent to start later.' : 'add those weeks to Months to lease it up and keep that cash free for up to 45 days');
       expect(t).not.toContain('Months to fix and sell');
     }
   });
