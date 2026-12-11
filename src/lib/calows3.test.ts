@@ -111,7 +111,9 @@ describe('C10-F1: an outbid bid on a 2026 sale: no deadline then, the 2027 rule�
     const n = press(seed({ id: 'b1', kind: 'trustee', stage: 'contract' }, trustee('2026-12-01'), '2026-12-10'), 'The trustee says an eligible bidder gave notice: mark it');
     expect(n.t.produces).toContain('If you’re outbid on a sale held before January 1, 2027, the law in force then set no deadline for returning your bid, and whether the 30-day rule that took effect that day (Civil Code 2924m(e)) covers a sale that becomes final on or after it is unclear*: ask the trustee in writing when you’ll get it back');
     const out = press(n, 'An eligible bidder outbid me: mark it passed');
-    expect(out.t.produces).toContain('the law in force then set no deadline for returning it, and whether the 30-day rule that took effect that day, Civil Code 2924m(e), covers a sale that becomes final on or after it is unclear*: ask the trustee in writing');
+    // (calows4, CL11-4: the 2026 deadline note moved out of “You’ll have” into the task’s lead, with the sale’s own date.)
+    expect(out.t.label).toContain('ask the trustee in writing when you’ll get it. Your sale was held on Dec 1, 2026, before January 1, 2027, and the law in force then set no deadline for returning a losing bid. A 30-day deadline took effect on January 1, 2027 (Civil Code 2924m(e)), but whether it covers a sale held before then that becomes final on or after that date is unclear*.');
+    expect(out.t.produces).toBe('your bid back from the trustee; keep its letter or receipt with the records, and ask an attorney if it doesn’t arrive');
   });
   it('a 2027 sale keeps the plain 30-day rule, no asterisk', () => {
     const n = press(seed({ id: 'b2', kind: 'trustee', stage: 'contract' }, trustee('2027-01-08'), '2027-01-12'), 'The trustee says an eligible bidder gave notice: mark it');
@@ -123,7 +125,8 @@ describe('C10-F1: an outbid bid on a 2026 sale: no deadline then, the 2027 rule�
   it('no Sale day: both versions, the 2026 one asterisked', () => {
     const r = seed({ id: 'b3', kind: 'trustee', stage: 'passed' }, [row('Sale day'), row('Outbid by an eligible bidder: get your bid money back from the trustee', '2026-12-20', false, 'The trustee')], '2026-12-22');
     const t = stageTasks(r.d, 'passed', r.p, r.now).find((x) => x.key === 'bid-back')!;
-    expect(t.produces).toContain('for a sale from January 1, 2027, it must return a losing bid within 30 days after the sale is final, Civil Code 2924m(e); for an earlier sale the law in force then set no deadline, and whether that 30-day rule covers it once the sale becomes final on or after January 1, 2027 is unclear*');
+    // (calows4, CL11-4: the 2026 deadline note moved out of “You’ll have” into the task’s lead, with the sale’s own date.)
+    expect(t.label).toContain('For a sale from January 1, 2027, the trustee must return a losing bid within 30 days after the sale is final (Civil Code 2924m(e)). For an earlier sale, the law in force then set no deadline, and whether that 30-day rule covers it once the sale becomes final on or after January 1, 2027 is unclear*.');
   });
 });
 
@@ -152,7 +155,8 @@ describe('T10-F1: a dated certificate row kept on a confirmed “No redemption�
 
 describe('C10-F2, CL10-1 and CL10-2: the trustee guide, split by sale date, with the 2026 owner-occupant conditions listed', () => {
   const g = playbookByKey('caforeclosure')!;
-  const step = g.steps.find((s) => s.title === 'For 1 to 4 unit homes, wait for finality')!.detail;
+  // (calows4, CL11-1: the 2026 owner-occupant conditions are now their own step, right after this one.)
+  const step = g.steps.find((s) => s.title === 'Sales held through December 31, 2026: buyers who will live there')!.detail;
   it('the key facts: the general rule, then a row for each sale date', () => {
     const rows = g.glance.filter((x) => /1 to 4 unit/.test(x.label));
     expect(rows.map((x) => x.label)).toEqual(['1 to 4 unit homes', '1 to 4 units: sales from January 1, 2027', '1 to 4 units: sales through December 31, 2026']);
@@ -180,7 +184,7 @@ describe('CL10-3, CL10-5 and CL10-7: Before you commit (California only)', () =>
   it('CL10-3 tax: who can challenge, the refund leaves out repairs, and many buyers wait', () => {
     const t = box('taxSale');
     expect(t).toContain('Anyone who claims the sale was invalid can still challenge it, though: a petition to the county board of supervisors within 1 year');
-    expect(t).toContain('Then you get back only your price plus county interest, not what you spent on repairs (R&amp;T 3731). Many buyers hold off on repairs until that year passes, and until they can get title insurance.');
+    expect(t).toContain('Then you get back only your price plus county interest, not what you spent on repairs (R&amp;T 3731). Many buyers hold off on repairs until at least 1 year after the tax collector’s deed is executed (signed), and until they can get title insurance.'); // (calows4, CL11-5)
   });
   it('CL10-7 trustee on Commercial: Months to lease it up, and a larger building isn’t covered', () => {
     expect(box('trustee', 'commercial')).toContain('If it’s a 1–4 unit home, add those weeks to Months to lease it up and keep that cash free for up to 45 days; a building of more than 4 units isn’t covered by this wait.');
@@ -193,14 +197,14 @@ describe('CL10-3, CL10-5 and CL10-7: Before you commit (California only)', () =>
     confirm('d1', true);
     const t = box('court', 'flip', 'CA', 'd1');
     expect(t).toContain('Check these now that you won it');
-    expect(t).toContain('you confirmed in Fix and sell that the notice of sale doesn’t say the sale is subject to redemption, so the levying officer gives you a deed of sale once you pay (CCP 701.660). Undo it there if that changes.');
+    expect(t).toContain('you confirmed in Fix and sell that the notice of sale doesn’t say the sale is subject to redemption, so the levying officer gives you a deed of sale once you pay (CCP 701.660). If that changes, press “Undo”, under the redemption rule above.'); // (calows4, CL11-6)
     expect(t).not.toContain('Any right to buy it back');
     expect(t).not.toContain('Whether the notice of sale says');
   });
   it('CL10-5 court answered in the packet: “Yes” names the right; “No” says how to change it', () => {
     const r = seed({ id: 'd2', kind: 'court', stage: 'contract' }, courtWon(), '2026-12-05', numbers('d2', 12));
     press(r, 'It says the sale is subject to redemption: mark it');
-    expect(box('court', 'flip', 'CA', 'd2')).toContain('you marked that the notice of sale says the sale is subject to redemption, so the former owner can redeem for 1 year, or 3 months');
+    expect(box('court', 'flip', 'CA', 'd2')).toContain('you marked in the deal packet that the notice of sale says the sale is subject to redemption, so the former owner can redeem for 1 year, or 3 months'); // (calows4, CL11-6)
   });
   it('other states: unchanged', () => {
     expect(box('court', 'flip', 'NV')).toContain('The right to buy it back:</strong> the former owner (the judgment debtor)');

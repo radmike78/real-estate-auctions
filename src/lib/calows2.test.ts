@@ -167,7 +167,9 @@ describe('CA9 CC F1: the 30-day losing-bid return applies to sales from January 
     expect(old.t.produces).toContain('If you’re outbid on a sale held before January 1, 2027, the law in force then set no deadline for returning your bid, and whether the 30-day rule that took effect that day (Civil Code 2924m(e)) covers a sale that becomes final on or after it is unclear*: ask the trustee in writing when you’ll get it back');
     expect(old.t.produces).not.toContain('within 30 days');
     const oldOut = press(old, 'An eligible bidder outbid me: mark it passed');
-    expect(oldOut.t.produces).toBe('your bid back from the trustee (for a sale held before January 1, 2027, the law in force then set no deadline for returning it, and whether the 30-day rule that took effect that day, Civil Code 2924m(e), covers a sale that becomes final on or after it is unclear*: ask the trustee in writing when you’ll get it back); keep its letter or receipt with the records, and ask an attorney if it doesn’t arrive');
+    // (calows4, CL11-4: the 2026 deadline note moved out of “You’ll have” into the task’s lead, with the sale’s own date.)
+    expect(oldOut.t.label).toContain('ask the trustee in writing when you’ll get it. Your sale was held on Dec 1, 2026, before January 1, 2027, and the law in force then set no deadline for returning a losing bid. A 30-day deadline took effect on January 1, 2027 (Civil Code 2924m(e)), but whether it covers a sale held before then that becomes final on or after that date is unclear*.');
+    expect(oldOut.t.produces).toBe('your bid back from the trustee; keep its letter or receipt with the records, and ask an attorney if it doesn’t arrive');
     const nw = press(seed({ id: 'g2', kind: 'trustee', stage: 'contract' }, trustee('2027-01-08'), '2027-01-12'), 'The trustee says an eligible bidder gave notice: mark it');
     expect(nw.t.produces).toContain('If you’re outbid, the trustee returns your bid within 30 days after the sale is final');
     const nwOut = press(nw, 'An eligible bidder outbid me: mark it passed');
@@ -176,7 +178,9 @@ describe('CA9 CC F1: the 30-day losing-bid return applies to sales from January 
   it('outbid with no Sale day: both versions, dated', () => {
     const r = seed({ id: 'g3', kind: 'trustee', stage: 'passed' }, [row('Sale day'), { ...row(CA_OUTBID_ROW, '2026-12-20'), who: 'The trustee' }], '2026-12-22');
     const t = stageTasks(r.d, 'passed', r.p, r.now).find((x) => x.key === 'bid-back')!;
-    expect(t.produces).toContain('for a sale from January 1, 2027, it must return a losing bid within 30 days after the sale is final, Civil Code 2924m(e); for an earlier sale the law in force then set no deadline, and whether that 30-day rule covers it once the sale becomes final on or after January 1, 2027 is unclear*: ask the trustee in writing when you’ll get it back)');
+    // (calows4, CL11-4: the 2026 deadline note moved out of “You’ll have” into the task’s lead, with the sale’s own date.)
+    expect(t.label).toContain('For a sale from January 1, 2027, the trustee must return a losing bid within 30 days after the sale is final (Civil Code 2924m(e)). For an earlier sale, the law in force then set no deadline, and whether that 30-day rule covers it once the sale becomes final on or after January 1, 2027 is unclear*.');
+    expect(t.produces).toBe('your bid back from the trustee; keep its letter or receipt with the records, and ask an attorney if it doesn’t arrive');
   });
 });
 
@@ -184,12 +188,14 @@ describe('CA9 CC F2, F3 and CL9-6: 2924m cites for both versions, the 2026 owner
   const g = JSON.stringify(playbookByKey('caforeclosure'));
   // (calows3, CL10-1: the glance row is now three rows by sale date; joined here in order.)
   const glance = playbookByKey('caforeclosure')!.glance.filter((x) => /1 to 4 unit/.test(x.label)).map((x) => x.value).join(' ');
-  const step = g.match(/For a 1 to 4 unit home, the sale is not final for at least 15 days[^"]*/)![0];
+  // (calows4, CL11-1: the 2026 owner-occupant conditions are now their own step, right after this one; joined here in order.)
+  const step = ['For 1 to 4 unit homes, wait for finality', 'Sales held through December 31, 2026: buyers who will live there'].map((t) => playbookByKey('caforeclosure')!.steps.find((s) => s.title === t)!.detail).join(' ');
   it('glance row: 2026 owner-occupants listed, no 2027-only cite on the general rule, the step named, no asterisk', () => {
     expect(glance).toContain('People who will live in the home are eligible bidders too');
     expect(glance).toContain('until the sale is final (Civ 2924m).');
     expect(glance).not.toContain('2924m(b)');
-    expect(glance).toMatch(/see “For 1 to 4 unit homes, wait for finality” in Step by step\.$/);
+    // (calows4, CL11-1: the row now points to the 2026 step of its own.)
+    expect(glance).toMatch(/see “Sales held through December 31, 2026: buyers who will live there” in Step by step\.$/);
     expect(g).toContain('"title":"For 1 to 4 unit homes, wait for finality"');
   });
   it('step: general cite, the bidder’s own affidavit by 5 p.m. the next business day, confirmed (no asterisk there)', () => {

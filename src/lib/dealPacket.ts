@@ -751,13 +751,28 @@ export function syncCaCourtNoneRows(d: { id?: string; state?: Deal['state']; kin
     dates = (certKept ? dates : renameMerged(dates, 'Certificate of sale recorded', 'Deed or certificate recorded')).filter((x) => x.own || !!x.when || !!x.resolved || !!(x.who ?? '').trim() || !RED.some((w) => sameDate(x, w)));
   } else if (site('Deed or certificate recorded') && !site('Certificate of sale recorded') && p.dates.every((x) => x.own || !sameDate(x, 'Deed or certificate recorded') || (!x.when && !x.resolved))) {
     dates = renameMerged(dates, 'Deed or certificate recorded', 'Certificate of sale recorded');
-    const add = RED.filter((w) => !dates.some((x) => !x.own && sameDate(x, w))).map((w) => ({ when: '', what: w, who: '' }));
-    const at = dates.findIndex((x) => !x.own && sameDate(x, 'Certificate of sale recorded'));
-    if (add.length) dates = [...dates.slice(0, at + 1), ...add, ...dates.slice(at + 1)];
+    // (Each missing row goes back in its usual place: right after the row before it in the usual order, the certificate's
+    //  or a kept "Redemption period ends", so a kept row never ends up below the deed that follows it.)
+    const chain = ['Certificate of sale recorded', ...RED];
+    for (let k = 1; k < chain.length; k++) {
+      if (dates.some((x) => !x.own && sameDate(x, chain[k]))) continue;
+      let at = -1;
+      for (let j = k - 1; j >= 0 && at < 0; j--) at = dates.findIndex((x) => !x.own && sameDate(x, chain[j]));
+      dates = [...dates.slice(0, at + 1), { when: '', what: chain[k], who: '' }, ...dates.slice(at + 1)];
+    }
   }
   if (JSON.stringify(dates) === JSON.stringify(p.dates)) return false;
   savePacket(pid, { ...p, dates });
   return true;
+}
+/** A California court sale settled as no redemption (the packet's "No", or "No redemption" confirmed in Fix and sell) that
+ *  still has a "Redemption period ends" or "Deed delivered (if no one redeemed)" row: it stays only because the reader dated,
+ *  noted or ticked it (syncCaCourtNoneRows and the "No" answer leave those). One plain line under that row says why, or ''. */
+export function caCourtKeptRowNote(d: { id?: string; state?: Deal['state']; kind?: Deal['kind'] | string }, x: PacketDate): string {
+  if (!d.id || d.state !== 'CA' || d.kind !== 'court' || x.own || !['Redemption period ends', 'Deed delivered (if no one redeemed)'].some((w) => sameDate(x, w))) return '';
+  if (caRedemption({ state: 'CA', kind: 'court', id: d.id })) return '';
+  const why = (x.who ?? '').trim() ? 'you added a note to it' : x.when ? 'you entered a date for it' : x.resolved ? 'you marked it handled' : '';
+  return why ? `There’s no redemption period on this sale, so this row no longer applies to it. It’s kept because ${why}; remove it if you no longer need it.` : '';
 }
 /** The reader's own Fix and sell rule disagrees with the packet's answer on a California court sale: one plain line for
  *  Key dates and the download, or ''. The deal's steps and dates follow the answer (caRedemption). */
