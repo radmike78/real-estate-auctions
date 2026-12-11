@@ -36,3 +36,15 @@ describe('no small text', () => {
     expect(small).toEqual([]);
   });
 });
+
+// CL15-2 (calows7): a long city name ("Rancho Cucamonga, CA") never pushes the header off the side of the page. In the
+// header bar the area button may shrink below its name (min-width: 0), and the name ends in "…" (the full name stays in
+// its label, and in its tooltip while cut). No width cap is added for it.
+describe('header area button', () => {
+  it('gives up room instead of overflowing the header', () => {
+    const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).toMatch(/\.site-header \.area-btn \{ min-width: 0; \}/);
+    expect(css).toMatch(/\.area-btn span \{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; \}/);
+    expect(css).not.toMatch(/\.site-header \.area-btn \{[^}]*max-width:\s*\d/);
+  });
+});

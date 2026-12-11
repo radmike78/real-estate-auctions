@@ -170,11 +170,24 @@ export function AreaPicker({ onDone, doneLabel = 'Done', extra, optional = false
 export function AreaButton() {
   const [area] = useMyArea();
   const [open, setOpen] = useState(false);
+  const label = area ? areaLabel(area) : 'Your area';
+  // While the header is too narrow for the whole name (it ends in "…"), a tooltip shows it in full.
+  const long = useRef<HTMLSpanElement>(null);
+  const [cut, setCut] = useState(false);
+  useEffect(() => {
+    const el = long.current;
+    if (!el || typeof ResizeObserver !== 'function') return;
+    const check = () => setCut(el.scrollWidth > el.clientWidth + 1);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [label]);
   return (
     <>
-      <button type="button" className="area-btn" onClick={() => setOpen(true)} aria-label={area ? `Your area: ${areaLabel(area)}. Change` : 'Choose your area'}>
+      <button type="button" className="area-btn" onClick={() => setOpen(true)} aria-label={area ? `Your area: ${areaLabel(area)}. Change` : 'Choose your area'} title={cut ? label : undefined}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
-        <span className="area-long">{area ? areaLabel(area) : 'Your area'}</span>
+        <span ref={long} className="area-long">{label}</span>
         {area && <span className="area-code" aria-hidden>{area.state}</span>}
       </button>
       {open && <AreaDialog onClose={() => setOpen(false)} />}

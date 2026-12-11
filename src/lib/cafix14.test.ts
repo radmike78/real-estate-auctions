@@ -82,7 +82,7 @@ describe('T14-F1 repro: what the guide row tells a rent or commercial reader to 
       const p = loadPacket('analyzed:x1');
       // (At 8bcaaf07 the guide said to type the date, and the steps kept 1 year: Dec 1, 2027.)
       if (guideRed('x1').includes(TYPE_IT)) expect(redemptionEnd(d, p)).toBe('2027-03-01');
-      else expect(guideRed('x1')).toContain('answer “The sale paid the debt” when the deal packet asks, in Your next action; CCP 729.030');
+      else expect(guideRed('x1')).toContain('Your certificate of sale states which redemption period applies (CCP 729.040): if it says 3 months, answer “The sale paid the debt” when the deal packet asks, in Your next action.'); // (calows7, C15-F1)
       expect(r.t.key).toBe('ca-court-paid');
     }
   });
@@ -112,7 +112,7 @@ describe('T14-F1: the packet asks whether the sale paid the debt (rent and comme
       expect(wait.label).toContain('ends Mar 1, 2027, 3 months after the sale');
       expect(r.t.advance2?.label ?? '').toContain('Mar 1, 2027');
       expect(guideRed('a1')).toBe(`3 months after the sale (you marked in the deal packet that the sale’s proceeds covered the debt with interest and costs; CCP 729.030). If they didn’t, it’s 1 year: remove the “${CA_COURT_PAID_YES}” row in Key dates and answer again.`);
-      expect(rentWaitNote('CA', 'court', 'a1')).toContain('(you marked in the deal packet that the sale paid the debt: 3 months)');
+      expect(rentWaitNote('CA', 'court', 'a1')).toContain('the former owner can redeem for 3 months, because you marked in the deal packet that the sale paid the debt with interest and costs (CCP 729.030)'); // (calows7, CL15-4)
       // (The typed 3-month date: no "earlier than the law allows", and it can be marked once it's passed.)
       typeEnd('a1', '2027-03-01');
       r = read('a1', DAY);
@@ -131,11 +131,11 @@ describe('T14-F1: the packet asks whether the sale paid the debt (rent and comme
     expect(caCourtPaidAnswer('b1')).toBe('unpaid');
     expect(caCourtMonths(r.d)).toBe(12);
     expect(redemptionEnd(r.d, r.p)).toBe('2027-12-01');
-    expect(guideRed('b1')).toContain('1 year after the sale (you marked in the deal packet that it isn’t confirmed');
+    expect(guideRed('b1')).toContain('1 year after the sale (you marked in the deal packet that you haven’t confirmed'); // (calows7, CL15-3)
     typeEnd('b1', '2027-03-01');
     r = read('b1', DAY);
     const note = caCourtThreeMonthNote(r.d, r.p, '2027-03-01', lawRedemptionEnd(r.d, r.p));
-    expect(note).toContain('This date is before Dec 1, 2027, the end these steps count: 1 year after the Sale day.');
+    expect(note).toContain('These steps count the redemption period to Dec 1, 2027, 1 year after the Sale day, so this date is earlier.'); // (calows7, CL15-3)
     expect(note).toContain(`the “${CA_COURT_PAID_NO}” row`);
     expect(note).not.toContain(OLD_NOTE);
     expect(dealPacketText(r.d, r.p, r.now)).toContain('1 year after the sale, unless the sale’s proceeds covered the debt with interest and costs: then 3 months, CCP 729.030');
@@ -162,7 +162,7 @@ describe('T14-F1: the packet asks whether the sale paid the debt (rent and comme
     expect(r.t.key).toBe('ca-court-paid');
     // (The question still open: the guide says the packet asks after it.)
     seed({ id: 'c2', kind: 'court', stage: 'contract', plan: 'commercial' }, courtWon(), '2026-12-05', numbers('c2', 12));
-    expect(guideRed('c2')).toContain('once you’ve answered that the notice says the sale is subject to redemption, it asks whether the sale paid the debt; CCP 729.030');
+    expect(guideRed('c2')).toContain('if it does, the deal packet then asks which period your certificate of sale states.'); // (calows7, CL15-3)
     expect(guideRed('c2')).not.toContain(TYPE_IT);
   });
   it('a Fix and sell pick that disagrees is named; the packet answer wins', () => {
@@ -171,7 +171,7 @@ describe('T14-F1: the packet asks whether the sale paid the debt (rent and comme
     expect(r.t.key).toBe('ca-court-paid');
     r = press(r, UNPAID);
     expect(caCourtMonths(r.d)).toBe(12);
-    expect(caCourtConflict(r.d)).toMatch(/^Your answer here and your earlier Fix and sell pick disagree: you marked that it isn’t confirmed .*but you picked “Judicial foreclosure, debt paid: 3 months, \+10% a year” earlier, in Fix and sell\. These dates and steps follow your answer here/);
+    expect(caCourtConflict(r.d)).toMatch(/^Your answer here and your earlier Fix and sell pick disagree: you marked that you haven’t confirmed .*but you picked “Judicial foreclosure, debt paid: 3 months, \+10% a year” earlier, in Fix and sell\. These dates and steps follow your answer here/);
     r = press(seed({ id: 'f2', kind: 'court', stage: 'contract', plan: 'commercial' }, courtWon(), '2026-12-05', numbers('f2', 12, { pick: 'caJudicialShort' })), YES);
     r = press(r, PAID);
     expect(caCourtMonths(r.d)).toBe(3);
