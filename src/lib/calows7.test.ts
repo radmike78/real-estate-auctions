@@ -80,8 +80,8 @@ describe('CL15-2: the header never scrolls sideways with a long city name', () =
   // (The CSS rule itself is checked in scripts/layout.test.ts, which reads the stylesheet.)
   it('a cut name gets its full name as a tooltip, and the label always has it', () => {
     const tsx = areaPickerSource;
-    expect(tsx).toContain('title={cut ? label : undefined}');
-    expect(tsx).toContain('setCut(el.scrollWidth > el.clientWidth + 1)');
+    expect(tsx).toContain('title={cut || (short && !!parts.short) ? label : undefined}'); // (calows8, CL16-5: also while shortened)
+    expect(tsx).toContain('const c = el.scrollWidth > el.clientWidth + 1;');
     expect(tsx).toContain('aria-label={area ? `Your area: ${areaLabel(area)}. Change` : \'Choose your area\'}');
   });
 });
@@ -131,10 +131,10 @@ describe('T15-F2, C15-F1 and CL15-3: the 3-month/1-year wording', () => {
     for (const plan of ['rent', 'commercial'] as const) {
       seed({ id: 'n1', kind: 'court', stage: 'researching', plan }, [row('Sale day', '2026-12-01'), row(RED)], '2026-12-05', numbers('n1', 12));
       typeEnd('n1', '2027-03-01');
-      expect(note('n1')).toBe('These steps count the redemption period to Dec 1, 2027, 1 year after the Sale day, so this date is earlier. It’s 3 months only if the sale’s proceeds covered the debt with interest and costs (CCP 729.030). The deal packet asks what the notice of sale says once you’ve won and paid (it asks then), and then whether the sale paid the debt. If the date here is a mistake, change it.');
+      expect(note('n1')).toBe('These steps count the redemption period to Dec 1, 2027, 1 year after the Sale day, so this date is earlier. It’s 3 months only if the sale’s proceeds covered the debt with interest and costs (CCP 729.030). The deal packet asks what the notice of sale says once you’ve won and paid, then whether the sale paid the debt. If the date here is a mistake, change it.'); // (calows8, CL16-4)
       seed({ id: 'n2', kind: 'court', stage: 'contract', plan }, unpaidWon(), '2026-12-05', numbers('n2', 12));
       typeEnd('n2', '2027-03-01');
-      expect(note('n2')).toContain('The deal packet asks what the notice of sale says once you’ve paid (it asks then), and then whether the sale paid the debt.');
+      expect(note('n2')).toContain('The deal packet asks what the notice of sale says once you’ve paid, then whether the sale paid the debt.'); // (calows8, CL16-4)
       seed({ id: 'n3', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('n3', 12));
       typeEnd('n3', '2027-03-01');
       expect(note('n3')).toContain('Answer the notice-of-sale question in Your next action first; if the sale is subject to redemption, the deal packet then asks whether the sale paid the debt.');
@@ -161,15 +161,15 @@ describe('T15-F2, C15-F1 and CL15-3: the 3-month/1-year wording', () => {
   });
   it('the guide row: the certificate of sale, and its own sentences', () => {
     seed({ id: 'g1', kind: 'court', stage: 'contract', plan: 'rent' }, courtWon(), '2026-12-05', numbers('g1', 12));
-    expect(guideRed('g1')).toBe('Only if the notice of sale says the property is sold subject to the right of redemption (CCP 729.010(b)(1)): then 1 year after the sale, or 3 months if the sale’s proceeds covered the debt with interest and costs (CCP 729.030). Your certificate of sale states which redemption period applies (CCP 729.040). If the notice doesn’t say so, there’s no redemption period: the levying officer gives you a deed of sale once you pay (CCP 701.660). Answer the question in Your next action. If the notice doesn’t say so, the plain deed steps follow; if it does, the deal packet then asks which period your certificate of sale states.');
+    expect(guideRed('g1')).toBe('Only if the notice of sale says the property is sold subject to the right of redemption (CCP 729.010(b)(1)): then 1 year after the sale, or 3 months if the sale’s proceeds covered the debt with interest and costs (CCP 729.030), and your certificate of sale states which (CCP 729.040). If the notice doesn’t say so, there’s no redemption period: the levying officer gives you a deed of sale once you’ve paid (CCP 701.660), and the plain deed steps follow. Answer the question in Your next action; if the sale is subject to redemption, the deal packet then asks whether the sale paid the debt.'); // (calows8, C16-F2, CL16-3, T16-F2)
     seed({ id: 'g2', kind: 'court', stage: 'researching', plan: 'flip' }, [row('Sale day', '2026-12-01'), row(RED)], '2026-12-05', numbers('g2', 12));
-    expect(guideRed('g2')).toContain('(CCP 729.030). The certificate of sale you get once you’ve won and paid states which redemption period applies (CCP 729.040): if it says 3 months, pick “debt paid” in Fix and sell. If the notice doesn’t say so,');
-    expect(guideRed('g2')).toContain('Answer the question in Your next action (or pick “No redemption” in Fix and sell and confirm it there with “I’ve checked the records”), and the plain deed steps follow.');
+    expect(guideRed('g2')).toContain('(CCP 729.030), and the certificate of sale you get once you’ve won and paid states which (CCP 729.040); if it says 3 months, pick “debt paid” in Fix and sell. If the notice doesn’t say so,'); // (calows8, CL16-3)
+    expect(guideRed('g2')).toContain('The deal packet asks what the notice of sale says once you’ve won and paid, in Your next action; or pick “No redemption” in Fix and sell and confirm it there with “I’ve checked the records”.'); // (calows8, C16-F2)
   });
   it('the follow-up question names the debt and the certificate; the asterisk stays only on who else can tell you', () => {
     const r = press(seed({ id: 'q1', kind: 'court', stage: 'contract', plan: 'rent' }, courtWon(), '2026-12-05', numbers('q1', 12)), YES);
     expect(r.t.key).toBe('ca-court-paid');
-    expect(r.t.label).toBe('Find out whether 7 Elm St’s sale paid off the judgment it was held to collect: if the sale’s proceeds covered that debt with interest and costs, the redemption period is 3 months after the sale; if not, 1 year (CCP 729.030). Your certificate of sale states which period applies (CCP 729.040); the levying officer (usually the sheriff) or your attorney can also tell you*');
+    expect(r.t.label).toBe('Find out whether 7 Elm St’s sale paid off the judgment it was held to collect: if the sale’s proceeds covered that debt with interest and costs, the redemption period is 3 months after the sale; if not, 1 year (CCP 729.030). The certificate of sale the levying officer gives you after payment states which period applies (CCP 729.040); if you don’t have it yet, the levying officer (usually the sheriff) or your attorney can tell you*'); // (calows8, CL16-1)
     expect(r.t.label.match(/\*/g)).toHaveLength(1);
   });
 });
@@ -178,9 +178,9 @@ describe('CL15-1: the notice-answer conflict line on rent or commercial points n
   it('“Yes” against an unconfirmed “No redemption” pick; “No” against a redemption pick; flip unchanged', () => {
     for (const plan of ['rent', 'commercial'] as const) {
       const r = press(seed({ id: 'k1', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('k1', 0, { pick: 'none' })), YES);
-      expect(caCourtConflict(r.d)).toBe('Your answer here and your earlier Fix and sell pick disagree: you marked that the notice of sale says the sale is subject to redemption (CCP 729.010), but you picked “No redemption” earlier, in Fix and sell. These dates and steps follow your answer here; if the answer is wrong, remove its row here and answer again.');
+      expect(caCourtConflict(r.d)).toBe('Your answer here and your earlier Fix and sell pick disagree: you marked that the notice of sale says the sale is subject to redemption (CCP 729.010), but you picked “No redemption” earlier, in Fix and sell. These dates and steps follow your answer here, and this plan’s numbers don’t use that pick, so you can leave it. If your answer is wrong, remove its row here and answer again.'); // (calows8, CL16-2)
       const n = press(seed({ id: 'k2', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('k2', 3, { pick: 'caJudicialPaid' })), NO);
-      expect(caCourtConflict(n.d)).toMatch(/^Your answer here and your earlier Fix and sell pick disagree: you marked that the notice of sale doesn’t say the sale is subject to redemption.*but you picked “Judicial foreclosure, debt paid: 3 months, \+10% a year” earlier, in Fix and sell\. These dates and steps follow your answer here; if the answer is wrong, remove its row here and answer again\.$/);
+      expect(caCourtConflict(n.d)).toMatch(/^Your answer here and your earlier Fix and sell pick disagree: you marked that the notice of sale doesn’t say the sale is subject to redemption.*but you picked “Judicial foreclosure, debt paid: 3 months, \+10% a year” earlier, in Fix and sell\. These dates and steps follow your answer here, and this plan’s numbers don’t use that pick, so you can leave it\. If your answer is wrong, remove its row here and answer again\.$/); // (calows8, CL16-2)
       expect(dealPacketText(n.d, n.p, n.now)).not.toContain('in Fix and sell so the numbers agree');
     }
     const f = press(seed({ id: 'k3', kind: 'court', stage: 'contract', plan: 'flip' }, courtWon(), '2026-12-05', numbers('k3', 0, { pick: 'none' })), YES);
@@ -202,8 +202,8 @@ describe('CL15-4: once the follow-up is answered, Analyze states that period', (
       expect(b).toContain('you marked in the deal packet that the notice of sale says the sale is subject to redemption, and that the sale paid the debt with interest and costs, so the former owner can redeem for 3 months (CCP 729.010, 729.030). You get a certificate of sale first (CCP 729.040). If either answer is wrong, remove its row (“Notice of sale: sold subject to redemption” or “Sale proceeds: covered the debt (3-month redemption)”)');
       expect(b).not.toContain('1 year, or 3 months');
       r = press(press(seed({ id: 'm2', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('m2', 12)), YES), UNPAID);
-      expect(rentWaitNote('CA', 'court', 'm2')).toContain('can redeem for 1 year, because you marked in the deal packet that you haven’t confirmed the sale paid the debt with interest and costs (CCP 729.030), and the deed of sale comes only after that (CCP 729.080).');
-      expect(box('court', plan, 'CA', 'm2')).toContain('and that you haven’t confirmed the sale paid the debt with interest and costs, so the former owner can redeem for 1 year (CCP 729.010, 729.030).');
+      expect(rentWaitNote('CA', 'court', 'm2')).toContain('The deal packet plans for the longer period, 1 year, because you marked there that you haven’t confirmed the sale paid the debt with interest and costs (it’s 3 months if it did, CCP 729.030).'); // (calows8, C16-F1)
+      expect(box('court', plan, 'CA', 'm2')).toContain('and that you haven’t confirmed the sale paid the debt with interest and costs, so the deal packet plans for the longer period, 1 year (it’s 3 months if it did; CCP 729.010, 729.030).'); // (calows8, C16-F1)
     }
     // (Nevada's note is unchanged.)
     seed({ id: 'm3', kind: 'court', stage: 'contract', plan: 'rent', state: 'NV', county: 'Clark' }, courtWon(), '2026-12-05', numbers('m3', 12));

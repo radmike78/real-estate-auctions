@@ -77,7 +77,7 @@ const guideRed = (id: string) => dateGuide(loadDeals().find((x) => x.id === id)!
 const FS_NONE = 'pick “No redemption” in Fix and sell';
 const FS_PAID = 'pick “debt paid” in Fix and sell';
 // (calows7, C15-F1 and CL15-3: the certificate of sale states the period; the packet's follow-up is named, not "answer it in the deal packet".)
-const TYPE_IT_OPEN = 'Your certificate of sale states which redemption period applies (CCP 729.040). If the notice doesn’t say so';
+const TYPE_IT_OPEN = 'and your certificate of sale states which (CCP 729.040). If the notice doesn’t say so'; // (calows8, CL16-3: under “Only if”)
 const TYPE_IT = 'Your certificate of sale states which redemption period applies (CCP 729.040): if it says 3 months, answer “The sale paid the debt” when the deal packet asks, in Your next action.';
 
 describe('T13-F1: a rent or commercial plan isn’t pointed to Fix and sell', () => {
@@ -90,7 +90,7 @@ describe('T13-F1: a rent or commercial plan isn’t pointed to Fix and sell', ()
       expect(caCourtAsksNow('r1')).toBe(true);
       seed({ id: 'r2', kind: 'court', stage: 'researching', plan }, [], '2026-12-05', numbers('r2', 12));
       expect(caCourtAsksNow('r2')).toBe(false);
-      expect(rentWaitNote('CA', 'court', 'r2')).toContain('answer the notice-of-sale question in the deal packet once you’ve won and paid (it asks then).');
+      expect(rentWaitNote('CA', 'court', 'r2')).toContain('the deal packet asks about the notice of sale once you’ve won and paid.'); // (calows8, CL16-4)
     }
     seed({ id: 'r3', kind: 'court', stage: 'contract', plan: 'flip' }, courtWon(), '2026-12-05', numbers('r3', 12));
     expect(rentWaitNote('CA', 'court', 'r3')).toContain(': answer in the deal packet, or pick “No redemption” in Fix and sell and confirm it there with “I’ve checked the records”.');
@@ -107,14 +107,14 @@ describe('T13-F1: a rent or commercial plan isn’t pointed to Fix and sell', ()
       expect(w).toContain(TYPE_IT_OPEN);
       expect(w).not.toContain(FS_PAID);
       expect(w).not.toContain(FS_NONE);
-      expect(w).toContain('Answer the question in Your next action. If the notice doesn’t say so, the plain deed steps follow; if it does, the deal packet then asks which period your certificate of sale states.'); // (calows7, CL15-3)
+      expect(w).toContain('and the plain deed steps follow. Answer the question in Your next action; if the sale is subject to redemption, the deal packet then asks whether the sale paid the debt.'); // (calows7, CL15-3; calows8, CL16-3)
       // (Answered "Yes": still no pointer to Fix and sell.)
       press(read('g1', DAY), YES);
       expect(guideRed('g1')).toBe(`1 year after the sale, or 3 months if the sale’s proceeds covered the debt with interest and costs (CCP 729.030). ${TYPE_IT}`);
     }
     seed({ id: 'g2', kind: 'court', stage: 'contract', plan: 'flip' }, courtWon(), '2026-12-05', numbers('g2', 12));
-    expect(guideRed('g2')).toContain(`Your certificate of sale states which redemption period applies (CCP 729.040): if it says 3 months, ${FS_PAID}.`); // (calows7, C15-F1)
-    expect(guideRed('g2')).toContain(`(or ${FS_NONE} and confirm it there with “I’ve checked the records”)`);
+    expect(guideRed('g2')).toContain(`your certificate of sale states which (CCP 729.040); if it says 3 months, ${FS_PAID}.`); // (calows7, C15-F1; calows8, CL16-3)
+    expect(guideRed('g2')).toContain(`Answer the question in Your next action, or ${FS_NONE} and confirm it there with “I’ve checked the records”.`); // (calows8, CL16-3)
     // ("Debt paid" already picked there: still said as what the reader did.)
     seed({ id: 'g3', kind: 'court', stage: 'contract', plan: 'rent' }, courtWon(), '2026-12-05', numbers('g3', 3, { pick: 'caJudicialPaid' }));
     expect(guideRed('g3')).toContain('3 months after the sale (you picked “debt paid” in Fix and sell)');

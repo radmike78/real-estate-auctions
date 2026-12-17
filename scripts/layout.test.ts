@@ -48,3 +48,19 @@ describe('header area button', () => {
     expect(css).not.toMatch(/\.site-header \.area-btn \{[^}]*max-width:\s*\d/);
   });
 });
+
+// CL16-5 (calows8): only the place name is cut. The state (", CA") and " County" sit in their own span that never
+// shrinks, so a cut label reads "Los Ange…, CA" or "San Bern… Co., CA", never "Los Angele…" with the state gone.
+describe('header area label', () => {
+  it('cuts only the place name and keeps the state and county visible', () => {
+    const css = readFileSync(new URL('../src/styles.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).toMatch(/\.area-btn \.area-long \{ display: inline-flex; min-width: 0; \}/);
+    expect(css).toMatch(/\.area-btn \.area-name \{ min-width: 0; \}/);
+    expect(css).toMatch(/\.area-btn \.area-rest \{ flex: none; white-space: pre; \}/);
+    // (The phone rule that swaps the name for the state's two letters still comes after it, so it still wins.)
+    expect(css.indexOf('.area-btn .area-long { display: none; }')).toBeGreaterThan(css.indexOf('.area-btn .area-long { display: inline-flex;'));
+    const tsx = readFileSync(new URL('../src/components/AreaPicker.tsx', import.meta.url), 'utf8');
+    expect(tsx).toContain('<span className="area-long"><span ref={long} className="area-name">{shown.name}</span>{shown.rest && <span className="area-rest">{shown.rest}</span>}</span>');
+    expect(tsx).toMatch(/aria-label=\{area \? `Your area: \$\{areaLabel\(area\)\}\. Change` : 'Choose your area'\}/);
+  });
+});

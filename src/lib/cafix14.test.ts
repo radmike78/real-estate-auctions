@@ -162,7 +162,7 @@ describe('T14-F1: the packet asks whether the sale paid the debt (rent and comme
     expect(r.t.key).toBe('ca-court-paid');
     // (The question still open: the guide says the packet asks after it.)
     seed({ id: 'c2', kind: 'court', stage: 'contract', plan: 'commercial' }, courtWon(), '2026-12-05', numbers('c2', 12));
-    expect(guideRed('c2')).toContain('if it does, the deal packet then asks which period your certificate of sale states.'); // (calows7, CL15-3)
+    expect(guideRed('c2')).toContain('Answer the question in Your next action; if the sale is subject to redemption, the deal packet then asks whether the sale paid the debt.'); // (calows7, CL15-3; calows8, CL16-3)
     expect(guideRed('c2')).not.toContain(TYPE_IT);
   });
   it('a Fix and sell pick that disagrees is named; the packet answer wins', () => {
