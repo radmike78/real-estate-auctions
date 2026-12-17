@@ -1669,9 +1669,11 @@ describe('Nevada round 4 flow', () => {
     const won = stageTasks({ ...hoa, plan: 'rent' }, 'contract', EMPTY_PACKET, now).find((x) => x.key === 'won-price')!;
     expect(won.tick?.label).toBe('I entered my winning bid: mark it');
     expect(won.produces).toMatch(/instead of the walk-away price/);
-    // (Dates well ahead: the hint reads the real clock.)
+    // (Dates well ahead: the hint reads the real clock, so it's pinned to a day before them (calows9: the test no longer
+    //  expires once the calendar passes Feb 4, 2030).)
     savePacket('analyzed:f1', { ...EMPTY_PACKET, dates: [{ when: '2030-01-01', what: 'Sale day', who: 'T', resolved: true }, { when: '2030-01-05', what: 'Deed recorded', who: 'Me', resolved: true }, { when: '2030-02-04', what: 'Challenge window ends', who: 'Title' }] });
-    expect(stageHint('closed', nvFlip)).toMatch(/ends Feb 4, 2030, or Apr 1, 2030 for anyone not properly notified/);
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-10T19:00:00Z'));
+    try { expect(stageHint('closed', nvFlip)).toMatch(/ends Feb 4, 2030, or Apr 1, 2030 for anyone not properly notified/); } finally { vi.useRealTimers(); }
   });
 
   it('round 13 verifier: no question for an investor rental; a home rent of 0; paid calendar; void owned', async () => {

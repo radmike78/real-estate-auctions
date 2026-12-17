@@ -81,7 +81,7 @@ describe('CL15-2: the header never scrolls sideways with a long city name', () =
   it('a cut name gets its full name as a tooltip, and the label always has it', () => {
     const tsx = areaPickerSource;
     expect(tsx).toContain('title={cut || (short && !!parts.short) ? label : undefined}'); // (calows8, CL16-5: also while shortened)
-    expect(tsx).toContain('const c = el.scrollWidth > el.clientWidth + 1;');
+    expect(tsx).toContain('setCut(el.scrollWidth > el.clientWidth + 1);');
     expect(tsx).toContain('aria-label={area ? `Your area: ${areaLabel(area)}. Change` : \'Choose your area\'}');
   });
 });
@@ -176,11 +176,12 @@ describe('T15-F2, C15-F1 and CL15-3: the 3-month/1-year wording', () => {
 
 describe('CL15-1: the notice-answer conflict line on rent or commercial points nowhere it can’t go', () => {
   it('“Yes” against an unconfirmed “No redemption” pick; “No” against a redemption pick; flip unchanged', () => {
+    const NUMS = { rent: 'your Keep and rent numbers', commercial: 'your commercial numbers' } as const;
     for (const plan of ['rent', 'commercial'] as const) {
       const r = press(seed({ id: 'k1', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('k1', 0, { pick: 'none' })), YES);
-      expect(caCourtConflict(r.d)).toBe('Your answer here and your earlier Fix and sell pick disagree: you marked that the notice of sale says the sale is subject to redemption (CCP 729.010), but you picked “No redemption” earlier, in Fix and sell. These dates and steps follow your answer here, and this plan’s numbers don’t use that pick, so you can leave it. If your answer is wrong, remove its row here and answer again.'); // (calows8, CL16-2)
+      expect(caCourtConflict(r.d)).toBe(`Your answer here and your earlier Fix and sell pick disagree: you marked that the notice of sale says the sale is subject to redemption (CCP 729.010), but you picked “No redemption” earlier, in Fix and sell. These dates and steps follow your answer here, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, remove the “Notice of sale: sold subject to redemption” row here and answer again.`); // (calows8, CL16-2; calows9, CL17-2)
       const n = press(seed({ id: 'k2', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('k2', 3, { pick: 'caJudicialPaid' })), NO);
-      expect(caCourtConflict(n.d)).toMatch(/^Your answer here and your earlier Fix and sell pick disagree: you marked that the notice of sale doesn’t say the sale is subject to redemption.*but you picked “Judicial foreclosure, debt paid: 3 months, \+10% a year” earlier, in Fix and sell\. These dates and steps follow your answer here, and this plan’s numbers don’t use that pick, so you can leave it\. If your answer is wrong, remove its row here and answer again\.$/); // (calows8, CL16-2)
+      expect(caCourtConflict(n.d)).toMatch(/^Your answer here and your earlier Fix and sell pick disagree: you marked that the notice of sale doesn’t say the sale is subject to redemption.*but you picked “Judicial foreclosure, debt paid: 3 months, \+10% a year” earlier, in Fix and sell\. These dates and steps follow your answer here, and (your Keep and rent numbers|your commercial numbers) don’t use that pick, so you can leave it\. If your answer is wrong, remove the “Notice of sale: no redemption \(deed of sale\)” row here and answer again\.$/); // (calows8, CL16-2; calows9, CL17-2)
       expect(dealPacketText(n.d, n.p, n.now)).not.toContain('in Fix and sell so the numbers agree');
     }
     const f = press(seed({ id: 'k3', kind: 'court', stage: 'contract', plan: 'flip' }, courtWon(), '2026-12-05', numbers('k3', 0, { pick: 'none' })), YES);

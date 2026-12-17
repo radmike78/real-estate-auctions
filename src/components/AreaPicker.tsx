@@ -179,29 +179,80 @@ export function AreaButton() {
   const [cut, setCut] = useState(false);
   const [short, setShort] = useState(false);
   const when = parts.short?.when;
+  const fullName = parts.name;
+  const fullRest = parts.rest;
   useEffect(() => {
     const el = long.current;
     if (!el || typeof ResizeObserver !== 'function') return;
-    const check = () => {
-      const c = el.scrollWidth > el.clientWidth + 1;
-      setCut(c);
-      if (c && (when === 'cut' || (when === 'tight' && el.clientWidth < 3 * (parseFloat(getComputedStyle(el).fontSize) || 15)))) setShort(true);
-    };
-    // (The short form stays until the header itself changes size, e.g. the window is resized: then the full form is tried
-    //  again. Only the header's size resets it, never the label's own, so the two can't flip back and forth.)
+    // (calows9, T17-F1: whether the short form shows is worked out from the room the header leaves the label, not from
+    //  what it showed before, so the same page at the same width always shows the same label, however you got there.
+    //  The room is the header's width less its other parts, its gaps and the button's own padding and pin; none of those
+    //  depend on the label, so the label can't flip back and forth.)
     const hdr = el.closest('header');
-    // (After the reset, the label is measured again a frame later, once the full form is drawn.)
-    let first = true;
-    let raf = 0;
-    const reset = () => { if (first) { first = false; return; } setShort(false); cancelAnimationFrame(raf); raf = requestAnimationFrame(check); };
-    setShort(false);
+    const btn = el.closest('button');
+    const box = el.parentElement;
+    let ctx: CanvasRenderingContext2D | null = null;
+    const textW = (t: string, cs: CSSStyleDeclaration) => {
+      if (!t) return 0;
+      try { ctx ??= document.createElement('canvas').getContext('2d'); } catch { ctx = null; }
+      if (!ctx) return NaN;
+      ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      if ('letterSpacing' in ctx) (ctx as { letterSpacing: string }).letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;
+      return ctx.measureText(t).width;
+    };
+    // (A fixed margin, like the theme button's 4px, takes room; an "auto" one, like the menu's, only holds what's left
+    //  over, so it doesn't. Where the browser can't say which a margin is, one over 8px counts as "auto".)
+    const margin = (k: Element, side: 'left' | 'right', px: string): number => {
+      const v = parseFloat(px) || 0;
+      try {
+        const m = (k as Element & { computedStyleMap?: () => { get: (p: string) => unknown } }).computedStyleMap?.().get(`margin-${side}`);
+        if (m !== undefined) return String(m) === 'auto' ? 0 : v;
+      } catch { /* no Typed OM */ }
+      return v > 8 ? 0 : v;
+    };
+    const room = (): number => {
+      if (!hdr || !btn || !box) return NaN;
+      const hs = getComputedStyle(hdr);
+      const kids = [...hdr.children].filter((k) => { const ks = getComputedStyle(k); return ks.display !== 'none' && ks.position !== 'absolute' && ks.position !== 'fixed'; });
+      let w = hdr.clientWidth - (parseFloat(hs.paddingLeft) || 0) - (parseFloat(hs.paddingRight) || 0) - (parseFloat(hs.columnGap) || 0) * Math.max(0, kids.length - 1);
+      for (const k of kids) {
+        const ks = getComputedStyle(k);
+        w -= margin(k, 'left', ks.marginLeft) + margin(k, 'right', ks.marginRight);
+        if (k !== btn) w -= k.getBoundingClientRect().width;
+      }
+      const own = btn.getBoundingClientRect().width - box.getBoundingClientRect().width;
+      const max = parseFloat(getComputedStyle(btn).maxWidth);
+      return Math.min(w, Number.isFinite(max) ? max : Infinity) - own;
+    };
+    let live = true;
+    const check = () => {
+      if (!live) return;
+      setCut(el.scrollWidth > el.clientWidth + 1);
+      if (!when || !box || getComputedStyle(box).display === 'none') { setShort(false); return; }
+      const cs = getComputedStyle(el);
+      const r = room();
+      const nameW = textW(fullName, cs);
+      const restW = textW(fullRest, cs);
+      if (!Number.isFinite(r) || !Number.isFinite(nameW) || !Number.isFinite(restW)) { setShort(false); return; }
+      // (A county: " Co." when the full form would leave the name cut and under 3em. A state name: its two letters when
+      //  the name would be cut at all.)
+      const left = r - restW;
+      const em = parseFloat(cs.fontSize) || 15;
+      setShort(when === 'cut' ? nameW > left + 1 : nameW > left + 1 && left < 3 * em);
+    };
     check();
+    // (Checked again whenever the label, the header or any of its other parts changes size, e.g. the window is resized,
+    //  the menu gains or loses "Continue" on another page, or the fonts finish loading.)
     const ro = new ResizeObserver(check);
     ro.observe(el);
-    const rh = hdr ? new ResizeObserver(reset) : null;
-    rh?.observe(hdr!);
-    return () => { ro.disconnect(); rh?.disconnect(); cancelAnimationFrame(raf); };
-  }, [label, when]);
+    const watch = () => { if (hdr) for (const a of [hdr, ...hdr.children]) ro.observe(a); };
+    watch();
+    // (A part added to or taken out of the header, e.g. "Save work" once accounts are on, changes the room too.)
+    const mo = hdr && typeof MutationObserver === 'function' ? new MutationObserver(() => { watch(); check(); }) : null;
+    if (hdr) mo?.observe(hdr, { childList: true });
+    document.fonts?.ready.then(check).catch(() => {});
+    return () => { live = false; ro.disconnect(); mo?.disconnect(); };
+  }, [label, when, fullName, fullRest]);
   const shown = short && parts.short ? parts.short : parts;
   return (
     <>

@@ -820,8 +820,14 @@ export function caCourtKeptRowNote(d: { id?: string; state?: Deal['state']; kind
   return why ? `There’s no redemption period on this sale, so this row no longer applies to it. It’s kept because ${why}; remove it if you no longer need it.` : '';
 }
 /** How the rent/commercial conflict line ends (calows8, CL16-2): Fix and sell isn't shown on these plans and their numbers
- *  (fsf.calc.rent / fsf.calc.commercial) don't read its pick, so a right answer leaves nothing to fix. */
-const CA_CONFLICT_LEAVE = 'These dates and steps follow your answer here, and this plan’s numbers don’t use that pick, so you can leave it. If your answer is wrong, remove its row here and answer again.';
+ *  (fsf.calc.rent / fsf.calc.commercial) don't read its pick, so a right answer leaves nothing to fix. (calows9, CL17-2:
+ *  it names the plan's numbers and the exact answer row to remove, as the other answer lines do: Key dates can hold both
+ *  the notice-of-sale row and the "Sale proceeds" row, and removing the wrong one resets the other question too.) */
+const caConflictLeave = (dealId: string, row: string): string => {
+  const plan = loadDeals().find((x) => x.id === dealId)?.plan;
+  const nums = plan === 'rent' ? 'your Keep and rent numbers' : plan === 'commercial' ? 'your commercial numbers' : 'this plan’s numbers';
+  return `These dates and steps follow your answer here, and ${nums} don’t use that pick, so you can leave it. If your answer is wrong, remove the “${row}” row here and answer again.`;
+};
 /** The reader's own Fix and sell rule disagrees with the packet's answer on a California court sale: one plain line for
  *  Key dates and the download, or ''. The deal's steps and dates follow the answer (caRedemption). */
 export function caCourtConflict(d: { id?: string; state?: Deal['state']; kind?: Deal['kind'] }): string {
@@ -841,13 +847,13 @@ export function caCourtConflict(d: { id?: string; state?: Deal['state']; kind?: 
     const label = `“${offeredRedemptionRules('CA', 'court')[rule]?.label ?? rule}”`;
     const said = pa === 'paid' ? 'the sale’s proceeds covered the debt with interest and costs (3 months, CCP 729.030)' : 'you haven’t confirmed the sale’s proceeds covered the debt with interest and costs (1 year, CCP 729.030)';
     return fixAndSellShown(d.id) ? `Fix and sell disagrees with your answer: you marked that ${said}, but its numbers (Analyze) use ${label}, the rule you ${pick ? 'picked' : 'confirmed'} there. These dates and steps follow your answer here; pick “${offeredRedemptionRules('CA', 'court')[pa === 'paid' ? 'caJudicialPaid' : 'caJudicialShort']?.label}” in Fix and sell so the numbers agree, or, if the answer is wrong, remove its row here and answer again.`
-      : `Your answer here and your earlier Fix and sell pick disagree: you marked that ${said}, but you picked ${label} earlier, in Fix and sell. ${CA_CONFLICT_LEAVE}`;
+      : `Your answer here and your earlier Fix and sell pick disagree: you marked that ${said}, but you picked ${label} earlier, in Fix and sell. ${caConflictLeave(d.id, pa === 'paid' ? CA_COURT_PAID_YES : CA_COURT_PAID_NO)}`;
   }
   if (caRuleAgrees(a, rule, i.redemptionMonths)) return '';
   const used = rule === 'custom' ? `your own ${waitWords(Math.round(i.redemptionMonths * 10) / 10)}` : `“${offeredRedemptionRules('CA', 'court')[rule]?.label ?? rule}”`;
   // (calows7, CL15-1: on a rent or commercial plan Fix and sell isn't shown, so the line names what the reader did there,
   //  as the follow-up's conflict line above does, and points nowhere else.)
-  if (!fixAndSellShown(d.id)) return `Your answer here and your earlier Fix and sell pick disagree: you marked that ${caCourtAnswerWords(a)}, but you ${pick ? 'picked' : 'confirmed'} ${used} earlier, in Fix and sell. ${CA_CONFLICT_LEAVE}`;
+  if (!fixAndSellShown(d.id)) return `Your answer here and your earlier Fix and sell pick disagree: you marked that ${caCourtAnswerWords(a)}, but you ${pick ? 'picked' : 'confirmed'} ${used} earlier, in Fix and sell. ${caConflictLeave(d.id, a === 'no' ? CA_COURT_RED_NO : CA_COURT_RED_YES)}`;
   return `Fix and sell disagrees with your answer: you marked that ${caCourtAnswerWords(a)}, but its numbers (Analyze) use ${used}, the rule you ${pick ? 'picked' : 'confirmed'} there. These dates and steps follow the notice of sale; pick ${a === 'no' ? '“No redemption”' : 'the redemption rule that applies'} in Fix and sell so the numbers agree, or, if the answer is wrong, remove its row here and answer again.`;
 }
 /** A California court sale counted as subject to redemption only by default (Fix and sell's rule, not the reader's answer
