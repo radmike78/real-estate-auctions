@@ -2390,7 +2390,9 @@ h2.part-bar { margin: 36px 0 16px; padding: 10px 16px; font-size: 1.5rem; border
   .site-nav > a, .more summary { padding: 8px 8px; font-size: 0.92rem; }
   .site-nav > a.nav-cta { margin-left: 4px; }
 }
-@media (min-width: 901px) and (max-width: 1010px) { .site-header .logo > span { display: none; } }
+/* (calows10, T18-F1) Up to 1150px the logo shows just the owl on every page, as it already does with Continue, so a long
+   city or county keeps its name instead of "… Co., CA" with no letters left at 1020–1060px. */
+@media (min-width: 901px) and (max-width: 1150px) { .site-header .logo > span { display: none; } }
 
 /* Home: the optional starting choice, the guided next step, and the explore shortcuts. */
 .start-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 8px 0 0; }
