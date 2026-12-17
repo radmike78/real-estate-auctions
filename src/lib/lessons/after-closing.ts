@@ -231,7 +231,7 @@ export const afterClosing: Lesson = {
     { label: 'IRS Publication 544: sales and other dispositions of assets', url: 'https://www.irs.gov/publications/p544' },
     { label: 'IRS Topic 409: capital gains and losses', url: 'https://www.irs.gov/taxtopics/tc409' },
     { label: 'IRS: instructions for Form 8824 (like-kind exchanges)', url: 'https://www.irs.gov/instructions/i8824' },
-    { label: 'California FTB: Form 593 instructions (real estate withholding)', url: 'https://www.ftb.ca.gov/forms/2025/2025-593-instructions.html' },
+    { label: 'California FTB: real estate withholding and Form 593', url: 'https://www.ftb.ca.gov/pay/withholding/real-estate-withholding.html' },
     { label: 'California FTB Publication 1016: real estate withholding guidelines', url: 'https://www.ftb.ca.gov/forms/misc/1016.html' },
   ],
   practice: 'Before you advertise a rental, write your tenant screening criteria and check any limit your state sets on security deposits.',

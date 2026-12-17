@@ -152,12 +152,14 @@ describe('CL16-1: the follow-up question doesn’t assume the certificate has co
 describe('CL16-2: the rent/commercial conflict line says the old pick can be left', () => {
   it('both conflict lines; flip unchanged', () => {
     // (calows9, CL17-2: the line now names the plan's numbers and the exact answer row.)
-    const LEAVE_OF = (plan: 'rent' | 'commercial', row: string) => `These dates and steps follow your answer here, and ${plan === 'rent' ? 'your Keep and rent numbers' : 'your commercial numbers'} don’t use that pick, so you can leave it. If your answer is wrong, remove the “${row}” row here and answer again.`;
+    const LEAVE_OF = (plan: 'rent' | 'commercial', row: string) => `These dates and steps follow your answer here, and ${plan === 'rent' ? 'your Keep and rent numbers' : 'your commercial numbers'} don’t use that pick, so you can leave it. If your answer is wrong, use Remove on the “${row}” row in the list above; the question then comes back in Your next action.`;
+    // (calows10, CL18-1: the download has its own wording, with no “here” and no Remove button.)
+    const FILE_OF = (plan: 'rent' | 'commercial', row: string) => `These dates and steps follow your answer in the deal packet, and ${plan === 'rent' ? 'your Keep and rent numbers' : 'your commercial numbers'} don’t use that pick, so you can leave it. If your answer is wrong, remove the “${row}” row in the deal packet’s Key dates; the question then comes back in Your next action.`;
     for (const plan of ['rent', 'commercial'] as const) {
       let LEAVE = LEAVE_OF(plan, 'Notice of sale: sold subject to redemption');
       let r = press(seed({ id: 'k1', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('k1', 0, { pick: 'none' })), YES);
       expect(caCourtConflict(r.d)).toBe(`Your answer here and your earlier Fix and sell pick disagree: you marked that the notice of sale says the sale is subject to redemption (CCP 729.010), but you picked “No redemption” earlier, in Fix and sell. ${LEAVE}`);
-      expect(dealPacketText(r.d, r.p, r.now)).toContain(LEAVE);
+      expect(dealPacketText(r.d, r.p, r.now)).toContain(FILE_OF(plan, 'Notice of sale: sold subject to redemption'));
       LEAVE = LEAVE_OF(plan, 'Sale proceeds: not confirmed to cover the debt (1-year redemption)');
       r = press(press(seed({ id: 'k4', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('k4', 3, { pick: 'caJudicialPaid' })), YES), UNPAID);
       expect(caCourtConflict(r.d)).toMatch(new RegExp(`^Your answer here and your earlier Fix and sell pick disagree: you marked that you haven’t confirmed .* earlier, in Fix and sell\\. ${LEAVE.replace(/[.()]/g, '\\$&')}$`));

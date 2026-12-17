@@ -133,13 +133,15 @@
   .site-header:has(.nav-cta) .logo > span { display: none; }
 }
 /* (calows9, CL17-1) With the tour button showing, the area button gets the room before the menu links do, so your city
-   or county reads in full on common laptops instead of "San… Co., CA". Up to 1279px the logo shows just the owl (as it
-   already did up to 1150px), and up to 1439px the links keep their small-laptop spacing (same text size, so the header
-   keeps its height). From 1440px, where the label already fit, nothing changes. */
-@media (min-width: 1151px) and (max-width: 1279px) {
+   or county reads in full on common laptops instead of "San… Co., CA". Up to 1320px the logo shows just the owl (as it
+   already did up to 1150px), and up to 1539px the links keep their small-laptop spacing (same text size, so the header
+   keeps its height). (calows10, T18-F2 and the 1280 edge: the owl alone up to 1320px, not 1279px, and the spacing up to
+   1539px, not 1439px, so a long county such as San Bernardino County also reads in full at 1280–1320px and at 1440px
+   and 1510–1530px.) From 1540px, where the label fits, nothing changes. */
+@media (min-width: 1151px) and (max-width: 1320px) {
   .site-header:has(.nav-cta) .logo > span { display: none; }
 }
-@media (min-width: 1151px) and (max-width: 1439px) {
+@media (min-width: 1151px) and (max-width: 1539px) {
   .site-header:has(.nav-cta) { gap: 16px; }
   .site-header:has(.nav-cta) .site-nav { gap: 2px; }
   .site-header:has(.nav-cta) .site-nav > a, .site-header:has(.nav-cta) .more summary { padding-inline: 6px; }

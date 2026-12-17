@@ -823,14 +823,19 @@ export function caCourtKeptRowNote(d: { id?: string; state?: Deal['state']; kind
  *  (fsf.calc.rent / fsf.calc.commercial) don't read its pick, so a right answer leaves nothing to fix. (calows9, CL17-2:
  *  it names the plan's numbers and the exact answer row to remove, as the other answer lines do: Key dates can hold both
  *  the notice-of-sale row and the "Sale proceeds" row, and removing the wrong one resets the other question too.) */
-const caConflictLeave = (dealId: string, row: string): string => {
+const caConflictLeave = (dealId: string, row: string, where: 'page' | 'file' = 'page'): string => {
   const plan = loadDeals().find((x) => x.id === dealId)?.plan;
   const nums = plan === 'rent' ? 'your Keep and rent numbers' : plan === 'commercial' ? 'your commercial numbers' : 'this plan’s numbers';
-  return `These dates and steps follow your answer here, and ${nums} don’t use that pick, so you can leave it. If your answer is wrong, remove the “${row}” row here and answer again.`;
+  // (calows10, CL18-1: it says where the row is, below the line's own summary entry of the same name, which can't be
+  //  removed, and what happens next. A downloaded file has no "here" and no Remove button: it names the packet's part.)
+  return where === 'file'
+    ? `These dates and steps follow your answer in the deal packet, and ${nums} don’t use that pick, so you can leave it. If your answer is wrong, remove the “${row}” row in the deal packet’s Key dates; the question then comes back in Your next action.`
+    : `These dates and steps follow your answer here, and ${nums} don’t use that pick, so you can leave it. If your answer is wrong, use Remove on the “${row}” row in the list above; the question then comes back in Your next action.`;
 };
 /** The reader's own Fix and sell rule disagrees with the packet's answer on a California court sale: one plain line for
- *  Key dates and the download, or ''. The deal's steps and dates follow the answer (caRedemption). */
-export function caCourtConflict(d: { id?: string; state?: Deal['state']; kind?: Deal['kind'] }): string {
+ *  Key dates and the download, or ''. The deal's steps and dates follow the answer (caRedemption). `where` 'file' is the
+ *  download's wording of the rent/commercial line (calows10, CL18-1); every other line is the same in both. */
+export function caCourtConflict(d: { id?: string; state?: Deal['state']; kind?: Deal['kind'] }, where: 'page' | 'file' = 'page'): string {
   if (!d.id || d.state !== 'CA' || d.kind !== 'court') return '';
   const a = caCourtAnswer(d.id);
   const pick = caCourtPick(d.id);
@@ -847,13 +852,13 @@ export function caCourtConflict(d: { id?: string; state?: Deal['state']; kind?: 
     const label = `“${offeredRedemptionRules('CA', 'court')[rule]?.label ?? rule}”`;
     const said = pa === 'paid' ? 'the sale’s proceeds covered the debt with interest and costs (3 months, CCP 729.030)' : 'you haven’t confirmed the sale’s proceeds covered the debt with interest and costs (1 year, CCP 729.030)';
     return fixAndSellShown(d.id) ? `Fix and sell disagrees with your answer: you marked that ${said}, but its numbers (Analyze) use ${label}, the rule you ${pick ? 'picked' : 'confirmed'} there. These dates and steps follow your answer here; pick “${offeredRedemptionRules('CA', 'court')[pa === 'paid' ? 'caJudicialPaid' : 'caJudicialShort']?.label}” in Fix and sell so the numbers agree, or, if the answer is wrong, remove its row here and answer again.`
-      : `Your answer here and your earlier Fix and sell pick disagree: you marked that ${said}, but you picked ${label} earlier, in Fix and sell. ${caConflictLeave(d.id, pa === 'paid' ? CA_COURT_PAID_YES : CA_COURT_PAID_NO)}`;
+      : `Your answer ${where === 'file' ? 'in the deal packet' : 'here'} and your earlier Fix and sell pick disagree: you marked that ${said}, but you picked ${label} earlier, in Fix and sell. ${caConflictLeave(d.id, pa === 'paid' ? CA_COURT_PAID_YES : CA_COURT_PAID_NO, where)}`;
   }
   if (caRuleAgrees(a, rule, i.redemptionMonths)) return '';
   const used = rule === 'custom' ? `your own ${waitWords(Math.round(i.redemptionMonths * 10) / 10)}` : `“${offeredRedemptionRules('CA', 'court')[rule]?.label ?? rule}”`;
   // (calows7, CL15-1: on a rent or commercial plan Fix and sell isn't shown, so the line names what the reader did there,
   //  as the follow-up's conflict line above does, and points nowhere else.)
-  if (!fixAndSellShown(d.id)) return `Your answer here and your earlier Fix and sell pick disagree: you marked that ${caCourtAnswerWords(a)}, but you ${pick ? 'picked' : 'confirmed'} ${used} earlier, in Fix and sell. ${caConflictLeave(d.id, a === 'no' ? CA_COURT_RED_NO : CA_COURT_RED_YES)}`;
+  if (!fixAndSellShown(d.id)) return `Your answer ${where === 'file' ? 'in the deal packet' : 'here'} and your earlier Fix and sell pick disagree: you marked that ${caCourtAnswerWords(a)}, but you ${pick ? 'picked' : 'confirmed'} ${used} earlier, in Fix and sell. ${caConflictLeave(d.id, a === 'no' ? CA_COURT_RED_NO : CA_COURT_RED_YES, where)}`;
   return `Fix and sell disagrees with your answer: you marked that ${caCourtAnswerWords(a)}, but its numbers (Analyze) use ${used}, the rule you ${pick ? 'picked' : 'confirmed'} there. These dates and steps follow the notice of sale; pick ${a === 'no' ? '“No redemption”' : 'the redemption rule that applies'} in Fix and sell so the numbers agree, or, if the answer is wrong, remove its row here and answer again.`;
 }
 /** A California court sale counted as subject to redemption only by default (Fix and sell's rule, not the reader's answer
@@ -2201,7 +2206,10 @@ export function dealPacketText(d: Deal, p: PacketData = loadPacket(`analyzed:${d
   const pastSale = ['closed', 'owned'].includes(stageOf(d)) || finishedDeal(d) || (stageOf(d) === 'contract' && !isOffer(d)) || sidState(d) === 'void';
   const lines = [`DEAL PACKET: ${d.name}`, 'DeedOwl educational worksheet. Every number is your estimate until a source backs it; a checkmark records your review, not a clear title.', ''];
   lines.push(`STAGE: ${stageLabel(stageOf(d), d)}`, ...(overdueIntro(d) ? [`NOW: ${overdueIntro(d)}`] : []), `NEXT ACTION: ${nextAction(d, p, now).text}`, ...(flipSaleLine(d) ? [`SALE: ${flipSaleLine(d)}`] : []), '');
-  for (const s of packetSections(d, p, now)) {
+  // (calows10, CL18-1: the California court conflict line in Key dates, in the download's own wording.)
+  const conflict = caCourtConflict(d); const conflictFile = conflict ? caCourtConflict(d, 'file') : '';
+  for (const s0 of packetSections(d, p, now)) {
+    const s = s0.key === 'dates' && conflict ? { ...s0, lines: s0.lines.map((l) => (l === conflict ? conflictFile : l)) } : s0;
     const beforeWord = `from before ${beforeWhat(d)}`;
     lines.push(`${s.title.toUpperCase()} [${s.key === 'dates' && isOffer(d) && (['closed', 'owned'].includes(stageOf(d)) || !!loadOwned()[d.id]?.sold) && !p.dates.length ? 'left blank: from before you bought' : s.key === 'dates' && (stageOf(d) === 'passed' || !!loadOwned()[d.id]?.sold || finishedDeal(d)) ? (p.dates.length ? 'kept as a record' : stageOf(d) === 'passed' && !finishedDeal(d) ? 'not needed (you passed)' : 'not needed now') : s.key === 'dates' && isOffer(d) && ['closed', 'owned'].includes(stageOf(d)) && !p.dates.length ? 'left blank: from before you bought' : s.status === 'done' ? (s.doneLabel ?? 'complete').toLowerCase() : stageOf(d) === 'passed' && sidState(d) !== 'void' && !finishedDeal(d) && (s.key !== 'dates' || !p.dates.length) && s.key !== 'decision' ? 'not needed (you passed)' : pastSale && recordParts(d).includes(s.key) ? (s.status === 'missing' ? `left blank: ${beforeWord}` : /* (an open question in an unticked area is still live, not a record from before) */ liveEvidence(s) ? 'partly filled in' : `partly filled in: ${beforeWord}`) : s.status === 'started' ? 'in progress' : 'missing'}]`, ...s.lines);
     if (s.key === 'dates' && stageOf(d) !== 'passed' && !loadOwned()[d.id]?.sold && !finishedDeal(d) && !(isOffer(d) && ['closed', 'owned'].includes(stageOf(d))) && dateGuideLines(d).length) lines.push(`What the less familiar ${d.state === 'TX' ? (isOffer(d) ? 'Texas contract ' : 'Texas ') : ''}dates mean (${isOffer(d) ? 'the signed contract wins' : 'the official notice wins'}):`, ...dateGuideLines(d).map((l) => `- ${l}`));
