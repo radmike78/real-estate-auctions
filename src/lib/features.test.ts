@@ -114,14 +114,17 @@ describe('professional directory', () => {
   });
 
   it('orders results neutrally: a daily rotation that ignores payment', () => {
-    const day1 = searchPros(SAMPLE_PROS, Q, new Date('2026-10-01T12:00:00Z')).map((p) => p.id);
-    const day1again = searchPros(SAMPLE_PROS, Q, new Date('2026-10-01T20:00:00Z')).map((p) => p.id);
-    const day2 = searchPros(SAMPLE_PROS, Q, new Date('2026-10-02T12:00:00Z')).map((p) => p.id);
+    // (The sample profiles' dates are relative to today, so the days tested are today and tomorrow.)
+    const today = new Date().toISOString().slice(0, 10);
+    const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+    const day1 = searchPros(SAMPLE_PROS, Q, new Date(`${today}T12:00:00Z`)).map((p) => p.id);
+    const day1again = searchPros(SAMPLE_PROS, Q, new Date(`${today}T20:00:00Z`)).map((p) => p.id);
+    const day2 = searchPros(SAMPLE_PROS, Q, new Date(`${tomorrow}T12:00:00Z`)).map((p) => p.id);
     expect(day1).toEqual(day1again); // same for everyone all day
     expect(day1).not.toEqual(day2); // rotates daily
     // Paying longer doesn't change position.
     const richer = SAMPLE_PROS.map((p) => (p.id === day1[day1.length - 1] ? { ...p, paidThrough: '2099-12-31' } : p));
-    expect(searchPros(richer, Q, new Date('2026-10-01T12:00:00Z')).map((p) => p.id)).toEqual(day1);
+    expect(searchPros(richer, Q, new Date(`${today}T12:00:00Z`)).map((p) => p.id)).toEqual(day1);
     expect(rotationKey('a', '2026-10-01')).not.toBe(rotationKey('a', '2026-10-02'));
   });
 });
