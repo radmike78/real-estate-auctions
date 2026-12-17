@@ -92,9 +92,9 @@ describe('CL16-5: the header label keeps the state and “County”', () => {
   it('keeps the tooltip while cut or shortened, and the full aria-label', () => {
     const tsx = areaPickerSource;
     expect(tsx).toContain('title={cut || (short && !!parts.short) ? label : undefined}');
-    expect(tsx).toContain('const c = el.scrollWidth > el.clientWidth + 1;');
+    expect(tsx).toContain('setCut(el.scrollWidth > el.clientWidth + 1);'); // (calows9, T17-F1: the short form is worked out from the room)
     expect(tsx).toContain('aria-label={area ? `Your area: ${areaLabel(area)}. Change` : \'Choose your area\'}');
-    // (Only the header's own size brings the full form back, so the label can't flip back and forth.)
+    // (The short form follows the room the header leaves the label (calows9, T17-F1), so the label can't flip back and forth.)
     expect(tsx).toContain('const hdr = el.closest(\'header\');');
   });
 });
@@ -151,11 +151,14 @@ describe('CL16-1: the follow-up question doesn’t assume the certificate has co
 
 describe('CL16-2: the rent/commercial conflict line says the old pick can be left', () => {
   it('both conflict lines; flip unchanged', () => {
-    const LEAVE = 'These dates and steps follow your answer here, and this plan’s numbers don’t use that pick, so you can leave it. If your answer is wrong, remove its row here and answer again.';
+    // (calows9, CL17-2: the line now names the plan's numbers and the exact answer row.)
+    const LEAVE_OF = (plan: 'rent' | 'commercial', row: string) => `These dates and steps follow your answer here, and ${plan === 'rent' ? 'your Keep and rent numbers' : 'your commercial numbers'} don’t use that pick, so you can leave it. If your answer is wrong, remove the “${row}” row here and answer again.`;
     for (const plan of ['rent', 'commercial'] as const) {
+      let LEAVE = LEAVE_OF(plan, 'Notice of sale: sold subject to redemption');
       let r = press(seed({ id: 'k1', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('k1', 0, { pick: 'none' })), YES);
       expect(caCourtConflict(r.d)).toBe(`Your answer here and your earlier Fix and sell pick disagree: you marked that the notice of sale says the sale is subject to redemption (CCP 729.010), but you picked “No redemption” earlier, in Fix and sell. ${LEAVE}`);
       expect(dealPacketText(r.d, r.p, r.now)).toContain(LEAVE);
+      LEAVE = LEAVE_OF(plan, 'Sale proceeds: not confirmed to cover the debt (1-year redemption)');
       r = press(press(seed({ id: 'k4', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('k4', 3, { pick: 'caJudicialPaid' })), YES), UNPAID);
       expect(caCourtConflict(r.d)).toMatch(new RegExp(`^Your answer here and your earlier Fix and sell pick disagree: you marked that you haven’t confirmed .* earlier, in Fix and sell\\. ${LEAVE.replace(/[.()]/g, '\\$&')}$`));
     }
