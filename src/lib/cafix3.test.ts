@@ -168,7 +168,8 @@ describe('F1: Fix and sell follows the deal packet’s notice-of-sale answer on 
     expect(stored('a6')!.redemptionMonths).toBe(0);
     const line = 'Fix and sell disagrees with your answer: you marked that the notice of sale says the sale is subject to redemption (CCP 729.010), but its numbers (Analyze) use “No redemption”, the rule you picked there. These dates and steps follow the notice of sale; pick the redemption rule that applies in Fix and sell so the numbers agree, or, if the answer is wrong, remove its row here and answer again.';
     expect(r.lines).toContain(line);
-    expect(r.dl).toContain(line);
+    // (calows11, T19-F2: the download names the row and the deal packet’s Key dates instead of “here”.)
+    expect(r.dl).toContain(line.replace('remove its row here and answer again.', `remove the “${CA_COURT_RED_YES}” row in the deal packet’s Key dates.`)); // (no question comes back: “No redemption” is confirmed in Fix and sell, so with no answer the sale has none)
     const html = calc('a6');
     expect(html).toContain('<strong>Your deal packet and these numbers disagree.</strong> In the deal packet you marked that the notice of sale says the sale is subject to redemption (CCP 729.010), but these numbers use No redemption, the rule picked here. The deal’s steps and Key dates follow the notice of sale.');
     expect(html).toContain(`Use “${SHORT}”`);

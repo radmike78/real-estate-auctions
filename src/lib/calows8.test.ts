@@ -91,7 +91,7 @@ describe('CL16-5: the header label keeps the state and “County”', () => {
   });
   it('keeps the tooltip while cut or shortened, and the full aria-label', () => {
     const tsx = areaPickerSource;
-    expect(tsx).toContain('title={cut || (short && !!parts.short) ? label : undefined}');
+    expect(tsx).toContain('title={cut || (short && !!parts.short) || (!!area && (code || codeShown)) ? label : undefined}'); // (calows11, CL19-1: also while just the state's two letters show)
     expect(tsx).toContain('setCut(el.scrollWidth > el.clientWidth + 1);'); // (calows9, T17-F1: the short form is worked out from the room)
     expect(tsx).toContain('aria-label={area ? `Your area: ${areaLabel(area)}. Change` : \'Choose your area\'}');
     // (The short form follows the room the header leaves the label (calows9, T17-F1), so the label can't flip back and forth.)
@@ -152,9 +152,9 @@ describe('CL16-1: the follow-up question doesn’t assume the certificate has co
 describe('CL16-2: the rent/commercial conflict line says the old pick can be left', () => {
   it('both conflict lines; flip unchanged', () => {
     // (calows9, CL17-2: the line now names the plan's numbers and the exact answer row.)
-    const LEAVE_OF = (plan: 'rent' | 'commercial', row: string) => `These dates and steps follow your answer here, and ${plan === 'rent' ? 'your Keep and rent numbers' : 'your commercial numbers'} don’t use that pick, so you can leave it. If your answer is wrong, use Remove on the “${row}” row in the list above; the question then comes back in Your next action.`;
+    const LEAVE_OF = (plan: 'rent' | 'commercial', row: string) => `These dates and steps follow your answer here, and ${plan === 'rent' ? 'your Keep and rent numbers' : 'your commercial numbers'} don’t use that pick, so you can leave it. If your answer is wrong, use Remove on the “${row}” row in the list above; the ${row === CA_COURT_PAID_YES || row === CA_COURT_PAID_NO ? 'question on whether the sale paid the debt' : 'notice-of-sale question'} then comes back in Your next action.`;
     // (calows10, CL18-1: the download has its own wording, with no “here” and no Remove button.)
-    const FILE_OF = (plan: 'rent' | 'commercial', row: string) => `These dates and steps follow your answer in the deal packet, and ${plan === 'rent' ? 'your Keep and rent numbers' : 'your commercial numbers'} don’t use that pick, so you can leave it. If your answer is wrong, remove the “${row}” row in the deal packet’s Key dates; the question then comes back in Your next action.`;
+    const FILE_OF = (plan: 'rent' | 'commercial', row: string) => `These dates and steps follow your answer in the deal packet, and ${plan === 'rent' ? 'your Keep and rent numbers' : 'your commercial numbers'} don’t use that pick, so you can leave it. If your answer is wrong, remove the “${row}” row in the deal packet’s Key dates; the ${row === CA_COURT_PAID_YES || row === CA_COURT_PAID_NO ? 'question on whether the sale paid the debt' : 'notice-of-sale question'} then comes back in Your next action.`;
     for (const plan of ['rent', 'commercial'] as const) {
       let LEAVE = LEAVE_OF(plan, 'Notice of sale: sold subject to redemption');
       let r = press(seed({ id: 'k1', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('k1', 0, { pick: 'none' })), YES);

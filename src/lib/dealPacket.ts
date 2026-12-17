@@ -828,15 +828,42 @@ const caConflictLeave = (dealId: string, row: string, where: 'page' | 'file' = '
   const nums = plan === 'rent' ? 'your Keep and rent numbers' : plan === 'commercial' ? 'your commercial numbers' : 'this plan’s numbers';
   // (calows10, CL18-1: it says where the row is, below the line's own summary entry of the same name, which can't be
   //  removed, and what happens next. A downloaded file has no "here" and no Remove button: it names the packet's part.)
+  const back = caAskBack(dealId, row);
   return where === 'file'
-    ? `These dates and steps follow your answer in the deal packet, and ${nums} don’t use that pick, so you can leave it. If your answer is wrong, remove the “${row}” row in the deal packet’s Key dates; the question then comes back in Your next action.`
-    : `These dates and steps follow your answer here, and ${nums} don’t use that pick, so you can leave it. If your answer is wrong, use Remove on the “${row}” row in the list above; the question then comes back in Your next action.`;
+    ? `These dates and steps follow your answer in the deal packet, and ${nums} don’t use that pick, so you can leave it. ${caRemoveRow(row, 'file', back)}`
+    : `These dates and steps follow your answer here, and ${nums} don’t use that pick, so you can leave it. ${caRemoveRow(row, 'page', back)}`;
+};
+/** What follows once a California court answer row is removed, as true at the deal's stage (calows11, C19-F1), or '' when
+ *  nothing would ask again: the question named by the row it answered comes back in Your next action where the steps ask
+ *  it now (caCourtAsksNow), or the deal packet asks it once the win is paid. Not once the redemption period or the deed
+ *  is marked handled (the steps no longer ask then), nor for the notice-of-sale answer when Fix and sell's "No redemption"
+ *  is confirmed (without an answer the deal then has no redemption, so nothing asks), nor for the follow-up on a Fix and
+ *  sell plan (only a rent or commercial plan asks it). */
+const caAskBack = (dealId: string, row: string): string => {
+  const paidRow = row === CA_COURT_PAID_YES || row === CA_COURT_PAID_NO;
+  if (loadPacketRaw(`analyzed:${dealId}`).dates.some((x) => !!x.resolved && (sameDate(x, 'Redemption period ends') || sameDate(x, DEED_AFTER_WAIT)))) return '';
+  if (paidRow ? fixAndSellShown(dealId) : caCourtNoneConfirmed(dealId)) return '';
+  const q = paidRow ? 'the question on whether the sale paid the debt' : 'the notice-of-sale question';
+  return caCourtAsksNow(dealId) ? `${q} then comes back in Your next action` : `the deal packet asks ${q} again ${caAsksWhen(dealId)}`;
+};
+/** "If your answer is wrong, …": where the answer row is and what follows (caAskBack), on the page or in the download. */
+const caRemoveRow = (row: string, where: 'page' | 'file', back: string): string =>
+  `If your answer is wrong, ${where === 'file' ? `remove the “${row}” row in the deal packet’s Key dates` : `use Remove on the “${row}” row in the list above`}${back ? `; ${back}` : ''}.`;
+/** The end of the Fix and sell (flip) conflict line: the page keeps its wording; the download names the row and the
+ *  packet's part, as the rent/commercial line does (calows11, T19-F2). */
+const caFlipRemove = (dealId: string, row: string, where: 'page' | 'file'): string => {
+  if (where === 'page') return 'remove its row here and answer again.';
+  const back = caAskBack(dealId, row);
+  return `remove the “${row}” row in the deal packet’s Key dates${back ? `; ${back}` : ''}.`;
 };
 /** The reader's own Fix and sell rule disagrees with the packet's answer on a California court sale: one plain line for
  *  Key dates and the download, or ''. The deal's steps and dates follow the answer (caRedemption). `where` 'file' is the
  *  download's wording of the rent/commercial line (calows10, CL18-1); every other line is the same in both. */
 export function caCourtConflict(d: { id?: string; state?: Deal['state']; kind?: Deal['kind'] }, where: 'page' | 'file' = 'page'): string {
   if (!d.id || d.state !== 'CA' || d.kind !== 'court') return '';
+  // (calows11, C19-F1: not on a deal that's over, passed or sold, as with a redeemed one below: its dates are kept only as
+  //  a record, under "Edit these dates", and the steps no longer ask the question again.)
+  { const deal = loadDeals().find((x) => x.id === d.id); if (deal && (stageOf(deal) === 'passed' || finishedDeal(deal))) return ''; }
   const a = caCourtAnswer(d.id);
   const pick = caCourtPick(d.id);
   const raw = read(`fsf.bid.analyzed-${d.id}.v1`);
@@ -851,7 +878,7 @@ export function caCourtConflict(d: { id?: string; state?: Deal['state']; kind?: 
   if (a === 'yes' && pa && caRuleAgrees(a, rule, i.redemptionMonths) && (pa === 'paid' ? rule === 'caJudicialShort' : rule === 'caJudicialPaid')) {
     const label = `“${offeredRedemptionRules('CA', 'court')[rule]?.label ?? rule}”`;
     const said = pa === 'paid' ? 'the sale’s proceeds covered the debt with interest and costs (3 months, CCP 729.030)' : 'you haven’t confirmed the sale’s proceeds covered the debt with interest and costs (1 year, CCP 729.030)';
-    return fixAndSellShown(d.id) ? `Fix and sell disagrees with your answer: you marked that ${said}, but its numbers (Analyze) use ${label}, the rule you ${pick ? 'picked' : 'confirmed'} there. These dates and steps follow your answer here; pick “${offeredRedemptionRules('CA', 'court')[pa === 'paid' ? 'caJudicialPaid' : 'caJudicialShort']?.label}” in Fix and sell so the numbers agree, or, if the answer is wrong, remove its row here and answer again.`
+    return fixAndSellShown(d.id) ? `Fix and sell disagrees with your answer: you marked that ${said}, but its numbers (Analyze) use ${label}, the rule you ${pick ? 'picked' : 'confirmed'} there. These dates and steps follow your answer ${where === 'file' ? 'in the deal packet' : 'here'}; pick “${offeredRedemptionRules('CA', 'court')[pa === 'paid' ? 'caJudicialPaid' : 'caJudicialShort']?.label}” in Fix and sell so the numbers agree, or, if the answer is wrong, ${caFlipRemove(d.id, pa === 'paid' ? CA_COURT_PAID_YES : CA_COURT_PAID_NO, where)}`
       : `Your answer ${where === 'file' ? 'in the deal packet' : 'here'} and your earlier Fix and sell pick disagree: you marked that ${said}, but you picked ${label} earlier, in Fix and sell. ${caConflictLeave(d.id, pa === 'paid' ? CA_COURT_PAID_YES : CA_COURT_PAID_NO, where)}`;
   }
   if (caRuleAgrees(a, rule, i.redemptionMonths)) return '';
@@ -859,7 +886,7 @@ export function caCourtConflict(d: { id?: string; state?: Deal['state']; kind?: 
   // (calows7, CL15-1: on a rent or commercial plan Fix and sell isn't shown, so the line names what the reader did there,
   //  as the follow-up's conflict line above does, and points nowhere else.)
   if (!fixAndSellShown(d.id)) return `Your answer ${where === 'file' ? 'in the deal packet' : 'here'} and your earlier Fix and sell pick disagree: you marked that ${caCourtAnswerWords(a)}, but you ${pick ? 'picked' : 'confirmed'} ${used} earlier, in Fix and sell. ${caConflictLeave(d.id, a === 'no' ? CA_COURT_RED_NO : CA_COURT_RED_YES, where)}`;
-  return `Fix and sell disagrees with your answer: you marked that ${caCourtAnswerWords(a)}, but its numbers (Analyze) use ${used}, the rule you ${pick ? 'picked' : 'confirmed'} there. These dates and steps follow the notice of sale; pick ${a === 'no' ? '“No redemption”' : 'the redemption rule that applies'} in Fix and sell so the numbers agree, or, if the answer is wrong, remove its row here and answer again.`;
+  return `Fix and sell disagrees with your answer: you marked that ${caCourtAnswerWords(a)}, but its numbers (Analyze) use ${used}, the rule you ${pick ? 'picked' : 'confirmed'} there. These dates and steps follow the notice of sale; pick ${a === 'no' ? '“No redemption”' : 'the redemption rule that applies'} in Fix and sell so the numbers agree, or, if the answer is wrong, ${caFlipRemove(d.id, a === 'no' ? CA_COURT_RED_NO : CA_COURT_RED_YES, where)}`;
 }
 /** A California court sale counted as subject to redemption only by default (Fix and sell's rule, not the reader's answer
  *  from the notice of sale): its redemption wording stays conditional, and its steps ask. */

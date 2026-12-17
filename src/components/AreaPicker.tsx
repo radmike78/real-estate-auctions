@@ -178,9 +178,15 @@ export function AreaButton() {
   const long = useRef<HTMLSpanElement>(null);
   const [cut, setCut] = useState(false);
   const [short, setShort] = useState(false);
+  // (calows11, CL19-1: where the header allows it, just the state's two letters show when even the short form would leave
+  //  the name almost no room; `codeShown` is whether the two letters show, for any reason, so the tooltip can say the rest.)
+  const [code, setCode] = useState(false);
+  const [codeShown, setCodeShown] = useState(false);
   const when = parts.short?.when;
   const fullName = parts.name;
   const fullRest = parts.rest;
+  const shortName = parts.short?.name ?? '';
+  const shortRest = parts.short?.rest ?? '';
   useEffect(() => {
     const el = long.current;
     if (!el || typeof ResizeObserver !== 'function') return;
@@ -210,6 +216,8 @@ export function AreaButton() {
       } catch { /* no Typed OM */ }
       return v > 8 ? 0 : v;
     };
+    // (The header's CSS sets --area-code where the two letters may take the name's place: with Continue at 901–1010px.)
+    const codeAllowed = (): boolean => !!btn && getComputedStyle(btn).getPropertyValue('--area-code').trim() === '1';
     const room = (): number => {
       if (!hdr || !btn || !box) return NaN;
       const hs = getComputedStyle(hdr);
@@ -220,25 +228,42 @@ export function AreaButton() {
         w -= margin(k, 'left', ks.marginLeft) + margin(k, 'right', ks.marginRight);
         if (k !== btn) w -= k.getBoundingClientRect().width;
       }
-      const own = btn.getBoundingClientRect().width - box.getBoundingClientRect().width;
-      const max = parseFloat(getComputedStyle(btn).maxWidth);
+      // (Where the two letters may show instead, the button's own part is worked out from its padding, border, pin and gap,
+      //  which are the same whichever form shows, so the choice can't flip back and forth.)
+      const bs = getComputedStyle(btn);
+      const own = codeAllowed()
+        ? (parseFloat(bs.paddingLeft) || 0) + (parseFloat(bs.paddingRight) || 0) + (parseFloat(bs.borderLeftWidth) || 0) + (parseFloat(bs.borderRightWidth) || 0) + (btn.querySelector('svg')?.getBoundingClientRect().width ?? 0) + (parseFloat(bs.columnGap) || 0)
+        : btn.getBoundingClientRect().width - box.getBoundingClientRect().width;
+      const max = parseFloat(bs.maxWidth);
       return Math.min(w, Number.isFinite(max) ? max : Infinity) - own;
     };
     let live = true;
     const check = () => {
       if (!live) return;
+      const codeEl = btn?.querySelector('.area-code');
+      setCodeShown(!!codeEl && getComputedStyle(codeEl).display !== 'none');
+      const allow = codeAllowed();
+      if (!allow) setCode(false);
       setCut(el.scrollWidth > el.clientWidth + 1);
-      if (!when || !box || getComputedStyle(box).display === 'none') { setShort(false); return; }
+      // (Where the two letters may show, the label is measured even while they show, so it can come back once it fits.)
+      if ((!when && !allow) || !box || (!allow && getComputedStyle(box).display === 'none')) { setShort(false); return; }
       const cs = getComputedStyle(el);
       const r = room();
       const nameW = textW(fullName, cs);
       const restW = textW(fullRest, cs);
-      if (!Number.isFinite(r) || !Number.isFinite(nameW) || !Number.isFinite(restW)) { setShort(false); return; }
+      if (!Number.isFinite(r) || !Number.isFinite(nameW) || !Number.isFinite(restW)) { setShort(false); setCode(false); return; }
       // (A county: " Co." when the full form would leave the name cut and under 3em. A state name: its two letters when
       //  the name would be cut at all.)
       const left = r - restW;
       const em = parseFloat(cs.fontSize) || 15;
-      setShort(when === 'cut' ? nameW > left + 1 : nameW > left + 1 && left < 3 * em);
+      const sh = !!when && (when === 'cut' ? nameW > left + 1 : nameW > left + 1 && left < 3 * em);
+      setShort(sh);
+      // (Just the two letters only where the form that would show still leaves its name cut and under 3em.)
+      if (allow) {
+        const sLeft = r - (sh ? textW(shortRest, cs) : restW);
+        const sName = sh ? textW(shortName, cs) : nameW;
+        setCode(Number.isFinite(sLeft) && Number.isFinite(sName) && sName > sLeft + 1 && sLeft < 3 * em);
+      }
     };
     check();
     // (Checked again whenever the label, the header or any of its other parts changes size, e.g. the window is resized,
@@ -247,16 +272,19 @@ export function AreaButton() {
     ro.observe(el);
     const watch = () => { if (hdr) for (const a of [hdr, ...hdr.children]) ro.observe(a); };
     watch();
+    // (The two letters coming or going, e.g. on a phone, where the button can keep its size: the tooltip follows them.)
+    const codeSpan = btn?.querySelector('.area-code');
+    if (codeSpan) ro.observe(codeSpan);
     // (A part added to or taken out of the header, e.g. "Save work" once accounts are on, changes the room too.)
     const mo = hdr && typeof MutationObserver === 'function' ? new MutationObserver(() => { watch(); check(); }) : null;
     if (hdr) mo?.observe(hdr, { childList: true });
     document.fonts?.ready.then(check).catch(() => {});
     return () => { live = false; ro.disconnect(); mo?.disconnect(); };
-  }, [label, when, fullName, fullRest]);
+  }, [label, when, fullName, fullRest, shortName, shortRest]);
   const shown = short && parts.short ? parts.short : parts;
   return (
     <>
-      <button type="button" className="area-btn" onClick={() => setOpen(true)} aria-label={area ? `Your area: ${areaLabel(area)}. Change` : 'Choose your area'} title={cut || (short && !!parts.short) ? label : undefined}>
+      <button type="button" className={code && area ? 'area-btn as-code' : 'area-btn'} onClick={() => setOpen(true)} aria-label={area ? `Your area: ${areaLabel(area)}. Change` : 'Choose your area'} title={cut || (short && !!parts.short) || (!!area && (code || codeShown)) ? label : undefined}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
         <span className="area-long"><span ref={long} className="area-name">{shown.name}</span>{shown.rest && <span className="area-rest">{shown.rest}</span>}</span>
         {area && <span className="area-code" aria-hidden>{area.state}</span>}

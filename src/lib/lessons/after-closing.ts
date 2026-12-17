@@ -151,11 +151,12 @@ export const afterClosing: Lesson = {
           'Depreciation comes back when you sell. The part of the gain that comes from depreciation on a building (“unrecaptured section 1250 gain”) is taxed at up to 25% (IRS Topic 409).',
           'A 1031 exchange can put off the tax when you trade one rental or investment property for another. It doesn’t apply to property held mainly for sale, like a flip, and it has strict 45-day and 180-day deadlines (Form 8824 instructions).',
         ] },
-        'In California, escrow usually holds back 3⅓% of the sales price for the state when the price is over $100,000. It’s a prepayment toward your California income tax, not an extra tax. You can claim an exemption on FTB Form 593, for example if you sell at a loss or zero gain, if it was your main home, or in a qualifying 1031 exchange. You can also choose to have the withholding figured on your estimated gain instead. Example: a California flip that sells for $600,000 can have $20,000 held back from your check.',
+        'In California, escrow usually holds back 3⅓% of the sales price for the state when the price is over $100,000. It’s a prepayment toward your California income tax, not an extra tax. You can claim an exemption on Form 593 from California’s Franchise Tax Board (FTB), for example if you sell at a loss or zero gain, if it was your main home, or in a qualifying 1031 exchange. You can also choose to have the withholding figured on your estimated gain instead. Example: a California flip that sells for $600,000 can have $20,000 held back from your check.',
         'Plan the tax before you buy. Put an estimated tax on profit into your flip numbers, and talk with a tax advisor before you sell.',
         { links: [
           { label: '1031 exchange basics', url: '#/learn/taxes', what: 'Deadlines and what qualifies, in the taxes lesson.' },
           { label: 'CPAs and tax advisors', url: '#/pros/cpa', what: 'When you need one, and what to ask.' },
+          { label: 'California FTB: real estate withholding and Form 593', url: 'https://www.ftb.ca.gov/pay/withholding/real-estate-withholding.html', what: 'What escrow holds back for the state, Form 593 and its exemptions.' },
         ] },
       ],
     },
