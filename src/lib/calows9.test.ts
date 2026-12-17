@@ -61,8 +61,8 @@ const YES = 'It says the sale is subject to redemption: mark it';
 const PAID = 'The sale paid the debt: mark it (3 months)';
 const UNPAID = 'It didn’t, or I’m not sure: keep 1 year';
 const NUMS = { rent: 'your Keep and rent numbers', commercial: 'your commercial numbers' } as const;
-const leave = (plan: 'rent' | 'commercial', what: string) => `These dates and steps follow your answer here, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, use Remove on the “${what}” row in the list above; the question then comes back in Your next action.`; // (calows10, CL18-1)
-const leaveFile = (plan: 'rent' | 'commercial', what: string) => `These dates and steps follow your answer in the deal packet, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, remove the “${what}” row in the deal packet’s Key dates; the question then comes back in Your next action.`;
+const leave = (plan: 'rent' | 'commercial', what: string) => `These dates and steps follow your answer here, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, use Remove on the “${what}” row in the list above; the ${what === CA_COURT_PAID_YES || what === CA_COURT_PAID_NO ? 'question on whether the sale paid the debt' : 'notice-of-sale question'} then comes back in Your next action.`; // (calows10, CL18-1)
+const leaveFile = (plan: 'rent' | 'commercial', what: string) => `These dates and steps follow your answer in the deal packet, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, remove the “${what}” row in the deal packet’s Key dates; the ${what === CA_COURT_PAID_YES || what === CA_COURT_PAID_NO ? 'question on whether the sale paid the debt' : 'notice-of-sale question'} then comes back in Your next action.`;
 
 describe('CL17-2: the rent/commercial conflict line names the plan’s numbers and the exact row', () => {
   it('names the answer row that disagrees, for each of the four answers', () => {
@@ -123,11 +123,11 @@ describe('T17-F1: the county short form follows the room the header leaves the l
     // (The room: the header's width less its other parts, its gaps and the button's padding and pin.)
     expect(src).toContain('if (k !== btn) w -= k.getBoundingClientRect().width;');
     expect(src).toContain("w -= margin(k, 'left', ks.marginLeft) + margin(k, 'right', ks.marginRight);");
-    expect(src).toContain('const own = btn.getBoundingClientRect().width - box.getBoundingClientRect().width;');
+    expect(src).toContain(': btn.getBoundingClientRect().width - box.getBoundingClientRect().width;'); // (calows11: worked out from padding, border and pin where the two letters may show)
     // (The full form's widths are measured from the text, not from what's on screen, so the decision doesn't depend on it.)
     expect(src).toContain('const nameW = textW(fullName, cs);');
     expect(src).toContain('const restW = textW(fullRest, cs);');
-    expect(src).toContain("setShort(when === 'cut' ? nameW > left + 1 : nameW > left + 1 && left < 3 * em);");
+    expect(src).toContain("const sh = !!when && (when === 'cut' ? nameW > left + 1 : nameW > left + 1 && left < 3 * em);"); // (calows11)
     // (Checked again when the label, the header or any of its parts changes size, a part comes or goes, or fonts load.)
     expect(src).toContain('const watch = () => { if (hdr) for (const a of [hdr, ...hdr.children]) ro.observe(a); };');
     expect(src).toContain('mo?.observe(hdr, { childList: true });');
@@ -135,7 +135,7 @@ describe('T17-F1: the county short form follows the room the header leaves the l
     // (No latch: nothing sets the short form on except the check above, and nothing waits for a reset.)
     expect(src.match(/setShort\(true\)/g)).toBeNull();
     expect(src).not.toContain('requestAnimationFrame(check)');
-    expect(src).toContain('title={cut || (short && !!parts.short) ? label : undefined}');
+    expect(src).toContain('title={cut || (short && !!parts.short) || (!!area && (code || codeShown)) ? label : undefined}'); // (calows11)
     expect(src).toContain("aria-label={area ? `Your area: ${areaLabel(area)}. Change` : 'Choose your area'}");
   });
 });

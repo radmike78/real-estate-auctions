@@ -2643,6 +2643,10 @@ cite.cite { font-style: normal; font-size: max(0.82em, 15px); color: var(--muted
 /* Long link lists in columns on wide screens. */
 .lesson-links.link-columns { columns: 2 520px; column-gap: 40px; }
 .lesson-links.link-columns > li { break-inside: avoid; }
+/* (calows11, CL19-3) A lesson's or property type's "sources we checked" list: the same columns as the lesson's link
+   lists on wide screens; one column where two won't fit (tablets and phones). */
+.lesson-sources .source-links { display: block; columns: 2 520px; column-gap: 40px; }
+.lesson-sources .source-links > li { break-inside: avoid; margin-bottom: 8px; }
 
 /* Touch screens: standalone links (not links inside a sentence) get a 44px-tall tap area. */
 @media (pointer: coarse) {

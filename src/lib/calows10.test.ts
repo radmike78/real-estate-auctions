@@ -73,8 +73,10 @@ const YES = 'It says the sale is subject to redemption: mark it';
 const PAID = 'The sale paid the debt: mark it (3 months)';
 const UNPAID = 'It didn’t, or I’m not sure: keep 1 year';
 const NUMS = { rent: 'your Keep and rent numbers', commercial: 'your commercial numbers' } as const;
-const PAGE = (plan: 'rent' | 'commercial', what: string) => `These dates and steps follow your answer here, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, use Remove on the “${what}” row in the list above; the question then comes back in Your next action.`;
-const FILE = (plan: 'rent' | 'commercial', what: string) => `These dates and steps follow your answer in the deal packet, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, remove the “${what}” row in the deal packet’s Key dates; the question then comes back in Your next action.`;
+// (calows11: the line names the question that comes back.)
+const Q = (what: string) => (what === CA_COURT_PAID_YES || what === CA_COURT_PAID_NO ? 'question on whether the sale paid the debt' : 'notice-of-sale question');
+const PAGE = (plan: 'rent' | 'commercial', what: string) => `These dates and steps follow your answer here, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, use Remove on the “${what}” row in the list above; the ${Q(what)} then comes back in Your next action.`;
+const FILE = (plan: 'rent' | 'commercial', what: string) => `These dates and steps follow your answer in the deal packet, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, remove the “${what}” row in the deal packet’s Key dates; the ${Q(what)} then comes back in Your next action.`;
 const datesLines = (r: ReturnType<typeof seed>) => packetSections(r.d, r.p, r.now).find((s) => s.key === 'dates')!.lines;
 
 describe('CL18-1: the rent/commercial conflict line says where the row is, and the download has its own wording', () => {
@@ -115,9 +117,10 @@ describe('CL18-1: the rent/commercial conflict line says where the row is, and t
   });
   it('flip keeps one line for the page and the download; other states have none', () => {
     const f = press(seed({ id: 'b5', kind: 'court', stage: 'contract', plan: 'flip' }, courtWon(), '2026-12-05', numbers('b5', 0, { pick: 'none' })), YES);
-    expect(caCourtConflict(f.d, 'file')).toBe(caCourtConflict(f.d));
+    // (calows11, T19-F2: the download names the row and the packet's part; the page keeps its wording.)
     expect(caCourtConflict(f.d)).toMatch(/^Fix and sell disagrees with your answer: .* or, if the answer is wrong, remove its row here and answer again\.$/);
-    expect(dealPacketText(f.d, f.p, f.now)).toContain(caCourtConflict(f.d));
+    expect(caCourtConflict(f.d, 'file')).toBe(caCourtConflict(f.d).replace('remove its row here and answer again.', `remove the “${CA_COURT_RED_YES}” row in the deal packet’s Key dates; the notice-of-sale question then comes back in Your next action.`));
+    expect(dealPacketText(f.d, f.p, f.now)).toContain(caCourtConflict(f.d, 'file'));
     for (const st of ['NV', 'AZ', 'UT', 'TX'] as const) {
       const o = seed({ id: `b6${st.toLowerCase()}`, kind: 'court', stage: 'contract', plan: 'rent', state: st, county: 'Clark' }, courtWon(), '2026-12-05', numbers(`b6${st.toLowerCase()}`, 12));
       expect(caCourtConflict(o.d)).toBe('');

@@ -141,6 +141,18 @@
 @media (min-width: 1151px) and (max-width: 1320px) {
   .site-header:has(.nav-cta) .logo > span { display: none; }
 }
+/* (calows11, T19-F1) Without the tour button (home, /toolkit, /learn in explore mode), the same owl-only logo up to 1320px
+   and the same small-laptop link spacing up to 1359px, so a long county such as San Bernardino County keeps reading in
+   full past 1150px instead of dropping to "San B… County, CA" at 1151px (and at 1250–1290px and 1321–1350px). From 1360px
+   the label already fits with the normal spacing, so nothing changes there. */
+@media (min-width: 1151px) and (max-width: 1320px) {
+  .site-header .logo > span { display: none; }
+}
+@media (min-width: 1151px) and (max-width: 1359px) {
+  .site-header { gap: 16px; }
+  .site-header .site-nav { gap: 2px; }
+  .site-header .site-nav > a, .site-header .more summary { padding-inline: 6px; }
+}
 @media (min-width: 1151px) and (max-width: 1539px) {
   .site-header:has(.nav-cta) { gap: 16px; }
   .site-header:has(.nav-cta) .site-nav { gap: 2px; }
@@ -148,9 +160,13 @@
 }
 @media (min-width: 901px) and (max-width: 1010px) {
   .site-header:has(.nav-cta) .site-nav > a, .site-header:has(.nav-cta) .more summary { padding-inline: 5px; font-size: 0.86rem; }
-  /* The area button shows just the state's two letters ("CA"), as on phones, so the header never scrolls sideways. */
-  .site-header:has(.nav-cta) .area-btn .area-long { display: none; }
-  .site-header:has(.nav-cta) .area-btn .area-code { display: inline; }
+  /* (calows11, CL19-1) The area button reads the same name, or its short form, as at 1011px and up wherever there's room
+     for it, and gives way to just the state's two letters ("CA"), with the full name as its tooltip, only where even that
+     would leave the name under 3em (AreaButton measures it; --area-code tells it the two letters are allowed here). The
+     button keeps its smaller padding either way, so the header never scrolls sideways. */
+  .site-header:has(.nav-cta) .area-btn { --area-code: 1; }
+  .site-header:has(.nav-cta) .area-btn.as-code .area-long { display: none; }
+  .site-header:has(.nav-cta) .area-btn.as-code .area-code { display: inline; }
   .site-header:has(.nav-cta) .area-btn:has(.area-code) { width: auto; padding: 6px 10px; }
 }
 
