@@ -61,7 +61,7 @@ const YES = 'It says the sale is subject to redemption: mark it';
 const PAID = 'The sale paid the debt: mark it (3 months)';
 const UNPAID = 'It didn’t, or I’m not sure: keep 1 year';
 const NUMS = { rent: 'your Keep and rent numbers', commercial: 'your commercial numbers' } as const;
-const leave = (plan: 'rent' | 'commercial', what: string) => `These dates and steps follow your answer here, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, use Remove on the “${what}” row in the list above; the ${what === CA_COURT_PAID_YES || what === CA_COURT_PAID_NO ? 'question on whether the sale paid the debt' : 'notice-of-sale question'} then comes back in Your next action.`; // (calows10, CL18-1)
+const leave = (plan: 'rent' | 'commercial', what: string) => `These dates and steps follow your answer here, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, use Remove on the “${what}” row in the list above; the ${what === CA_COURT_PAID_YES || what === CA_COURT_PAID_NO ? 'question on whether the sale paid the debt' : 'notice-of-sale question'} then comes back in Your next action, at the top of this page.`; // (calows10, CL18-1)
 const leaveFile = (plan: 'rent' | 'commercial', what: string) => `These dates and steps follow your answer in the deal packet, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, remove the “${what}” row in the deal packet’s Key dates; the ${what === CA_COURT_PAID_YES || what === CA_COURT_PAID_NO ? 'question on whether the sale paid the debt' : 'notice-of-sale question'} then comes back in Your next action.`;
 
 describe('CL17-2: the rent/commercial conflict line names the plan’s numbers and the exact row', () => {
@@ -93,7 +93,7 @@ describe('CL17-2: the rent/commercial conflict line names the plan’s numbers a
   });
   it('flip keeps its own line; Nevada has none', () => {
     const f = press(seed({ id: 'a5', kind: 'court', stage: 'contract', plan: 'flip' }, courtWon(), '2026-12-05', numbers('a5', 0, { pick: 'none' })), YES);
-    expect(caCourtConflict(f.d)).toBe('Fix and sell disagrees with your answer: you marked that the notice of sale says the sale is subject to redemption (CCP 729.010), but its numbers (Analyze) use “No redemption”, the rule you picked there. These dates and steps follow the notice of sale; pick the redemption rule that applies in Fix and sell so the numbers agree, or, if the answer is wrong, use Remove on the “Notice of sale: sold subject to redemption” row in the list above; the notice-of-sale question then comes back in Your next action.'); // (calows12, T20-F1)
+    expect(caCourtConflict(f.d)).toBe('Fix and sell disagrees with your answer: you marked that the notice of sale says the sale is subject to redemption (CCP 729.010), but its numbers (Analyze) use “No redemption”, the rule you picked there. These dates and steps follow the notice of sale; pick the redemption rule that applies in Fix and sell so the numbers agree, or, if the answer is wrong, use Remove on the “Notice of sale: sold subject to redemption” row in the list above; the notice-of-sale question then comes back in Your next action, at the top of this page.'); // (calows12, T20-F1)
     const nv = seed({ id: 'a6', kind: 'court', stage: 'contract', plan: 'rent', state: 'NV', county: 'Clark' }, courtWon(), '2026-12-05', numbers('a6', 12));
     expect(caCourtConflict(nv.d)).toBe('');
   });
@@ -102,8 +102,8 @@ describe('CL17-2: the rent/commercial conflict line names the plan’s numbers a
 describe('CL17-1: with Continue in the header, the area label gets the room first', () => {
   const css = r9Css.replace(/\/\*[\s\S]*?\*\//g, '');
   it('shows just the owl up to 1320px (calows10) and keeps the small-laptop link spacing up to 1539px, only with Continue', () => {
-    expect(css).toMatch(/@media \(min-width: 1151px\) and \(max-width: 1320px\) \{\s*\.site-header:has\(\.nav-cta\) \.logo > span \{ display: none; \}\s*\}/);
-    const band = css.match(/@media \(min-width: 1151px\) and \(max-width: 1539px\) \{([^@]*?)\n\}/)?.[1] ?? '';
+    expect(css).toMatch(/@media \(min-width: 1151px\) and \(max-width: 1324px\) \{\s*\.site-header:has\(\.nav-cta\) \.logo > span \{ display: none; \}\s*\}/);
+    const band = css.match(/@media \(min-width: 1151px\) and \(max-width: 1544px\) \{([^@]*?)\n\}/)?.[1] ?? '';
     expect(band).toContain('.site-header:has(.nav-cta) { gap: 16px; }');
     expect(band).toContain('.site-header:has(.nav-cta) .site-nav { gap: 2px; }');
     expect(band).toContain('.site-header:has(.nav-cta) .site-nav > a, .site-header:has(.nav-cta) .more summary { padding-inline: 6px; }');
@@ -112,8 +112,8 @@ describe('CL17-1: with Continue in the header, the area label gets the room firs
     for (const rule of band.split('}').map((s) => s.trim()).filter(Boolean)) expect(rule.startsWith('.site-header:has(.nav-cta)')).toBe(true);
     expect(band).not.toMatch(/font-size|max-width/);
     // (It comes after the 1240px and 1320px link rules, so it wins over them.)
-    expect(css.indexOf('(min-width: 1151px) and (max-width: 1539px)')).toBeGreaterThan(css.indexOf('(min-width: 901px) and (max-width: 1240px)'));
-    expect(css.indexOf('(min-width: 1151px) and (max-width: 1539px)')).toBeGreaterThan(css.indexOf('(min-width: 901px) and (max-width: 1320px)'));
+    expect(css.indexOf('(min-width: 1151px) and (max-width: 1544px)')).toBeGreaterThan(css.indexOf('(min-width: 901px) and (max-width: 1240px)'));
+    expect(css.indexOf('(min-width: 1151px) and (max-width: 1544px)')).toBeGreaterThan(css.indexOf('(min-width: 901px) and (max-width: 1320px)'));
   });
 });
 

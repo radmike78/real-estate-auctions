@@ -137,23 +137,26 @@
    already did up to 1150px), and up to 1539px the links keep their small-laptop spacing (same text size, so the header
    keeps its height). (calows10, T18-F2 and the 1280 edge: the owl alone up to 1320px, not 1279px, and the spacing up to
    1539px, not 1439px, so a long county such as San Bernardino County also reads in full at 1280–1320px and at 1440px
-   and 1510–1530px.) From 1540px, where the label fits, nothing changes. */
-@media (min-width: 1151px) and (max-width: 1320px) {
+   and 1510–1530px.) From 1540px, where the label fits, nothing changes. (calows13, T21-F3: each band ends a few pixels
+   later, the owl alone to 1324px and the spacing to 1544px, so a name that just fits with the logo word and the wider
+   spacing, such as Rancho Santa Margarita, isn't cut by two letters at the one or two pixels where they come back.) */
+@media (min-width: 1151px) and (max-width: 1324px) {
   .site-header:has(.nav-cta) .logo > span { display: none; }
 }
 /* (calows11, T19-F1) Without the tour button (home, /toolkit, /learn in explore mode), the same owl-only logo up to 1320px
    and the same small-laptop link spacing up to 1359px, so a long county such as San Bernardino County keeps reading in
    full past 1150px instead of dropping to "San B… County, CA" at 1151px (and at 1250–1290px and 1321–1350px). From 1360px
-   the label already fits with the normal spacing, so nothing changes there. */
+   the label already fits with the normal spacing, so nothing changes there. (calows13, T21-F3: the spacing to 1364px, so
+   a name that just fits with the normal spacing, such as Oljato-Monument Valley, isn't cut at 1360px alone.) */
 @media (min-width: 1151px) and (max-width: 1320px) {
   .site-header .logo > span { display: none; }
 }
-@media (min-width: 1151px) and (max-width: 1359px) {
+@media (min-width: 1151px) and (max-width: 1364px) {
   .site-header { gap: 16px; }
   .site-header .site-nav { gap: 2px; }
   .site-header .site-nav > a, .site-header .more summary { padding-inline: 6px; }
 }
-@media (min-width: 1151px) and (max-width: 1539px) {
+@media (min-width: 1151px) and (max-width: 1544px) {
   .site-header:has(.nav-cta) { gap: 16px; }
   .site-header:has(.nav-cta) .site-nav { gap: 2px; }
   .site-header:has(.nav-cta) .site-nav > a, .site-header:has(.nav-cta) .more summary { padding-inline: 6px; }

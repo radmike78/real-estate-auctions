@@ -93,7 +93,7 @@ describe('CL20-1: with Continue, the compact header runs to 1150px and a county 
     expect(wide).toContain('.site-header:has(.nav-cta) .site-nav { gap: 0; }');
     expect(band + wide).not.toMatch(/max-width|height/);
     // (The bands above stay as they were: the owl-only logo and spacing from 1151px.)
-    expect(r9Css).toMatch(/@media \(min-width: 1151px\) and \(max-width: 1539px\) \{\s*\.site-header:has\(\.nav-cta\) \{ gap: 16px; \}/);
+    expect(r9Css).toMatch(/@media \(min-width: 1151px\) and \(max-width: 1544px\) \{\s*\.site-header:has\(\.nav-cta\) \{ gap: 16px; \}/);
   });
   it('AreaButton shows " Co." whenever " County" would cut the name where --area-more is set, and keeps the 3em rule elsewhere', () => {
     expect(areaSrc).toContain("const moreFirst = (): boolean => !!btn && getComputedStyle(btn).getPropertyValue('--area-more').trim() === '1';");
@@ -119,9 +119,9 @@ describe('T20-F1: the Fix and sell conflict line on the page names the row and w
   it('“Yes” against an unconfirmed “No redemption”: Remove on the named row brings the question back, as the line says', () => {
     const f = press(seed({ id: 'm1', kind: 'court', stage: 'contract', plan: 'flip' }, courtWon(), '2026-12-05', numbers('m1', 0, { pick: 'none' })), YES);
     const page = caCourtConflict(f.d), file = caCourtConflict(f.d, 'file');
-    expect(page).toMatch(/^Fix and sell disagrees with your answer: .*, or, if the answer is wrong, use Remove on the “Notice of sale: sold subject to redemption” row in the list above; the notice-of-sale question then comes back in Your next action\.$/);
+    expect(page).toMatch(/^Fix and sell disagrees with your answer: .*, or, if the answer is wrong, use Remove on the “Notice of sale: sold subject to redemption” row in the list above; the notice-of-sale question then comes back in Your next action, at the top of this page\.$/);
     expect(page).not.toMatch(/answer again|remove its row here/);
-    expect(file).toBe(page.replace(`use Remove on the “${CA_COURT_RED_YES}” row in the list above`, `remove the “${CA_COURT_RED_YES}” row in the deal packet’s Key dates`));
+    expect(file).toBe(page.replace(`use Remove on the “${CA_COURT_RED_YES}” row in the list above`, `remove the “${CA_COURT_RED_YES}” row in the deal packet’s Key dates`).replace(', at the top of this page', ''));
     expect(datesLines(f)).toContain(page);
     const back = removeRow(f, CA_COURT_RED_YES);
     expect(back.t.key).toBe('ca-court-redemption');
@@ -168,7 +168,7 @@ describe('T20-F3: at Owned with a past, open “Redemption period ends”, the q
     const nums = ans === 'yes' ? numbers(id, 0, { pick: 'none' }) : numbers(id, 12, { pick: 'caJudicialShort', checked: true });
     let r = seed({ id, kind: 'court', stage: 'owned', plan }, dates, '2026-12-05', { ...nums, [OWNED_KEY]: { [id]: { boughtOn: '2025-11-06', months: [] } } });
     const before = JSON.stringify(loadPacket(`analyzed:${id}`));
-    expect(caCourtConflict(r.d)).toMatch(new RegExp(`“${answer.replace(/[()]/g, '\\$&')}” row in the list above; the notice-of-sale question then comes back in Your next action\\.$`));
+    expect(caCourtConflict(r.d)).toMatch(new RegExp(`“${answer.replace(/[()]/g, '\\$&')}” row in the list above; the notice-of-sale question then comes back in Your next action, at the top of this page\\.$`));
     expect(caCourtConflict(r.d, 'file')).toMatch(/; the notice-of-sale question then comes back in Your next action\.$/);
     // (Working out the ending reads the packet as if the row were removed; nothing is written.)
     expect(JSON.stringify(loadPacket(`analyzed:${id}`))).toBe(before);

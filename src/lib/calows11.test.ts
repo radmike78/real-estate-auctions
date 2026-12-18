@@ -81,7 +81,7 @@ const UNPAID = 'It didn’t, or I’m not sure: keep 1 year';
 const Q = (what: string) => (what === CA_COURT_PAID_YES || what === CA_COURT_PAID_NO ? 'question on whether the sale paid the debt' : 'notice-of-sale question');
 const datesLines = (r: ReturnType<typeof seed>) => packetSections(r.d, r.p, r.now).find((s) => s.key === 'dates')!.lines;
 
-const PAGE_END = (what: string) => `If your answer is wrong, use Remove on the “${what}” row in the list above; the ${Q(what)} then comes back in Your next action.`;
+const PAGE_END = (what: string) => `If your answer is wrong, use Remove on the “${what}” row in the list above; the ${Q(what)} then comes back in Your next action, at the top of this page.`;
 const FILE_END = (what: string) => `If your answer is wrong, remove the “${what}” row in the deal packet’s Key dates; the ${Q(what)} then comes back in Your next action.`;
 const setStage = (r: ReturnType<typeof seed>, stage: Deal['stage']) => { saveDeals(loadDeals().map((x) => (x.id === r.d.id ? { ...x, stage } : x))); return read(r.d.id, r.clock); };
 const sell = (r: ReturnType<typeof seed>) => { localStorage.setItem(OWNED_KEY, JSON.stringify({ [r.d.id]: { boughtOn: '2026-12-01', months: [], sold: { on: '2026-12-05', price: 400000 } } })); return read(r.d.id, r.clock); };
@@ -90,13 +90,13 @@ const CONFLICT = /Fix and sell disagrees with your answer|Fix and sell pick disa
 describe('T19-F1: without Continue, the header keeps a long county in full past 1150px', () => {
   it('the owl alone up to 1320px and the small-laptop link spacing up to 1359px on every header; Continue keeps its own bands', () => {
     expect(r9Css).toMatch(/@media \(min-width: 1151px\) and \(max-width: 1320px\) \{\s*\.site-header \.logo > span \{ display: none; \}\s*\}/);
-    const band = r9Css.match(/@media \(min-width: 1151px\) and \(max-width: 1359px\) \{([^@]*?)\n\}/)?.[1] ?? '';
+    const band = r9Css.match(/@media \(min-width: 1151px\) and \(max-width: 1364px\) \{([^@]*?)\n\}/)?.[1] ?? '';
     expect(band).toContain('.site-header { gap: 16px; }');
     expect(band).toContain('.site-header .site-nav { gap: 2px; }');
     expect(band).toContain('.site-header .site-nav > a, .site-header .more summary { padding-inline: 6px; }');
     // (Same text size, so the header keeps its height; no width cap.)
     expect(band).not.toMatch(/font-size|max-width|height/);
-    expect(r9Css).toMatch(/@media \(min-width: 1151px\) and \(max-width: 1539px\) \{\s*\.site-header:has\(\.nav-cta\) \{ gap: 16px; \}/);
+    expect(r9Css).toMatch(/@media \(min-width: 1151px\) and \(max-width: 1544px\) \{\s*\.site-header:has\(\.nav-cta\) \{ gap: 16px; \}/);
     expect(mainCss).toContain('@media (min-width: 901px) and (max-width: 1150px) { .site-header .logo > span { display: none; } }');
   });
 });
@@ -132,8 +132,8 @@ describe('T19-F2: the Fix and sell conflict line in the download names the row a
     const f = press(seed({ id: 'e1', kind: 'court', stage: 'contract', plan: 'flip' }, courtWon(), '2026-12-05', numbers('e1', 0, { pick: 'none' })), YES);
     const page = caCourtConflict(f.d), file = caCourtConflict(f.d, 'file');
     // (calows12, T20-F1: the page names the row and what follows, as the download does.)
-    expect(page).toMatch(/^Fix and sell disagrees with your answer: .* or, if the answer is wrong, use Remove on the “Notice of sale: sold subject to redemption” row in the list above; the notice-of-sale question then comes back in Your next action\.$/);
-    expect(file).toBe(page.replace(`use Remove on the “${CA_COURT_RED_YES}” row in the list above`, `remove the “${CA_COURT_RED_YES}” row in the deal packet’s Key dates`));
+    expect(page).toMatch(/^Fix and sell disagrees with your answer: .* or, if the answer is wrong, use Remove on the “Notice of sale: sold subject to redemption” row in the list above; the notice-of-sale question then comes back in Your next action, at the top of this page\.$/);
+    expect(file).toBe(page.replace(`use Remove on the “${CA_COURT_RED_YES}” row in the list above`, `remove the “${CA_COURT_RED_YES}” row in the deal packet’s Key dates`).replace(', at the top of this page', ''));
     expect(file).not.toMatch(/\bhere\b|Remove|list above/);
     const dl = dealPacketText(f.d, f.p, f.now);
     expect(dl).toContain(file);
