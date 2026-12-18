@@ -148,8 +148,9 @@ describe('CL21-2: on the page, “comes back in Your next action, at the top of 
 });
 
 describe('T21-F2: Analyze’s endings are the deal packet’s, and true', () => {
-  const box = (plan: string, id: string) => renderToStaticMarkup(createElement(BeforeYouCommit, { plan, state: 'CA', saleKind: 'court', dealId: id }));
-  const calc = (id: string) => renderToStaticMarkup(createElement(CalcRegion.Provider, { value: { state: 'CA', county: 'Los Angeles' } }, createElement(BidCalculator, { headingLevel: 2, saleKind: 'court', saveAs: `analyzed-${id}` })));
+  // (calows14, CL22-3: the deal-packet pointers are links now; the words are compared without them)
+  const box = (plan: string, id: string) => renderToStaticMarkup(createElement(BeforeYouCommit, { plan, state: 'CA', saleKind: 'court', dealId: id })).replace(/<\/?(a|span)\b[^>]*>/g, '');
+  const calc = (id: string) => renderToStaticMarkup(createElement(CalcRegion.Provider, { value: { state: 'CA', county: 'Los Angeles' } }, createElement(BidCalculator, { headingLevel: 2, saleKind: 'court', saveAs: `analyzed-${id}` }))).replace(/<\/?(a|span)\b[^>]*>/g, '');
   const won = (extra: Row[]): Row[] => [row('Sale day', '2026-12-01', true), row('Payment deadline', '2026-12-02', true), row('Certificate of sale recorded', '2026-12-03', true), row('Redemption period ends'), row(DEED_AFTER_WAIT), ...extra];
   it('case A: “Yes” against a confirmed “No redemption”: nothing asks again, and both Analyze lines say so', () => {
     const r = seed({ id: 'aa', kind: 'court', stage: 'closed', plan: 'flip' }, won([row(CA_COURT_RED_YES, '2026-12-03', true, 'The notice of sale')]), '2026-12-05', numbers('aa', 0, { pick: 'none', checked: true }));
@@ -187,11 +188,12 @@ describe('CL21-1: the Certificate and Owned stage lines are conditional while th
     for (const plan of ['rent', 'flip'] as const) {
       const id = `h${plan}`;
       let r = seed({ id, kind: 'court', stage: 'owned', plan }, blank(), '2026-12-10', { [OWNED_KEY]: { [id]: { boughtOn: '2026-10-01', months: [] } } });
-      expect(stageHint('owned', r.d)).toBe('Check the notice of sale first (the next step, below): if it says the sale is subject to redemption, you hold a certificate of sale, not the deed, until the redemption period ends (1 year after the sale, or 3 months if the sale paid the debt), and repairs or a sale before then put that money at risk if someone redeems*; if it doesn’t, the levying officer gives you a deed of sale.');
-      expect(stageHint('closed', r.d)).toMatch(/^Check the notice of sale first \(the next step, below\): .*remodeling before then puts that money at risk if someone redeems\*; if it doesn’t, the levying officer gives you a deed of sale\.$/);
+      // (calows14, CL22-2: shortened)
+      expect(stageHint('owned', r.d)).toBe('Check the notice of sale first (the next step, below). If the sale is subject to redemption, remodeling or a sale before the redemption period ends puts that money at risk if someone redeems*.');
+      expect(stageHint('closed', r.d)).toBe(stageHint('owned', r.d));
       expect(r.t.key).toBe('ca-court-redemption');
       r = press(r, YES);
-      expect(stageHint('owned', r.d)).toBe('You hold a certificate of sale, not the deed: the redemption period ends Oct 1, 2027. Repairs or a sale before the deed put that money at risk if someone redeems.*');
+      expect(stageHint('owned', r.d)).toBe('You hold a certificate of sale, not the deed: the redemption period ends Oct 1, 2027. Remodeling or a sale before the deed puts that money at risk if someone redeems.*'); // (calows14, C22-F1)
       expect(stageHint('closed', r.d)).toMatch(/^A certificate of sale first: /);
     }
   });
@@ -199,7 +201,8 @@ describe('CL21-1: the Certificate and Owned stage lines are conditional while th
     const r = seed({ id: 'hw', kind: 'court', stage: 'contract', plan: 'rent' }, blank(), '2026-12-10');
     expect(stageHint('contract', r.d)).toBe('Paid. Next, check the notice of sale: it decides whether you get a deed of sale now, or a certificate of sale and a redemption period first.');
     const s = seed({ id: 'hs', kind: 'court', stage: 'owned', plan: 'flip' }, blank(), '2026-12-10', { [OWNED_KEY]: { hs: { boughtOn: '2026-10-01', months: [], sold: { on: '2026-12-01', price: 300000 } } } });
-    expect(stageHint('owned', s.d)).not.toMatch(/^Check the notice of sale first/);
+    expect(stageHint('owned', s.d)).not.toMatch(/^Check the notice of sale first/); // (calows14, T22-F3: a sold deal gets its own conditional line)
+    expect(stageHint('owned', s.d)).toMatch(/^If the notice of sale says the sale is subject to redemption, /);
     const nv = seed({ id: 'hn', kind: 'court', stage: 'owned', plan: 'rent', state: 'NV', county: 'Clark' }, blank(), '2026-12-10', { [OWNED_KEY]: { hn: { boughtOn: '2026-10-01', months: [] } } });
     expect(stageHint('owned', nv.d)).toMatch(/^You hold a certificate of sale, not the deed/);
   });

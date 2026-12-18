@@ -199,7 +199,7 @@ describe('CL15-4: once the follow-up is answered, Analyze states that period', (
       const w = rentWaitNote('CA', 'court', 'm1')!;
       expect(w).toBe('After a California court sale subject to redemption the former owner can redeem for 3 months, because you marked in the deal packet that the sale paid the debt with interest and costs (CCP 729.030), and the deed of sale comes only after that (CCP 729.080). Until then you’re entitled to the rents or the value of their use, but they come off what you’re repaid if someone redeems (CCP 729.060, 729.090).');
       expect(w).not.toMatch(/\) \(/);
-      const b = box('court', plan, 'CA', 'm1');
+      const b = box('court', plan, 'CA', 'm1').replace(/<\/?(a|span)\b[^>]*>/g, ''); // (calows14, CL22-3: compared without the links)
       expect(b).toContain('you marked in the deal packet that the notice of sale says the sale is subject to redemption, and that the sale paid the debt with interest and costs, so the former owner can redeem for 3 months (CCP 729.010, 729.030). You get a certificate of sale first (CCP 729.040). If the notice-of-sale answer is wrong, remove the “Notice of sale: sold subject to redemption” row in the deal packet’s Key dates; the notice-of-sale question then comes back in Your next action, at the top of the deal packet. If the answer on whether the sale paid the debt is wrong, remove the “Sale proceeds: covered the debt (3-month redemption)” row there; '); // (calows13, T21-F2)
       expect(b).not.toContain('1 year, or 3 months');
       r = press(press(seed({ id: 'm2', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('m2', 12)), YES), UNPAID);

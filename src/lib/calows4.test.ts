@@ -169,7 +169,7 @@ describe('T11-F2, CL11-5 and CL11-6: Before you commit (California only)', () =>
   });
   it('CL11-6 court, answered in the packet: “No” names its row; “Yes” says where it was marked', () => {
     press(seed({ id: 'b2', kind: 'court', stage: 'contract' }, courtWon(), '2026-12-05', numbers('b2', 12)), NO);
-    expect(box('court', 'flip', 'CA', 'b2')).toContain('If that’s wrong, remove the “Notice of sale: no redemption (deed of sale)” row in the deal packet’s Key dates; the notice-of-sale question then comes back in Your next action, at the top of the deal packet.'); // (calows13, T21-F2)
+    expect(box('court', 'flip', 'CA', 'b2').replace(/<\/?(a|span)\b[^>]*>/g, '')).toContain('If that’s wrong, remove the “Notice of sale: no redemption (deed of sale)” row in the deal packet’s Key dates; the notice-of-sale question then comes back in Your next action, at the top of the deal packet.'); // (calows13, T21-F2)
     press(seed({ id: 'b3', kind: 'court', stage: 'contract' }, courtWon(), '2026-12-05', numbers('b3', 12)), 'It says the sale is subject to redemption: mark it');
     expect(box('court', 'flip', 'CA', 'b3')).toContain('<strong>The right to buy it back:</strong> you marked in the deal packet that the notice of sale says the sale is subject to redemption');
   });
