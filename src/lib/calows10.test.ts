@@ -75,7 +75,7 @@ const UNPAID = 'It didn’t, or I’m not sure: keep 1 year';
 const NUMS = { rent: 'your Keep and rent numbers', commercial: 'your commercial numbers' } as const;
 // (calows11: the line names the question that comes back.)
 const Q = (what: string) => (what === CA_COURT_PAID_YES || what === CA_COURT_PAID_NO ? 'question on whether the sale paid the debt' : 'notice-of-sale question');
-const PAGE = (plan: 'rent' | 'commercial', what: string) => `These dates and steps follow your answer here, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, use Remove on the “${what}” row in the list above; the ${Q(what)} then comes back in Your next action.`;
+const PAGE = (plan: 'rent' | 'commercial', what: string) => `These dates and steps follow your answer here, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, use Remove on the “${what}” row in the list above; the ${Q(what)} then comes back in Your next action, at the top of this page.`;
 const FILE = (plan: 'rent' | 'commercial', what: string) => `These dates and steps follow your answer in the deal packet, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, remove the “${what}” row in the deal packet’s Key dates; the ${Q(what)} then comes back in Your next action.`;
 const datesLines = (r: ReturnType<typeof seed>) => packetSections(r.d, r.p, r.now).find((s) => s.key === 'dates')!.lines;
 
@@ -119,8 +119,8 @@ describe('CL18-1: the rent/commercial conflict line says where the row is, and t
     const f = press(seed({ id: 'b5', kind: 'court', stage: 'contract', plan: 'flip' }, courtWon(), '2026-12-05', numbers('b5', 0, { pick: 'none' })), YES);
     // (calows11, T19-F2: the download names the row and the packet's part; the page keeps its wording.)
     // (calows12, T20-F1: the page names the row and what follows too.)
-    expect(caCourtConflict(f.d)).toMatch(/^Fix and sell disagrees with your answer: .* or, if the answer is wrong, use Remove on the “Notice of sale: sold subject to redemption” row in the list above; the notice-of-sale question then comes back in Your next action\.$/);
-    expect(caCourtConflict(f.d, 'file')).toBe(caCourtConflict(f.d).replace(`use Remove on the “${CA_COURT_RED_YES}” row in the list above`, `remove the “${CA_COURT_RED_YES}” row in the deal packet’s Key dates`));
+    expect(caCourtConflict(f.d)).toMatch(/^Fix and sell disagrees with your answer: .* or, if the answer is wrong, use Remove on the “Notice of sale: sold subject to redemption” row in the list above; the notice-of-sale question then comes back in Your next action, at the top of this page\.$/);
+    expect(caCourtConflict(f.d, 'file')).toBe(caCourtConflict(f.d).replace(`use Remove on the “${CA_COURT_RED_YES}” row in the list above`, `remove the “${CA_COURT_RED_YES}” row in the deal packet’s Key dates`).replace(', at the top of this page', ''));
     expect(dealPacketText(f.d, f.p, f.now)).toContain(caCourtConflict(f.d, 'file'));
     for (const st of ['NV', 'AZ', 'UT', 'TX'] as const) {
       const o = seed({ id: `b6${st.toLowerCase()}`, kind: 'court', stage: 'contract', plan: 'rent', state: st, county: 'Clark' }, courtWon(), '2026-12-05', numbers(`b6${st.toLowerCase()}`, 12));
@@ -136,8 +136,8 @@ describe('T18-F1, T18-F2 and the 1280 edge: the header bands', () => {
     expect(mainCss).not.toContain('(min-width: 901px) and (max-width: 1010px) { .site-header .logo > span');
   });
   it('with Continue: the owl alone up to 1320px and the small-laptop link spacing up to 1539px', () => {
-    expect(r9Css).toMatch(/@media \(min-width: 1151px\) and \(max-width: 1320px\) \{\s*\.site-header:has\(\.nav-cta\) \.logo > span \{ display: none; \}\s*\}/);
-    const band = r9Css.match(/@media \(min-width: 1151px\) and \(max-width: 1539px\) \{([^@]*?)\n\}/)?.[1] ?? '';
+    expect(r9Css).toMatch(/@media \(min-width: 1151px\) and \(max-width: 1324px\) \{\s*\.site-header:has\(\.nav-cta\) \.logo > span \{ display: none; \}\s*\}/);
+    const band = r9Css.match(/@media \(min-width: 1151px\) and \(max-width: 1544px\) \{([^@]*?)\n\}/)?.[1] ?? '';
     expect(band).toContain('.site-header:has(.nav-cta) { gap: 16px; }');
     for (const rule of band.split('}').map((s) => s.trim()).filter(Boolean)) expect(rule.startsWith('.site-header:has(.nav-cta)')).toBe(true);
     expect(band).not.toMatch(/font-size|max-width/);
