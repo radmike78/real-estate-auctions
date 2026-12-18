@@ -2,6 +2,12 @@ import { CA_COURT_LOAN_IF, CA_COURT_RED_NO, CA_COURT_RED_YES, caAskBack, caCourt
 import { loadDeals, type Deal } from '../lib/analyze';
 import { beforeDeed, certificateFirst, redeemedWin, paymentPassed, redemptionPast, savedStageOf, sealedBid } from '../lib/dealStage';
 
+/** calows14, CL22-3: Analyze's pointers into the deal packet as links: “the deal packet’s Key dates” opens its Key dates
+ *  (#/deals/packet/<id>/dates scrolls to them) and “the top of the deal packet” the packet itself. Text unchanged. */
+export function PacketLinked({ text, dealId }: { text: string; dealId: string }) {
+  return <>{text.split(/(the deal packet’s Key dates|at the top of the deal packet)/).map((part, i) => part === 'the deal packet’s Key dates' ? <a key={i} href={`#/deals/packet/${dealId}/dates`}>{part}</a> : part === 'at the top of the deal packet' ? <span key={i}>at the top of <a href={`#/deals/packet/${dealId}`}>the deal packet</a></span> : part)}</>;
+}
+
 const SEALED_PAY = 'Eureka County’s sale is sealed-bid: the full payment goes in with your bid and must reach the Treasurer by the notice’s deadline, before the sale, so any loan comes afterward.';
 import { getMyArea } from '../lib/myArea';
 import { calculatorInputError, parseCalcInput, shownInputError } from './CalcFields';
@@ -649,7 +655,7 @@ export default function BidCalculator({ propertyId, saveAs, defaults = START_INP
         )}
         {caConflict && caAns && (
           <div className="caution calc-packet-conflict" role="note">
-            <strong>Your deal packet and these numbers disagree.</strong> In the deal packet you marked that {caCourtAnswerWords(caAns)}, but {phase === 'owed' || phase === 'paid' ? 'these numbers use' : 'your walk-away price uses'} {ruleNow === 'custom' ? `your own numbers, ${waitWords(Math.round(i.redemptionMonths * 10) / 10)}` : offered[ruleNow]?.label}, the rule {i.redemptionChecked && !typedKeys.has(rulePick(region.state, saleKind, ruleNow)) ? 'confirmed' : 'picked'} here. The deal’s steps and Key dates follow the notice of sale. To make these numbers match, use “{offered[caMatch]?.label}”{caAns === 'yes' ? ' (or “debt paid” if the sale’s proceeds covered the debt with interest and costs)' : ''}; if the answer in the deal packet is wrong, remove the “{caAns === 'no' ? CA_COURT_RED_NO : CA_COURT_RED_YES}” row in the deal packet’s Key dates; {/* (calows13, T21-F2: what really follows, as the deal packet's own line says) */ caAskBack(ownDeal!.id, caAns === 'no' ? CA_COURT_RED_NO : CA_COURT_RED_YES, 'analyze')}.{' '}
+            <strong>Your deal packet and these numbers disagree.</strong> In the deal packet you marked that {caCourtAnswerWords(caAns)}, but {phase === 'owed' || phase === 'paid' ? 'these numbers use' : 'your walk-away price uses'} {ruleNow === 'custom' ? `your own numbers, ${waitWords(Math.round(i.redemptionMonths * 10) / 10)}` : offered[ruleNow]?.label}, the rule {i.redemptionChecked && !typedKeys.has(rulePick(region.state, saleKind, ruleNow)) ? 'confirmed' : 'picked'} here. The deal’s steps and Key dates follow the notice of sale. To make these numbers match, use “{offered[caMatch]?.label}”{caAns === 'yes' ? ' (or “debt paid” if the sale’s proceeds covered the debt with interest and costs)' : ''}; if the answer in the deal packet is wrong, remove the “{caAns === 'no' ? CA_COURT_RED_NO : CA_COURT_RED_YES}” row in <a href={`#/deals/packet/${ownDeal!.id}/dates`}>the deal packet’s Key dates</a>; {/* (calows13, T21-F2: what really follows, as the deal packet's own line says; calows14, CL22-3: linked) */ <PacketLinked dealId={ownDeal!.id} text={caAskBack(ownDeal!.id, caAns === 'no' ? CA_COURT_RED_NO : CA_COURT_RED_YES, 'analyze')} />}.{' '}
             <button type="button" className="linkish" onClick={() => pickRule(caMatch)}>Use “{offered[caMatch]?.label}”</button>
           </div>
         )}

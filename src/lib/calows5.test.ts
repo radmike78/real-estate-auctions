@@ -125,7 +125,7 @@ describe('CL12-5: the packet “Yes” line says how to change it', () => {
   it('names the answer row exactly as the packet shows it', () => {
     press(seed({ id: 'y1', kind: 'court', stage: 'contract' }, courtWon(), '2026-12-05', numbers('y1', 12)), YES);
     expect(read('y1', DAY).rows).toContain(CA_COURT_RED_YES);
-    const t = box('court', 'flip', 'CA', 'y1');
+    const t = box('court', 'flip', 'CA', 'y1').replace(/<\/?(a|span)\b[^>]*>/g, ''); // (calows14, CL22-3: compared without the links)
     expect(t).toContain('You get a certificate of sale first (CCP 729.040). If that’s wrong, remove the “Notice of sale: sold subject to redemption” row in the deal packet’s Key dates; the notice-of-sale question then comes back in Your next action, at the top of the deal packet.</li>'); // (calows13, T21-F2)
     expect(box('court', 'rent', 'CA', 'y1')).toContain('remove the “Notice of sale: sold subject to redemption” row');
   });
