@@ -202,7 +202,7 @@ describe('CL21-1: the Certificate and Owned stage lines are conditional while th
     expect(stageHint('contract', r.d)).toBe('Paid. Next, check the notice of sale: it decides whether you get a deed of sale now, or a certificate of sale and a redemption period first.');
     const s = seed({ id: 'hs', kind: 'court', stage: 'owned', plan: 'flip' }, blank(), '2026-12-10', { [OWNED_KEY]: { hs: { boughtOn: '2026-10-01', months: [], sold: { on: '2026-12-01', price: 300000 } } } });
     expect(stageHint('owned', s.d)).not.toMatch(/^Check the notice of sale first/); // (calows14, T22-F3: a sold deal gets its own conditional line)
-    expect(stageHint('owned', s.d)).toMatch(/^If the notice of sale says the sale is subject to redemption, /);
+    expect(stageHint('owned', s.d)).toMatch(/^You sold it on Dec 1, 2026: check the notice of sale now\. If it says the sale was subject to redemption, /); // (calows15, CL23-1)
     const nv = seed({ id: 'hn', kind: 'court', stage: 'owned', plan: 'rent', state: 'NV', county: 'Clark' }, blank(), '2026-12-10', { [OWNED_KEY]: { hn: { boughtOn: '2026-10-01', months: [] } } });
     expect(stageHint('owned', nv.d)).toMatch(/^You hold a certificate of sale, not the deed/);
   });

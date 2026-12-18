@@ -119,11 +119,12 @@ describe('T22-F3 and CL22-2: the stage line while the question is open', () => {
   });
   it('sold: conditional, with the period’s end, or that it ended', () => {
     const s = seed({ id: 'os', kind: 'court', stage: 'owned', plan: 'flip' }, rows('2026-06-01', '2026-12-04'), '2026-12-05', owned('os', '2026-06-02', { on: '2026-11-20', price: 300000 }));
-    const line = 'If the notice of sale says the sale is subject to redemption, you get a certificate of sale first and the deed only after the redemption period ends (Jun 1, 2027), so a sale before then is at risk if someone redeems*. If it doesn’t, there’s no redemption period, and the levying officer gives you a deed of sale (CCP 701.660).';
+    // (calows15, CL23-1 and C23-F1: the sale already made, a step, and no planning-default date: the typed Dec 4 isn't the end the steps use)
+    const line = 'You sold it on Nov 20, 2026: check the notice of sale now. If it says the sale was subject to redemption, someone may still redeem (the period runs 1 year after the sale, or 3 months if the sale paid the debt): ask your attorney what that means for your buyer’s title*. If it doesn’t, there was no redemption period, and the levying officer gives you a deed of sale (CCP 701.660).';
     expect(stageHint('owned', s.d)).toBe(line);
     expect(stageHint('closed', s.d)).toBe(line);
     const old = seed({ id: 'oo', kind: 'court', stage: 'owned', plan: 'flip' }, rows('2025-06-01'), '2026-12-05', owned('oo', '2025-06-02', { on: '2026-11-20', price: 300000 }));
-    expect(stageHint('owned', old.d)).toBe('If the notice of sale says the sale is subject to redemption, the redemption period ended on Jun 1, 2026: find out whether anyone redeemed. If it doesn’t, there’s no redemption period, and the levying officer gives you a deed of sale (CCP 701.660).');
+    expect(stageHint('owned', old.d)).toBe('You sold it on Nov 20, 2026: check the notice of sale now. If it says the sale was subject to redemption, the redemption period has ended (1 year after the sale, or 3 months if the sale paid the debt): find out whether anyone redeemed. If it doesn’t, there was no redemption period, and the levying officer gives you a deed of sale (CCP 701.660).');
   });
 });
 
