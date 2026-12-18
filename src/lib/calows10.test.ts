@@ -118,8 +118,9 @@ describe('CL18-1: the rent/commercial conflict line says where the row is, and t
   it('flip keeps one line for the page and the download; other states have none', () => {
     const f = press(seed({ id: 'b5', kind: 'court', stage: 'contract', plan: 'flip' }, courtWon(), '2026-12-05', numbers('b5', 0, { pick: 'none' })), YES);
     // (calows11, T19-F2: the download names the row and the packet's part; the page keeps its wording.)
-    expect(caCourtConflict(f.d)).toMatch(/^Fix and sell disagrees with your answer: .* or, if the answer is wrong, remove its row here and answer again\.$/);
-    expect(caCourtConflict(f.d, 'file')).toBe(caCourtConflict(f.d).replace('remove its row here and answer again.', `remove the “${CA_COURT_RED_YES}” row in the deal packet’s Key dates; the notice-of-sale question then comes back in Your next action.`));
+    // (calows12, T20-F1: the page names the row and what follows too.)
+    expect(caCourtConflict(f.d)).toMatch(/^Fix and sell disagrees with your answer: .* or, if the answer is wrong, use Remove on the “Notice of sale: sold subject to redemption” row in the list above; the notice-of-sale question then comes back in Your next action\.$/);
+    expect(caCourtConflict(f.d, 'file')).toBe(caCourtConflict(f.d).replace(`use Remove on the “${CA_COURT_RED_YES}” row in the list above`, `remove the “${CA_COURT_RED_YES}” row in the deal packet’s Key dates`));
     expect(dealPacketText(f.d, f.p, f.now)).toContain(caCourtConflict(f.d, 'file'));
     for (const st of ['NV', 'AZ', 'UT', 'TX'] as const) {
       const o = seed({ id: `b6${st.toLowerCase()}`, kind: 'court', stage: 'contract', plan: 'rent', state: st, county: 'Clark' }, courtWon(), '2026-12-05', numbers(`b6${st.toLowerCase()}`, 12));

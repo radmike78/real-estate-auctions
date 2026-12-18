@@ -165,7 +165,7 @@ describe('CL16-2: the rent/commercial conflict line says the old pick can be lef
       expect(caCourtConflict(r.d)).toMatch(new RegExp(`^Your answer here and your earlier Fix and sell pick disagree: you marked that you haven’t confirmed .* earlier, in Fix and sell\\. ${LEAVE.replace(/[.()]/g, '\\$&')}$`));
     }
     const f = press(seed({ id: 'k3', kind: 'court', stage: 'contract', plan: 'flip' }, courtWon(), '2026-12-05', numbers('k3', 0, { pick: 'none' })), YES);
-    expect(caCourtConflict(f.d)).toBe('Fix and sell disagrees with your answer: you marked that the notice of sale says the sale is subject to redemption (CCP 729.010), but its numbers (Analyze) use “No redemption”, the rule you picked there. These dates and steps follow the notice of sale; pick the redemption rule that applies in Fix and sell so the numbers agree, or, if the answer is wrong, remove its row here and answer again.');
+    expect(caCourtConflict(f.d)).toBe('Fix and sell disagrees with your answer: you marked that the notice of sale says the sale is subject to redemption (CCP 729.010), but its numbers (Analyze) use “No redemption”, the rule you picked there. These dates and steps follow the notice of sale; pick the redemption rule that applies in Fix and sell so the numbers agree, or, if the answer is wrong, use Remove on the “Notice of sale: sold subject to redemption” row in the list above; the notice-of-sale question then comes back in Your next action.'); // (calows12, T20-F1)
   });
 });
 

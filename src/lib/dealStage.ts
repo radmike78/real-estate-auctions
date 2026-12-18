@@ -1699,10 +1699,13 @@ function dealNextTask0(d: Deal, p: PacketData, now: Date, stage: DealStage): Pla
 function nextTaskFor(d: Deal, p: PacketData, now: Date, stage: DealStage): PlanTask {
   p = withEffectiveWindows(d, p);
   // A California court sale, won and paid (or at the certificate stage), not yet answered: whether its notice of sale says
-  // it's subject to redemption comes first, since that decides the certificate and deed steps (CCP 729.010).
-  if (((stage === 'contract' && paidIn(p, d)) || stage === 'closed') && caCourtUnconfirmed(d) && !redeemedIn(p)) { const t = stageTasks(d, stage, p, now).find((x) => x.key === 'ca-court-redemption'); if (t) return t; }
+  // it's subject to redemption comes first, since that decides the certificate and deed steps (CCP 729.010). (calows12,
+  // T20-F3: at Owned before the deed too, where the stage's steps already list it first, as at the certificate stage; a
+  // redemption-period date or another reminder no longer comes ahead of the question that decides whether there is one.)
+  const caAsks = (stage === 'contract' && paidIn(p, d)) || stage === 'closed' || stage === 'owned';
+  if (caAsks && caCourtUnconfirmed(d) && !redeemedIn(p)) { const t = stageTasks(d, stage, p, now).find((x) => x.key === 'ca-court-redemption'); if (t) return t; }
   // (cafix14: then, on a rent or commercial plan, whether the sale paid the debt, which sets the period's end, CCP 729.030.)
-  if (((stage === 'contract' && paidIn(p, d)) || stage === 'closed') && d.state === 'CA' && d.kind === 'court' && !redeemedIn(p)) { const t = stageTasks(d, stage, p, now).find((x) => x.key === 'ca-court-paid'); if (t) return t; }
+  if (caAsks && d.state === 'CA' && d.kind === 'court' && !redeemedIn(p)) { const t = stageTasks(d, stage, p, now).find((x) => x.key === 'ca-court-paid'); if (t) return t; }
   // A certificate-first win left at Won, paid, after its redemption period ended: whether anyone redeemed comes first,
   // as at Certificate of sale recorded.
   if (stage === 'contract' && wayOf(d) !== 'offer' && certificateFirst(d) && paidIn(p, d) && !redeemedIn(p)) {
