@@ -158,8 +158,19 @@
   .site-header:has(.nav-cta) .site-nav { gap: 2px; }
   .site-header:has(.nav-cta) .site-nav > a, .site-header:has(.nav-cta) .more summary { padding-inline: 6px; }
 }
-@media (min-width: 901px) and (max-width: 1010px) {
+/* (calows12, CL20-1) Up to 1150px, not 1010px: from 1011px the links went back to their larger size and the button to its
+   wider padding (and from 1101px the header to its wider gaps), so a long name dropped to 3–4 letters ("San … Co., CA") one
+   pixel wider than where it read "San Be… County, CA". With the same compact header, links and button up to 1150px, where
+   the owl-only logo band and its own spacing take over, the name keeps at least the letters it had at any narrower width.
+   --area-more tells AreaButton to show a county's " Co." form whenever " County" would cut the name, since that form
+   always shows more of it; so the label doesn't switch back to " County" with fewer letters as the window widens. */
+@media (min-width: 1101px) and (max-width: 1150px) {
+  .site-header:has(.nav-cta) { gap: 12px; padding-inline: 16px; }
+  .site-header:has(.nav-cta) .site-nav { gap: 0; }
+}
+@media (min-width: 901px) and (max-width: 1150px) {
   .site-header:has(.nav-cta) .site-nav > a, .site-header:has(.nav-cta) .more summary { padding-inline: 5px; font-size: 0.86rem; }
+  .site-header:has(.nav-cta) .area-btn { --area-more: 1; }
   /* (calows11, CL19-1) The area button reads the same name, or its short form, as at 1011px and up wherever there's room
      for it, and gives way to just the state's two letters ("CA"), with the full name as its tooltip, only where even that
      would leave the name under 3em (AreaButton measures it; --area-code tells it the two letters are allowed here). The
@@ -168,6 +179,14 @@
   .site-header:has(.nav-cta) .area-btn.as-code .area-long { display: none; }
   .site-header:has(.nav-cta) .area-btn.as-code .area-code { display: inline; }
   .site-header:has(.nav-cta) .area-btn:has(.area-code) { width: auto; padding: 6px 10px; }
+}
+/* (calows12, T20-F2) Without the tour button, at 901–930px a county could show just 2–4 letters ("Sa… Co., CA"). The same
+   rule as with it: the two letters ("CA", the full name as tooltip) only where even the short form leaves the name under
+   3em (AreaButton measures it). The button keeps its usual padding, so nothing else moves. */
+@media (min-width: 901px) and (max-width: 930px) {
+  .site-header .area-btn { --area-code: 1; }
+  .site-header .area-btn.as-code .area-long { display: none; }
+  .site-header .area-btn.as-code .area-code { display: inline; }
 }
 
 

@@ -93,7 +93,7 @@ describe('CL17-2: the rent/commercial conflict line names the plan’s numbers a
   });
   it('flip keeps its own line; Nevada has none', () => {
     const f = press(seed({ id: 'a5', kind: 'court', stage: 'contract', plan: 'flip' }, courtWon(), '2026-12-05', numbers('a5', 0, { pick: 'none' })), YES);
-    expect(caCourtConflict(f.d)).toBe('Fix and sell disagrees with your answer: you marked that the notice of sale says the sale is subject to redemption (CCP 729.010), but its numbers (Analyze) use “No redemption”, the rule you picked there. These dates and steps follow the notice of sale; pick the redemption rule that applies in Fix and sell so the numbers agree, or, if the answer is wrong, remove its row here and answer again.');
+    expect(caCourtConflict(f.d)).toBe('Fix and sell disagrees with your answer: you marked that the notice of sale says the sale is subject to redemption (CCP 729.010), but its numbers (Analyze) use “No redemption”, the rule you picked there. These dates and steps follow the notice of sale; pick the redemption rule that applies in Fix and sell so the numbers agree, or, if the answer is wrong, use Remove on the “Notice of sale: sold subject to redemption” row in the list above; the notice-of-sale question then comes back in Your next action.'); // (calows12, T20-F1)
     const nv = seed({ id: 'a6', kind: 'court', stage: 'contract', plan: 'rent', state: 'NV', county: 'Clark' }, courtWon(), '2026-12-05', numbers('a6', 12));
     expect(caCourtConflict(nv.d)).toBe('');
   });
@@ -127,7 +127,7 @@ describe('T17-F1: the county short form follows the room the header leaves the l
     // (The full form's widths are measured from the text, not from what's on screen, so the decision doesn't depend on it.)
     expect(src).toContain('const nameW = textW(fullName, cs);');
     expect(src).toContain('const restW = textW(fullRest, cs);');
-    expect(src).toContain("const sh = !!when && (when === 'cut' ? nameW > left + 1 : nameW > left + 1 && left < 3 * em);"); // (calows11)
+    expect(src).toContain("const sh = !!when && (when === 'cut' || moreFirst() ? nameW > left + 1 : nameW > left + 1 && left < 3 * em);"); // (calows11; calows12, CL20-1)
     // (Checked again when the label, the header or any of its parts changes size, a part comes or goes, or fonts load.)
     expect(src).toContain('const watch = () => { if (hdr) for (const a of [hdr, ...hdr.children]) ro.observe(a); };');
     expect(src).toContain('mo?.observe(hdr, { childList: true });');

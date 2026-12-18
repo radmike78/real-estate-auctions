@@ -102,7 +102,8 @@ describe('T19-F1: without Continue, the header keeps a long county in full past 
 });
 
 describe('CL19-1: with Continue at 901–1010px the area button reads the name where it fits', () => {
-  const band = r9Css.match(/@media \(min-width: 901px\) and \(max-width: 1010px\) \{([^@]*?)\n\}/)?.[1] ?? '';
+  // (calows12, CL20-1: the band now runs to 1150px.)
+  const band = [...r9Css.matchAll(/@media \(min-width: 901px\) and \(max-width: 1150px\) \{([^@]*?)\n\}/g)].map((m) => m[1]).join('\n');
   it('the two letters show only when the button measures that the name has no room (as-code), not for the whole band', () => {
     expect(band).toContain('.site-header:has(.nav-cta) .area-btn { --area-code: 1; }');
     expect(band).toContain('.site-header:has(.nav-cta) .area-btn.as-code .area-long { display: none; }');
@@ -113,7 +114,7 @@ describe('CL19-1: with Continue at 901–1010px the area button reads the name w
   });
   it('uses the same long/short logic, measured from a room that is the same whichever form shows, and gives a tooltip whenever the two letters show', () => {
     expect(areaSrc).toContain("const codeAllowed = (): boolean => !!btn && getComputedStyle(btn).getPropertyValue('--area-code').trim() === '1';");
-    expect(areaSrc).toContain("const sh = !!when && (when === 'cut' ? nameW > left + 1 : nameW > left + 1 && left < 3 * em);");
+    expect(areaSrc).toContain("const sh = !!when && (when === 'cut' || moreFirst() ? nameW > left + 1 : nameW > left + 1 && left < 3 * em);");
     expect(areaSrc).toContain('setCode(Number.isFinite(sLeft) && Number.isFinite(sName) && sName > sLeft + 1 && sLeft < 3 * em);');
     expect(areaSrc).toContain("setCodeShown(!!codeEl && getComputedStyle(codeEl).display !== 'none');");
     expect(areaSrc).toContain("className={code && area ? 'area-btn as-code' : 'area-btn'}");
@@ -130,8 +131,9 @@ describe('T19-F2: the Fix and sell conflict line in the download names the row a
   it('“Yes” against a “No redemption” pick: page as before, download names the row', () => {
     const f = press(seed({ id: 'e1', kind: 'court', stage: 'contract', plan: 'flip' }, courtWon(), '2026-12-05', numbers('e1', 0, { pick: 'none' })), YES);
     const page = caCourtConflict(f.d), file = caCourtConflict(f.d, 'file');
-    expect(page).toMatch(/^Fix and sell disagrees with your answer: .* or, if the answer is wrong, remove its row here and answer again\.$/);
-    expect(file).toBe(page.replace('remove its row here and answer again.', `remove the “${CA_COURT_RED_YES}” row in the deal packet’s Key dates; the notice-of-sale question then comes back in Your next action.`));
+    // (calows12, T20-F1: the page names the row and what follows, as the download does.)
+    expect(page).toMatch(/^Fix and sell disagrees with your answer: .* or, if the answer is wrong, use Remove on the “Notice of sale: sold subject to redemption” row in the list above; the notice-of-sale question then comes back in Your next action\.$/);
+    expect(file).toBe(page.replace(`use Remove on the “${CA_COURT_RED_YES}” row in the list above`, `remove the “${CA_COURT_RED_YES}” row in the deal packet’s Key dates`));
     expect(file).not.toMatch(/\bhere\b|Remove|list above/);
     const dl = dealPacketText(f.d, f.p, f.now);
     expect(dl).toContain(file);
@@ -151,9 +153,9 @@ describe('T19-F2: the Fix and sell conflict line in the download names the row a
     saveDeals(loadDeals().map((x) => ({ ...x, plan: 'flip' as const })));
     r = read(r.d.id, r.clock);
     const page = caCourtConflict(r.d), file = caCourtConflict(r.d, 'file');
-    expect(page).toMatch(/^Fix and sell disagrees with your answer: you marked that the sale’s proceeds covered the debt.* These dates and steps follow your answer here; .* or, if the answer is wrong, remove its row here and answer again\.$/);
-    // (On Fix and sell the follow-up isn't asked again, so the download makes no promise about it.)
-    expect(file).toMatch(new RegExp(`These dates and steps follow your answer in the deal packet; .* or, if the answer is wrong, remove the “${CA_COURT_PAID_YES.replace(/[()]/g, '\\$&')}” row in the deal packet’s Key dates\\.$`));
+    // (calows12, T20-F1 and CL20-2: on Fix and sell the follow-up isn't asked again, so page and download say what follows instead.)
+    expect(page).toMatch(new RegExp(`^Fix and sell disagrees with your answer: you marked that the sale’s proceeds covered the debt.* These dates and steps follow your answer here; .* or, if the answer is wrong, use Remove on the “${CA_COURT_PAID_YES.replace(/[()]/g, '\\$&')}” row in the list above; the steps then count the redemption period from your rule in Fix and sell \\(3 months only with “Judicial foreclosure, debt paid: 3 months, \\+10% a year” picked there\\), so there’s nothing more to answer\\.$`));
+    expect(file).toMatch(new RegExp(`These dates and steps follow your answer in the deal packet; .* or, if the answer is wrong, remove the “${CA_COURT_PAID_YES.replace(/[()]/g, '\\$&')}” row in the deal packet’s Key dates; the steps then count the redemption period from your rule in Fix and sell \\(3 months only with “Judicial foreclosure, debt paid: 3 months, \\+10% a year” picked there\\), so there’s nothing more to answer\\.$`));
     expect(file).not.toMatch(/\bhere\b|comes back/);
   });
 });
@@ -201,7 +203,8 @@ describe('C19-F1: no conflict line on a deal that’s over; an ending that is tr
     const p = loadPacket(`analyzed:${r.d.id}`);
     savePacket(`analyzed:${r.d.id}`, { ...p, dates: p.dates.map((x) => (x.what === 'Redemption period ends' ? { ...x, when: '2026-12-04', resolved: true } : x)) });
     r = read(r.d.id, r.clock);
-    expect(caCourtConflict(r.d)).toMatch(/use Remove on the “Notice of sale: sold subject to redemption” row in the list above\.$/);
+    // (calows12, CL20-2: the line says why nothing asks.)
+    expect(caCourtConflict(r.d)).toMatch(/use Remove on the “Notice of sale: sold subject to redemption” row in the list above; the steps don’t ask the notice-of-sale question again while “Redemption period ends” is marked handled\.$/);
     expect(caCourtConflict(r.d)).not.toMatch(/comes back|asks/);
     // (True: with the period marked handled, removing the answer doesn't bring the question back.)
     r = removeRow(r, CA_COURT_RED_YES);

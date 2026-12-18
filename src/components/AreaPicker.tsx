@@ -216,8 +216,12 @@ export function AreaButton() {
       } catch { /* no Typed OM */ }
       return v > 8 ? 0 : v;
     };
-    // (The header's CSS sets --area-code where the two letters may take the name's place: with Continue at 901–1010px.)
+    // (The header's CSS sets --area-code where the two letters may take the name's place: with Continue at 901–1150px,
+    //  without it at 901–930px.)
     const codeAllowed = (): boolean => !!btn && getComputedStyle(btn).getPropertyValue('--area-code').trim() === '1';
+    // (calows12, CL20-1: and --area-more where a county's " Co." form shows whenever " County" would cut the name, as it
+    //  always shows more of it: with Continue at 901–1150px, so the label never shows fewer letters as the window widens.)
+    const moreFirst = (): boolean => !!btn && getComputedStyle(btn).getPropertyValue('--area-more').trim() === '1';
     const room = (): number => {
       if (!hdr || !btn || !box) return NaN;
       const hs = getComputedStyle(hdr);
@@ -252,11 +256,11 @@ export function AreaButton() {
       const nameW = textW(fullName, cs);
       const restW = textW(fullRest, cs);
       if (!Number.isFinite(r) || !Number.isFinite(nameW) || !Number.isFinite(restW)) { setShort(false); setCode(false); return; }
-      // (A county: " Co." when the full form would leave the name cut and under 3em. A state name: its two letters when
-      //  the name would be cut at all.)
+      // (A county: " Co." when the full form would leave the name cut and under 3em, or cut at all where --area-more is
+      //  set. A state name: its two letters when the name would be cut at all.)
       const left = r - restW;
       const em = parseFloat(cs.fontSize) || 15;
-      const sh = !!when && (when === 'cut' ? nameW > left + 1 : nameW > left + 1 && left < 3 * em);
+      const sh = !!when && (when === 'cut' || moreFirst() ? nameW > left + 1 : nameW > left + 1 && left < 3 * em);
       setShort(sh);
       // (Just the two letters only where the form that would show still leaves its name cut and under 3em.)
       if (allow) {

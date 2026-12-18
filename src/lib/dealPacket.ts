@@ -451,8 +451,22 @@ export const sidTidy = (dates: PacketDate[], today: string = new Date().toLocale
 };
 /** A tidied SID row, back to the reader's own reminder with the words they typed (their choice: it isn't matched again). */
 export const sidUntidy = (x: PacketDate): PacketDate => { const m = x.what.match(SID_NOTE); if (!m) return x; const [what, by] = m[1].split('; handled by '); return { when: x.when, what: what.replace(/\[/g, '(').replace(/\]/g, ')'), who: by ?? x.who ?? '', ...(x.resolved ? { resolved: true } : {}), own: true, notAs: true }; };
+/** A site row read as removed while a line works out what its Remove would lead to (calows12, T20-F3), or null. */
+let readWithout: { dealId: string; row: string } | null = null;
 /** The packet as stored, with no tidying (the Key dates editor, while a row is being typed). */
-export const loadPacketRaw = (dealId: string): PacketData => cleanPacket(loadAll()[dealId]);
+export const loadPacketRaw = (dealId: string): PacketData => {
+  const p = cleanPacket(loadAll()[dealId]);
+  if (!readWithout || readWithout.dealId !== dealId) return p;
+  const k = p.dates.findIndex((x) => !x.own && x.what === readWithout?.row);
+  return k < 0 ? p : { ...p, dates: p.dates.filter((_, j) => j !== k) };
+};
+/** Runs `f` reading the packet as if its site row `row` were removed, as Remove does, without changing what's stored
+ *  (savePacket writes nothing meanwhile). */
+function asIfRemoved<T>(dealId: string, row: string, f: () => T): T {
+  const was = readWithout;
+  readWithout = { dealId, row };
+  try { return f(); } finally { readWithout = was; }
+}
 /** Whether this packet belongs to a Nevada tax sale (the only sale with SID payoff rows). */
 export const sidTidyFor = (dealId: string): boolean => { const id = dealId.replace(/^analyzed:/, ''); const d = loadDeals().find((x) => x.id === id); /* (after the deed, an “SID …” reminder is more likely the yearly assessment than the sale's payoff: left as the reader's own) */ return !!d && d.state === 'NV' && d.kind === 'taxSale' && !['closed', 'owned', 'passed'].includes(d.stage ?? ''); };
 export const sidAfterFor = (dealId: string): boolean => { const id = dealId.replace(/^analyzed:/, ''); const d = loadDeals().find((x) => x.id === id); return !!d && d.state === 'NV' && d.kind === 'taxSale' && ['closed', 'owned', 'passed'].includes(d.stage ?? ''); };
@@ -463,6 +477,8 @@ export const loadPacket = (dealId: string): PacketData => { const p = loadPacket
 type SaveHook = { hook?: (dealId: string) => void };
 export function onPacketSaved(f: (dealId: string) => void) { (onPacketSaved as unknown as SaveHook).hook = f; }
 export function savePacket(dealId: string, p: PacketData) {
+  // (Never while a packet is read as if a row were removed: that view isn't the reader's data.)
+  if (readWithout) return;
   try {
     const all = loadAll();
     all[dealId] = cleanPacket(p);
@@ -833,28 +849,38 @@ const caConflictLeave = (dealId: string, row: string, where: 'page' | 'file' = '
     ? `These dates and steps follow your answer in the deal packet, and ${nums} don’t use that pick, so you can leave it. ${caRemoveRow(row, 'file', back)}`
     : `These dates and steps follow your answer here, and ${nums} don’t use that pick, so you can leave it. ${caRemoveRow(row, 'page', back)}`;
 };
-/** What follows once a California court answer row is removed, as true at the deal's stage (calows11, C19-F1), or '' when
- *  nothing would ask again: the question named by the row it answered comes back in Your next action where the steps ask
- *  it now (caCourtAsksNow), or the deal packet asks it once the win is paid. Not once the redemption period or the deed
- *  is marked handled (the steps no longer ask then), nor for the notice-of-sale answer when Fix and sell's "No redemption"
- *  is confirmed (without an answer the deal then has no redemption, so nothing asks), nor for the follow-up on a Fix and
- *  sell plan (only a rent or commercial plan asks it). */
+/** What follows once a California court answer row is removed, as true at the deal's stage (calows11, C19-F1; calows12,
+ *  T20-F3 and CL20-2). Where the steps ask now (caCourtAsksNow), the question named by the row it answered comes back in
+ *  Your next action when that's what Your next action would show with the row removed (asIfRemoved; dealNextTask leads
+ *  with it at Owned before the deed too, as at the certificate stage). Before the win is paid, the
+ *  deal packet asks it once it's paid. Every other case says why nothing asks: the redemption period or the deed marked
+ *  handled (the steps no longer ask then), Fix and sell's "No redemption" confirmed for the notice-of-sale answer
+ *  (without an answer the deal follows it), and the follow-up on a Fix and sell plan (only a rent or commercial plan asks
+ *  it; the period follows the Fix and sell pick, caCourtMonths). */
 const caAskBack = (dealId: string, row: string): string => {
   const paidRow = row === CA_COURT_PAID_YES || row === CA_COURT_PAID_NO;
-  if (loadPacketRaw(`analyzed:${dealId}`).dates.some((x) => !!x.resolved && (sameDate(x, 'Redemption period ends') || sameDate(x, DEED_AFTER_WAIT)))) return '';
-  if (paidRow ? fixAndSellShown(dealId) : caCourtNoneConfirmed(dealId)) return '';
   const q = paidRow ? 'the question on whether the sale paid the debt' : 'the notice-of-sale question';
-  return caCourtAsksNow(dealId) ? `${q} then comes back in Your next action` : `the deal packet asks ${q} again ${caAsksWhen(dealId)}`;
+  const marked = loadPacketRaw(`analyzed:${dealId}`).dates.find((x) => !!x.resolved && (sameDate(x, 'Redemption period ends') || sameDate(x, DEED_AFTER_WAIT)));
+  if (marked) return `the steps don’t ask ${q} again while “${sameDate(marked, 'Redemption period ends') ? 'Redemption period ends' : DEED_AFTER_WAIT}” is marked handled`;
+  if (paidRow && fixAndSellShown(dealId)) return `the steps then count the redemption period from your rule in Fix and sell (3 months only with “${offeredRedemptionRules('CA', 'court').caJudicialPaid?.label ?? 'debt paid'}” picked there), so there’s nothing more to answer`;
+  if (!paidRow && caCourtNoneConfirmed(dealId)) return 'the dates and steps then follow the “No redemption” you confirmed in Fix and sell, so there’s nothing more to answer';
+  if (!caCourtAsksNow(dealId)) return `the deal packet asks ${q} again ${caAsksWhen(dealId)}`;
+  const d = loadDeals().find((x) => x.id === dealId);
+  const next = d ? asIfRemoved(`analyzed:${dealId}`, row, () => dealNextTask(d)) : undefined;
+  if (!next || next.key === (paidRow ? 'ca-court-paid' : 'ca-court-redemption')) return `${q} then comes back in Your next action`;
+  // (Not reached by any deal measured: Your next action leads with the question wherever the steps ask it now. If some
+  //  other step ever came first, the line says only what the steps do until it's answered.)
+  return paidRow ? `until ${q} is answered, the steps count the redemption period from your earlier pick in Fix and sell` : `until ${q} is answered, the steps allow for a redemption period`;
 };
 /** "If your answer is wrong, …": where the answer row is and what follows (caAskBack), on the page or in the download. */
 const caRemoveRow = (row: string, where: 'page' | 'file', back: string): string =>
   `If your answer is wrong, ${where === 'file' ? `remove the “${row}” row in the deal packet’s Key dates` : `use Remove on the “${row}” row in the list above`}${back ? `; ${back}` : ''}.`;
-/** The end of the Fix and sell (flip) conflict line: the page keeps its wording; the download names the row and the
- *  packet's part, as the rent/commercial line does (calows11, T19-F2). */
+/** The end of the Fix and sell (flip) conflict line: it names the row and where it is, and what follows (caAskBack), as
+ *  the rent/commercial line does, on the page (calows12, T20-F1: no "answer again" where nothing asks) and in the
+ *  download (calows11, T19-F2). */
 const caFlipRemove = (dealId: string, row: string, where: 'page' | 'file'): string => {
-  if (where === 'page') return 'remove its row here and answer again.';
   const back = caAskBack(dealId, row);
-  return `remove the “${row}” row in the deal packet’s Key dates${back ? `; ${back}` : ''}.`;
+  return `${where === 'file' ? `remove the “${row}” row in the deal packet’s Key dates` : `use Remove on the “${row}” row in the list above`}${back ? `; ${back}` : ''}.`;
 };
 /** The reader's own Fix and sell rule disagrees with the packet's answer on a California court sale: one plain line for
  *  Key dates and the download, or ''. The deal's steps and dates follow the answer (caRedemption). `where` 'file' is the
