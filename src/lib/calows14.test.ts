@@ -114,24 +114,26 @@ describe('T22-F3 and CL22-2: the stage line while the question is open', () => {
       expect(stageHint('owned', r.d)).toBe(OPEN);
       expect(stageHint('closed', r.d)).toBe(OPEN);
       expect(r.t.key).toBe('ca-court-redemption');
-      expect(r.t.label).toContain('(for 1 year, or 3 months if the sale paid the debt)');
+      expect(r.t.label).toContain('(for 1 year, or 3 months if the sale paid off the judgment with interest and costs)'); // (calows16, C24-F1 and CL24-4)
     }
   });
   it('sold: conditional, with the period’s end, or that it ended', () => {
     const s = seed({ id: 'os', kind: 'court', stage: 'owned', plan: 'flip' }, rows('2026-06-01', '2026-12-04'), '2026-12-05', owned('os', '2026-06-02', { on: '2026-11-20', price: 300000 }));
     // (calows15, CL23-1 and C23-F1: the sale already made, a step, and no planning-default date: the typed Dec 4 isn't the end the steps use)
-    const line = 'You sold it on Nov 20, 2026: check the notice of sale now. If it says the sale was subject to redemption, someone may still redeem (the period runs 1 year after the sale, or 3 months if the sale paid the debt): ask your attorney what that means for your buyer’s title*. If it doesn’t, there was no redemption period, and the levying officer gives you a deed of sale (CCP 701.660).';
+    // (calows16, C24-F2 and CL24-5: the certificate of sale is marked, and the step below carries the rest)
+    const line = 'You sold it on Nov 20, 2026: your certificate of sale means the sale was subject to redemption (CCP 729.040). See the next step, below.';
     expect(stageHint('owned', s.d)).toBe(line);
     expect(stageHint('closed', s.d)).toBe(line);
     const old = seed({ id: 'oo', kind: 'court', stage: 'owned', plan: 'flip' }, rows('2025-06-01'), '2026-12-05', owned('oo', '2025-06-02', { on: '2026-11-20', price: 300000 }));
-    expect(stageHint('owned', old.d)).toBe('You sold it on Nov 20, 2026: check the notice of sale now. If it says the sale was subject to redemption, the redemption period has ended (1 year after the sale, or 3 months if the sale paid the debt): find out whether anyone redeemed. If it doesn’t, there was no redemption period, and the levying officer gives you a deed of sale (CCP 701.660).');
+    expect(stageHint('owned', old.d)).toBe('You sold it on Nov 20, 2026: your certificate of sale means the sale was subject to redemption (CCP 729.040), and the period has ended. See the next step, below.');
   });
 });
 
 describe('C22-F1: remodeling or a sale is the money at risk on California court and HOA sales', () => {
   it('court answered “Yes” and HOA at Owned; Nevada keeps “Repairs”', () => {
     const y = seed({ id: 'cy', kind: 'court', stage: 'owned', plan: 'rent' }, [row('Sale day', '2026-10-01', true), row('Payment deadline', '2026-10-02', true), row(CA_COURT_RED_YES, '2026-10-07', true, 'The notice of sale')], '2026-12-05', owned('cy', '2026-10-02'));
-    expect(stageHint('owned', y.d)).toBe('You hold a certificate of sale, not the deed: the redemption period ends Oct 1, 2027. Remodeling or a sale before the deed puts that money at risk if someone redeems.*');
+    // (calows16, B15-e: on a rent plan the debt-paid question leads: the rule, not the 1-year date)
+    expect(stageHint('owned', y.d)).toBe('You hold a certificate of sale, not the deed: the redemption period runs 1 year after the sale, or 3 months if the sale paid off the judgment with interest and costs (the next step, below, asks which). Remodeling or a sale before the deed puts that money at risk if someone redeems.*');
     const h = seed({ id: 'ch', kind: 'hoa', stage: 'owned', plan: 'rent' }, [row('Sale day', '2026-10-01', true), row('Payment deadline', '2026-10-02', true)], '2026-12-05', owned('ch', '2026-10-02'));
     expect(stageHint('owned', h.d)).toBe('You hold a certificate of sale, not the deed: the redemption period ends Dec 30, 2026. Remodeling or a sale before the deed puts that money at risk if someone redeems.*');
     const nv = seed({ id: 'cn', kind: 'hoa', stage: 'owned', plan: 'rent', state: 'NV', county: 'Clark' }, [row('Sale day', '2026-11-01', true), row('Payment deadline', '2026-11-02', true)], '2026-12-05', owned('cn', '2026-11-02'));

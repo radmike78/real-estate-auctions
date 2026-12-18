@@ -193,7 +193,8 @@ describe('CL21-1: the Certificate and Owned stage lines are conditional while th
       expect(stageHint('closed', r.d)).toBe(stageHint('owned', r.d));
       expect(r.t.key).toBe('ca-court-redemption');
       r = press(r, YES);
-      expect(stageHint('owned', r.d)).toBe('You hold a certificate of sale, not the deed: the redemption period ends Oct 1, 2027. Remodeling or a sale before the deed puts that money at risk if someone redeems.*'); // (calows14, C22-F1)
+      // (calows14, C22-F1; calows16, B15-e: on a rent plan the debt-paid question leads, so the rule, not the 1-year date)
+      expect(stageHint('owned', r.d)).toBe(plan === 'rent' ? 'You hold a certificate of sale, not the deed: the redemption period runs 1 year after the sale, or 3 months if the sale paid off the judgment with interest and costs (the next step, below, asks which). Remodeling or a sale before the deed puts that money at risk if someone redeems.*' : 'You hold a certificate of sale, not the deed: the redemption period ends Oct 1, 2027. Remodeling or a sale before the deed puts that money at risk if someone redeems.*');
       expect(stageHint('closed', r.d)).toMatch(/^A certificate of sale first: /);
     }
   });
@@ -202,7 +203,7 @@ describe('CL21-1: the Certificate and Owned stage lines are conditional while th
     expect(stageHint('contract', r.d)).toBe('Paid. Next, check the notice of sale: it decides whether you get a deed of sale now, or a certificate of sale and a redemption period first.');
     const s = seed({ id: 'hs', kind: 'court', stage: 'owned', plan: 'flip' }, blank(), '2026-12-10', { [OWNED_KEY]: { hs: { boughtOn: '2026-10-01', months: [], sold: { on: '2026-12-01', price: 300000 } } } });
     expect(stageHint('owned', s.d)).not.toMatch(/^Check the notice of sale first/); // (calows14, T22-F3: a sold deal gets its own conditional line)
-    expect(stageHint('owned', s.d)).toMatch(/^You sold it on Dec 1, 2026: check the notice of sale now\. If it says the sale was subject to redemption, /); // (calows15, CL23-1)
+    expect(stageHint('owned', s.d)).toBe('You sold it on Dec 1, 2026: check the notice of sale now (the next step, below): if the sale was subject to redemption, someone may still redeem.'); // (calows15, CL23-1; calows16, CL24-5: the step below carries it)
     const nv = seed({ id: 'hn', kind: 'court', stage: 'owned', plan: 'rent', state: 'NV', county: 'Clark' }, blank(), '2026-12-10', { [OWNED_KEY]: { hn: { boughtOn: '2026-10-01', months: [] } } });
     expect(stageHint('owned', nv.d)).toMatch(/^You hold a certificate of sale, not the deed/);
   });
