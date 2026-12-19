@@ -60,7 +60,7 @@ const cert = (s: string, c: string): Row[] => [...sale(s), row('Certificate of s
 const soldOwned = (id: string, bought: string, on: string) => owned(id, bought, { on, price: 300000 });
 const pick = (id: string) => ({ [`fsf.bid.analyzed-${id}.v1`]: { redemptionMonths: 3, redemptionRatePct: 10 }, [`fsf.bid.analyzed-${id}.v1.typed.v1`]: ['rulePick_CA_court_caJudicialPaid'] });
 const labels = (r: ReturnType<typeof seed>) => buttonsOf(r).map((b) => b.props.children);
-const NO_LABEL = 'It doesn’t say so, or I got a deed of sale: mark it';
+const NO_LABEL = 'The notice doesn’t say so: mark it'; // (calows18, C26-F2 and CL26-4: a sold deal's own label)
 
 describe('C24-F1 and CL24-4: the rule in full', () => {
   it('whose debt, with interest and costs, in the words, the caution and the question', () => {
@@ -88,7 +88,7 @@ describe('C24-F2 and T24-F2: a marked certificate of sale settles the question; 
   it('sold, ended, certificate marked: no “doesn’t say so” branch, and the line points at the step', () => {
     for (const plan of ['rent', 'flip'] as const) {
       const r = seed({ id: `c${plan}`, kind: 'court', stage: 'owned', plan }, cert('2025-06-01', '2025-06-06'), '2026-12-10', soldOwned(`c${plan}`, '2025-06-02', '2026-11-20'));
-      expect(r.t.label).toBe(`${CERT}, and the redemption period has ended (${WORDS}; your certificate of sale states which, CCP 729.040(c)(3)): ask the sheriff’s civil office in writing whether anyone redeemed.`);
+      expect(r.t.label).toBe(`${CERT}, and the redemption period has ended (${WORDS}; your certificate of sale states which, CCP 729.040(c)(3)): ask the sheriff’s civil office in writing whether anyone redeemed, then press “No one redeemed” or “Someone redeemed it” once they answer.`);
       expect(labels(r)).toEqual(['No one redeemed: mark it handled', 'Someone redeemed it: collect the payoff']);
       expect(stageHint('owned', r.d)).toBe('You sold it on Nov 20, 2026: your certificate of sale means the sale was subject to redemption (CCP 729.040), and the period has ended. See the next step, below.');
       expect(dealPacketText(r.d, r.p, r.now)).not.toMatch(/doesn’t say so|deed of sale \(CCP 701\.660\)/);
@@ -101,8 +101,8 @@ describe('C24-F2 and T24-F2: a marked certificate of sale settles the question; 
   });
   it('sold, ended, no certificate: “The notice doesn’t say so” records the answer, and nothing writes the worked-out end', () => {
     const r = seed({ id: 'n1', kind: 'court', stage: 'owned' }, nocert('2025-06-01'), '2026-12-10', soldOwned('n1', '2025-06-02', '2026-11-20'));
-    expect(r.t.label).toMatch(/ If it doesn’t, the sale was final: get your deed of sale from the levying officer if you don’t have it \(CCP 701\.660\)\.$/); // (calows17, C25-F2)
-    expect(labels(r)).toEqual(['No one redeemed: mark it handled', NO_LABEL, 'Someone redeemed it: collect the payoff']);
+    expect(r.t.label).toMatch(/ If it doesn’t, the sale had no redemption period: get your deed of sale from the levying officer if you don’t have it \(CCP 701\.660\)\.$/); // (calows17, C25-F2)
+    expect(labels(r)).toEqual(['No one redeemed: mark it handled', 'Someone redeemed it: collect the payoff', NO_LABEL] /* (calows18, CL26-1) */);
     const none = press(r, NO_LABEL);
     expect(none.p.dates.map((x) => [x.what, x.when, !!x.resolved, x.who])).toEqual([['Sale day', '2025-06-01', true, ''], ['Payment deadline', '2025-06-01', true, ''], ['Deed or certificate recorded', '', false, ''], ['Notice of sale: no redemption (deed of sale)', '2026-12-10', true, 'The notice of sale']]);
     expect(stageHint('owned', none.d)).toBe('You sold it on Nov 20, 2026, and the sale had no redemption period: get your deed of sale if you don’t have it. See the next step, below.'); // (calows17, CL25-3)
@@ -123,7 +123,7 @@ describe('CL24-1, CL24-2, CL24-5, B15-a and B15-b: sold before the end with the 
   it('no certificate: a conditional step with both answers, everywhere Your next action shows', () => {
     for (const plan of ['rent', 'commercial', 'flip'] as const) {
       const r = seed({ id: `a${plan}`, kind: 'court', stage: 'owned', plan }, nocert('2026-10-01'), '2026-12-10', soldOwned(`a${plan}`, '2026-10-02', '2026-12-01'));
-      const step = `Check the notice of sale for 7 Elm St: does it say the sale was subject to redemption? If it doesn’t, the sale was final: get your deed of sale from the levying officer if you don’t have it (CCP 701.660). If it does, someone may still redeem until the period ends (${WORDS}): ask your attorney what that means for your buyer’s title*.`; // (calows17, CL25-6)
+      const step = `Check the notice of sale for 7 Elm St: does it say the sale was subject to redemption? If it doesn’t, the sale had no redemption period: get your deed of sale from the levying officer if you don’t have it (CCP 701.660). If it does, someone may still redeem until the period ends (${WORDS}): ask your attorney what that means for your buyer’s title*.`; // (calows17, CL25-6)
       expect(r.t.key).toBe('ca-court-sold');
       expect(r.t.label).toBe(step);
       expect(labels(r)).toEqual([NO_LABEL, 'It says the sale was subject to redemption: mark it']);
