@@ -157,14 +157,14 @@ describe('T26-F1, T26-F2 and CL26-5: a “debt paid” pick never says “ended�
       expect(surfaces(r)).not.toMatch(ENDED);
       const a = press(r, 'I asked my attorney: mark it');
       // (calows19, T27-F1: the pick window's own answers, and the text that names them)
-      expect(a.t.label).toBe('The redemption period ended on Sep 1, 2026 if the sale paid off the judgment with interest and costs (your earlier “debt paid” pick), or runs until Jun 1, 2027 if not: ask the sheriff’s civil office in writing which applies and whether anyone redeemed, then press the answer that fits once they answer.');
+      expect(a.t.label).toBe('The redemption period ended on Sep 1, 2026 (3 months) if the sale paid off the judgment with interest and costs (your earlier “debt paid” pick), or runs until Jun 1, 2027 (1 year) if not: ask the sheriff’s civil office in writing which applies and whether anyone redeemed, then press the answer that fits once they answer.');
       expect(stageHint('owned', a.d)).toBe('You sold it on Nov 1, 2026, and the sale was subject to redemption: the redemption period ended on Sep 1, 2026 if the sale paid off the judgment with interest and costs (your earlier “debt paid” pick), or runs until Jun 1, 2027 if not. See the next step, below.');
       expect(surfaces(a)).not.toMatch(ENDED);
     }
   });
   it('(b) sold, question open: both ends in the step, and a buyer’s-title question', () => {
     const r = seed({ id: 'b3', kind: 'court', stage: 'owned' }, nocert('2026-06-01'), '2026-12-19', { ...pick('b3'), ...soldOwned('b3', '2026-06-02', '2026-11-01') });
-    expect(r.t.label).toBe(`Check the notice of sale for 7 Elm St: does it say the sale was subject to redemption? If it does, the redemption period ended on Sep 1, 2026 if the sale paid off the judgment with interest and costs (your earlier “debt paid” pick), or runs until Jun 1, 2027 if not: ask the sheriff’s civil office in writing which applies and whether anyone redeemed, then press the answer that fits once they answer. You sold it on Nov 1, 2026: if the period runs until Jun 1, 2027, you sold before it ends, so ask your attorney what that means for your buyer’s title*. If it doesn’t, the sale had no redemption period: get your deed of sale from the levying officer if you don’t have it (CCP 701.660).`);
+    expect(r.t.label).toBe(`Check the notice of sale for 7 Elm St: does it say the sale was subject to redemption? If it does, the redemption period ended on Sep 1, 2026 (3 months) if the sale paid off the judgment with interest and costs (your earlier “debt paid” pick), or runs until Jun 1, 2027 (1 year) if not: ask the sheriff’s civil office in writing which applies and whether anyone redeemed, then press the answer that fits once they answer. You sold it on Nov 1, 2026: if the period runs until Jun 1, 2027, you sold before it ends, so ask your attorney what that means for your buyer’s title*. If it doesn’t, the sale had no redemption period: get your deed of sale from the levying officer if you don’t have it (CCP 701.660).`);
     expect(surfaces(r)).not.toMatch(ENDED);
   });
   it('(c) unsold, question open: stage line, row, Next and caution give both ends', () => {
@@ -183,7 +183,7 @@ describe('T26-F1, T26-F2 and CL26-5: a “debt paid” pick never says “ended�
     const r = seed({ id: 'w1', kind: 'court', stage: 'contract', plan: 'rent' }, [...sale('2026-06-01'), YES('2026-06-07')], '2026-12-19', pick('w1'));
     expect(r.t.key).toBe('ca-court-paid');
     expect(stageHint('contract', r.d)).toBe('Paid. The redemption period ended on Sep 1, 2026 if the sale paid off the judgment with interest and costs (your earlier “debt paid” pick), or runs until Jun 1, 2027 if not (the next step, below, asks which): move it to the next stage once you have the certificate of sale.');
-    expect(r.t.label).toMatch(/\. You picked “debt paid” earlier, in Analyze’s Fix and sell numbers \(your Buy and hold plan doesn’t use them\); your answer here replaces that pick$/);
+    expect(r.t.label).toMatch(/\. You picked “debt paid” earlier, in Analyze’s “Fix and flip \(fix and sell\)” numbers; that pick set the 3-month end in your Key dates\. Your answer here replaces it$/);
     const rowLine = datesLines(r).find((l) => /Redemption period ends/.test(l))!;
     expect(rowLine.split(/\s+/).length).toBeLessThanOrEqual(34); // (was 48, with both dates; CL26-5; calows19, C27-F2: “with interest and costs”)
     expect(surfaces(r)).not.toMatch(ENDED);
