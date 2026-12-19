@@ -122,7 +122,7 @@ export default function PlanNext({ variant, helper }: { variant: 'plan' | 'home'
   const pressing = loadDeals().filter((x) => x.id !== deal?.id && !x.practice && stageOf(x) !== 'passed' && !finishedDeal(x) && needsAnswerNow(dealNextTask(x)));
   const weight = (x: Deal) => pressingWeight(dealNextTask(x));
   const other = [...pressing].sort((a, b) => weight(a) - weight(b) || (dealNextTask(a).days ?? 99) - (dealNextTask(b).days ?? 99))[0];
-  const otherWhat = (x: Deal) => { const l = dealNextTask(x).label; /* (A sealed-bid deadline's own warnings stay whole.) */ if (sealedBid(x)) return l.replace(/([^.?!])$/, '$1.'); const at = l.indexOf(x.name); const from = at >= 0 ? at + x.name.length : 0; const m = /(?<![ap]\.m)\. /.exec(l.slice(from)); const i = m ? from + m.index : -1; return (i >= 0 ? l.slice(0, i + 1) : l).replace(/([^.?!])$/, '$1.'); };
+  const otherWhat = (x: Deal) => { const l = dealNextTask(x).label; /* (A sealed-bid deadline's own warnings stay whole.) */ if (sealedBid(x)) return l.replace(/([^.?!])$/, '$1.'); const at = l.indexOf(x.name); const from = at >= 0 ? at + x.name.length : 0; const m = (x.state === 'CA' ? /(?<![ap]\.m|\bCiv|\bGov|\bProc|\bJr)\. / : /(?<![ap]\.m)\. /).exec(l.slice(from)); /* (calows22, CL30-1: not inside a California citation) */ const i = m ? from + m.index : -1; return (i >= 0 ? l.slice(0, i + 1) : l).replace(/([^.?!])$/, '$1.'); };
   const otherNote = other ? <p className="caution" role="note"><strong>Another property needs {dealNextTask(other).answer && dealNextTask(other).key !== 'sid-refund' ? 'an answer' : 'your attention'}.</strong> {otherWhat(other).includes(other.name) ? '' : `${other.name}. `}{otherWhat(other)}<br /><button type="button" className="linkish" onClick={() => { chooseDeal(`analyzed:${other.id}`); setTimeout(() => focusTaskIn(document.querySelector('.plan-now-actions')?.parentElement), 0); }}>Work on it now&nbsp;→</button>{pressing.length > 1 ? <> · {pressing.length - 1} more {pressing.length === 2 ? 'property needs' : 'properties need'} your attention: <a href="#/deals">see My deals&nbsp;→</a></> : null}</p> : null;
 
   const side = (
@@ -192,7 +192,7 @@ export default function PlanNext({ variant, helper }: { variant: 'plan' | 'home'
         {owedAfterPass().filter((x) => x.id !== deal?.id).map((x) => <p key={x.id} className="caution" role="note">You passed {x.name || 'a property'} after winning it, and the payment isn’t marked paid: ask {sellerName(x.kind, x.state)} and an attorney what you may owe. <a href={`#/deals/packet/${x.id}`}>Open its deal packet&nbsp;→</a></p>)}
         <div className={`plan-now-task${task.urgent ? ' urgent' : ''}`}>
           <p className="plan-now-k">{nextLabel}</p>
-          {(() => { const [head, rest] = taskHeadParts(task.label, deal?.name); return <><h3>{head}</h3>{rest && <p className="plan-now-detail">{rest}</p>}</>; })()}
+          {(() => { const [head, rest] = taskHeadParts(task.label, deal?.name, deal?.state); return <><h3>{head}</h3>{rest && <p className="plan-now-detail">{rest}</p>}</>; })()}
           <p className="plan-now-produces"><strong>You’ll have:</strong> {task.produces}.</p>
           <div className="plan-now-actions">
             {!(task.answer && deal) && <ContinueButton task={task} dealId={deal?.id} onPlan={onPlan} label={planStarted(now) ? undefined : 'Start'} />}

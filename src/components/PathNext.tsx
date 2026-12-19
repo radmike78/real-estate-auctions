@@ -50,7 +50,7 @@ export default function PathNext({ step }: { step: StepKey }) {
       <nav className="path-next" aria-label="Next step">
         <span className="muted">Next: {plan.context}</span>
         {/* A property's task opens that property in Analyze, not whichever analysis was open last. */}
-        <a className="btn" href={plan.task.href} onClick={(e) => { if (plan.task.openDeal && plan.deal) { e.preventDefault(); openDeal(plan.deal); } }}>{taskHeadParts(plan.task.label, plan.deal?.name)[0]}&nbsp;→</a>
+        <a className="btn" href={plan.task.href} onClick={(e) => { if (plan.task.openDeal && plan.deal) { e.preventDefault(); openDeal(plan.deal); } }}>{taskHeadParts(plan.task.label, plan.deal?.name, plan.deal?.state)[0]}&nbsp;→</a>
       </nav>
     );
   }

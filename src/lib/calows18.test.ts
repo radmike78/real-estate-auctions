@@ -183,7 +183,7 @@ describe('T26-F1, T26-F2 and CL26-5: a “debt paid” pick never says “ended�
     const r = seed({ id: 'w1', kind: 'court', stage: 'contract', plan: 'rent' }, [...sale('2026-06-01'), YES('2026-06-07')], '2026-12-19', pick('w1'));
     expect(r.t.key).toBe('ca-court-paid');
     expect(stageHint('contract', r.d)).toBe('Paid. The redemption period ended on Sep 1, 2026 if the sale paid off the judgment with interest and costs (your earlier “debt paid” pick), or runs until Jun 1, 2027 if not (the next step, below, asks which): move it to the next stage once you have the certificate of sale.');
-    expect(r.t.label).toMatch(/\. You picked “debt paid” earlier, in Analyze’s “Fix and flip \(fix and sell\)” numbers; that pick set the 3-month end in your Key dates\. Your answer here replaces it$/);
+    expect(r.t.label).toMatch(/\. You picked “debt paid” earlier, in Analyze’s “Fix and flip \(fix and sell\)” numbers; that pick set the date on the “Redemption period ends” row in your Key dates to 3 months after the sale\. Your answer here replaces it$/);
     const rowLine = datesLines(r).find((l) => /Redemption period ends/.test(l))!;
     expect(rowLine.split(/\s+/).length).toBeLessThanOrEqual(34); // (was 48, with both dates; CL26-5; calows19, C27-F2: “with interest and costs”)
     expect(surfaces(r)).not.toMatch(ENDED);

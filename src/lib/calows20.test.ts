@@ -97,7 +97,7 @@ describe('C28-F1: Mar 31, 2027 and Apr 9, 2027 both count', () => {
     const p = (s: string) => ({ ...EMPTY_PACKET, dates: [row('Sale day', s)] });
     expect(caWindowEndOf(p('2027-03-16'), 15)).toEqual({ end: '2027-04-01', raw: '2027-03-31' });
     expect(caWindowEndOf(p('2027-03-25'), 15)).toEqual({ end: '2027-04-12', raw: '2027-04-09' });
-    expect(caWindowWords(p('2027-03-16'), 15)).toBe('when the 15-day window ends (its 15th day, Mar 31, 2027, is a weekend day or holiday under Civ. Code 7, so it runs to the next business day*)');
+    expect(caWindowWords(p('2027-03-16'), 15)).toBe('when the 15-day window ends (its 15th day, Mar 31, 2027, is Farmworkers Day, a state holiday, so it runs to the next business day*)');
   });
   it('a court 1-year end on Wed Mar 31, 2027: the asterisked note, naming both days', () => {
     const r = seed({ id: 'h1', kind: 'court', stage: 'owned' }, [...nocert('2026-03-31'), YES('2026-04-01'), row(PAID_NO, '2026-04-02', true, 'The sheriff’s civil office')], '2027-04-01', owned('h1', '2026-04-01'));
@@ -123,7 +123,7 @@ describe('T28-F1: the sold “No” deed step stays until it’s marked', () => 
     for (const day of ['2027-01-05', '2027-01-06', '2027-01-20']) {
       const later = read('s1', `${day}T19:00:00Z`);
       expect(later.t.key).toBe('ca-court-sold-no');
-      expect(later.t.label).toBe(`Do you have your deed of sale for 7 Elm St? Your date for it in Key dates, Jan 5, 2027, ${day === '2027-01-05' ? 'is today' : 'has passed'}. If not, ask the levying officer (usually the sheriff) for it (CCP 701.660). Once you have it, ask your attorney whether your buyer needs anything more from you*, then mark it handled`);
+      expect(later.t.label).toBe(`Do you have your deed of sale for 7 Elm St? Your date for it in Key dates, Jan 5, 2027, ${day === '2027-01-05' ? 'is today' : 'has passed'}. If you don’t have the deed of sale yet, ask the levying officer (usually the sheriff) for it (CCP 701.660). Once you have it, ask your attorney whether your buyer needs anything more from you*, then mark it handled`);
       expect(labels(later)).toEqual([DEED_OF_SALE]);
       expect(stageHint('owned', later.d)).toBe('You sold it on Dec 1, 2026, and the sale had no redemption period: get your deed of sale if you don’t have it. See the next step, below.');
       expect(surfaces(later)).not.toMatch(/Renting or holding|rent and costs/);
@@ -170,7 +170,7 @@ describe('CL28-4: where the “debt paid” pick was made', () => {
     const base = (): Row[] => [...sale('2026-06-01'), row('Certificate of sale recorded', '2026-06-06', true), row('Redemption period ends'), row('Deed delivered (if no one redeemed)'), YES('2026-06-07')];
     const r = seed({ id: 'p1', kind: 'court', stage: 'owned' }, base(), '2026-12-19', { ...pick('p1'), ...owned('p1', '2026-06-02') });
     expect(r.t.key).toBe('ca-court-paid');
-    expect(r.t.label).toMatch(/\. You picked “debt paid” earlier, in Analyze’s “Fix and flip \(fix and sell\)” numbers; that pick set the 3-month end in your Key dates\. Your answer here replaces it$/);
+    expect(r.t.label).toMatch(/\. You picked “debt paid” earlier, in Analyze’s “Fix and flip \(fix and sell\)” numbers; that pick set the date on the “Redemption period ends” row in your Key dates to 3 months after the sale\. Your answer here replaces it$/);
     const c = seed({ id: 'p2', kind: 'court', stage: 'owned', plan: 'commercial' }, base(), '2026-12-19', { ...pick('p2'), ...owned('p2', '2026-06-02') });
     expect(c.t.label).toBe(r.t.label);
     expect(labels(r)).toEqual(['It didn’t, or I’m not sure: use 1 year', 'The sale paid the debt: mark it (3 months)']);

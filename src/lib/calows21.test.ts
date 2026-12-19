@@ -91,7 +91,7 @@ describe('CL29-2: the sold “No” deed step asks the attorney before the press
   const rows = (when: string): Row[] => [...sale('2026-10-01'), row('Deed or certificate recorded', when, false, 'Escrow Co'), NO('2026-10-07')];
   it('a date that has passed', () => {
     const r = seed({ id: 'd1', kind: 'court', stage: 'owned' }, rows('2026-12-01'), '2026-12-19', soldOwned('d1', '2026-10-02', '2026-12-01'));
-    expect(r.t.label).toBe('Do you have your deed of sale for 7 Elm St? Your date for it in Key dates, Dec 1, 2026, has passed. If not, ask the levying officer (usually the sheriff) for it (CCP 701.660). Once you have it, ask your attorney whether your buyer needs anything more from you*, then mark it handled');
+    expect(r.t.label).toBe('Do you have your deed of sale for 7 Elm St? Your date for it in Key dates, Dec 1, 2026, has passed. If you don’t have the deed of sale yet, ask the levying officer (usually the sheriff) for it (CCP 701.660). Once you have it, ask your attorney whether your buyer needs anything more from you*, then mark it handled');
     expect(labels(r)).toEqual(['I have the deed of sale: mark it handled']);
     // (the press keeps the typed date and Who)
     const after = press(r, 'I have the deed of sale: mark it handled');
@@ -99,7 +99,7 @@ describe('CL29-2: the sold “No” deed step asks the attorney before the press
   });
   it('a date that is today', () => {
     const r = seed({ id: 'd2', kind: 'court', stage: 'owned' }, rows('2026-12-19'), '2026-12-19', soldOwned('d2', '2026-10-02', '2026-12-01'));
-    expect(r.t.label).toMatch(/Dec 19, 2026, is today\. If not, ask .* Once you have it, ask your attorney whether your buyer needs anything more from you\*, then mark it handled$/);
+    expect(r.t.label).toMatch(/Dec 19, 2026, is today\. If you don’t have the deed of sale yet, ask .* Once you have it, ask your attorney whether your buyer needs anything more from you\*, then mark it handled$/);
   });
 });
 
@@ -136,7 +136,7 @@ describe('C29-F2: what the “debt paid” pick did', () => {
     for (const plan of ['rent', 'commercial'] as const) {
       const r = seed({ id: `p-${plan}`, kind: 'court', stage: 'owned', plan }, base(), '2026-12-19', { ...pick(`p-${plan}`), ...owned(`p-${plan}`, '2026-06-02') });
       expect(r.t.key).toBe('ca-court-paid');
-      expect(r.t.label).toMatch(/\. You picked “debt paid” earlier, in Analyze’s “Fix and flip \(fix and sell\)” numbers; that pick set the 3-month end in your Key dates\. Your answer here replaces it$/);
+      expect(r.t.label).toMatch(/\. You picked “debt paid” earlier, in Analyze’s “Fix and flip \(fix and sell\)” numbers; that pick set the date on the “Redemption period ends” row in your Key dates to 3 months after the sale\. Your answer here replaces it$/);
       expect(r.t.label).not.toMatch(/doesn’t use them|Buy and hold|Commercial income/);
     }
   });
@@ -175,13 +175,13 @@ describe('T29-F1: a sold deal that was redeemed names the buyer', () => {
   it('pick window: “Someone redeemed it” → the payoff step and stage line', () => {
     const r = seed({ id: 'r1', kind: 'court', stage: 'owned' }, nocert('2026-06-01'), '2026-12-19', { ...pick('r1'), ...soldOwned('r1', '2026-06-02', '2026-11-01') });
     const after = press(r, REDEEMED);
-    expect(after.t.label).toMatch(/^Collect the redemption money for 7 Elm St\. You sold it on Nov 1, 2026: ask your attorney now what you owe your buyer\*$/);
-    expect(stageHint(after.d.stage!, after.d)).toBe('It was redeemed: no deed will come. You sold it on Nov 1, 2026: ask your attorney now what you owe your buyer*. Collect your price plus what the law adds, with a receipt, then mark it finished.');
+    expect(after.t.label).toMatch(/^Settle the redemption money for 7 Elm St\. Someone redeemed it after you sold it on Nov 1, 2026, which ends your buyer’s ownership: ask your attorney now whether the redemption money is yours or your buyer’s, and what you owe your buyer\*$/); // (calows22, C30-F2, CL30-3)
+    expect(stageHint(after.d.stage!, after.d)).toBe('It was redeemed after you sold it on Nov 1, 2026: no deed will come, and that ends your buyer’s ownership*. Ask your attorney now whose the redemption money is and what you owe your buyer, then settle it with a receipt and mark it finished.');
   });
   it('plain ended step: the same; unsold keeps the old words', () => {
     const r = seed({ id: 'r2', kind: 'court', stage: 'owned' }, [...nocert('2025-06-01'), YES('2025-06-07')], '2026-12-10', soldOwned('r2', '2025-06-02', '2026-11-20'));
     const after = press(r, REDEEMED);
-    expect(after.t.label).toContain('You sold it on Nov 20, 2026: ask your attorney now what you owe your buyer*');
+    expect(after.t.label).toContain('Someone redeemed it after you sold it on Nov 20, 2026, which ends your buyer’s ownership: ask your attorney now whether the redemption money is yours or your buyer’s, and what you owe your buyer*');
     const u = seed({ id: 'r3', kind: 'court', stage: 'closed' }, [...nocert('2025-06-01'), YES('2025-06-07'), row('Sale proceeds: not confirmed to cover the debt (1-year redemption)', '2025-06-08', true, 'Me')], '2026-12-10');
     const ua = press(u, REDEEMED);
     expect(ua.t.label).toBe('Collect the redemption money for 7 Elm St');
@@ -194,14 +194,14 @@ describe('T29-F2: a CA HOA deal sold during its 90-day redemption period', () =>
   it('the buyer’s title step and a sold stage line, then the ended step after the end', () => {
     const r = seed({ id: 'h1', kind: 'hoa', stage: 'owned' }, rows(), '2026-12-19', soldOwned('h1', '2026-11-02', '2026-12-01'));
     expect(r.t.key).toBe('ca-hoa-sold');
-    expect(r.t.label).toBe('Ask your attorney what your sale of 7 Elm St on Dec 1, 2026 means for your buyer’s title*: an HOA foreclosure sale is subject to redemption (Civ. Code 5715(b)), so someone may still redeem until Jan 30, 2027. Once the period ends, Your next action asks whether anyone redeemed.');
+    expect(r.t.label).toBe('Ask your attorney what your sale of 7 Elm St on Dec 1, 2026 means for your buyer’s title*: an HOA foreclosure sale is subject to redemption (Civ. Code 5715(b)), so someone may still redeem until Jan 30, 2027, a Saturday, or until the next court day, Feb 1, 2027, if CCP 12a applies*. Once the period ends, Your next action asks whether anyone redeemed.'); // (calows22, T30-F2: Jan 30, 2027 is a Saturday)
     expect(labels(r)).toEqual(['I asked my attorney: mark it']);
-    expect(stageHint('owned', r.d)).toBe('You sold it on Dec 1, 2026, before the redemption period ends (Jan 30, 2027): someone may still redeem until then. See the next step, below.');
+    expect(stageHint('owned', r.d)).toBe('You sold it on Dec 1, 2026, while the redemption period may still run: someone may still redeem until Jan 30, 2027, a Saturday, or until the next court day, Feb 1, 2027, if CCP 12a applies*. See the next step, below.');
     expect(surfaces(r)).not.toMatch(/a sale before the deed puts|first full month ends/);
     const a = press(r, 'I asked my attorney: mark it');
     expect(a.p.dates.filter((x) => x.what === 'Asked my attorney about my buyer’s title')).toEqual([{ what: 'Asked my attorney about my buyer’s title', when: '2026-12-19', who: 'Me', resolved: true }]);
     expect(a.t.key).not.toBe('ca-hoa-sold');
-    expect(stageHint('owned', a.d)).toBe('You sold it on Dec 1, 2026, before the redemption period ends (Jan 30, 2027): someone may still redeem until then. Once it ends, Your next action asks whether anyone redeemed.');
+    expect(stageHint('owned', a.d)).toBe('You sold it on Dec 1, 2026, while the redemption period may still run: someone may still redeem until Jan 30, 2027, a Saturday, or until the next court day, Feb 1, 2027, if CCP 12a applies*. Once it ends, Your next action asks whether anyone redeemed.');
     const ended = read('h1', '2027-02-02T19:00:00Z');
     expect(ended.t.label).toMatch(/^The redemption period ended 3 days ago \(Jan 30, 2027\)/);
     expect(labels(ended)).toContain(REDEEMED);
@@ -219,7 +219,7 @@ describe('C29-F3: the 2924m windows skip the Civil Code’s holidays too', () =>
     expect(caWindowEndOf(p('2027-09-26'), 15)).toEqual({ end: '2027-10-12', raw: '2027-10-11' });
     expect(caWindowEndOf(p('2027-08-25'), 15)).toEqual({ end: '2027-09-10', raw: '2027-09-09' });
     expect(caWindowEndOf(p('2028-04-09'), 15)).toEqual({ end: '2028-04-25', raw: '2028-04-24' });
-    expect(caWindowWords(p('2027-09-26'), 15)).toBe('when the 15-day window ends (its 15th day, Oct 11, 2027, is a weekend day or holiday under Civ. Code 7, so it runs to the next business day*)');
+    expect(caWindowWords(p('2027-09-26'), 15)).toBe('when the 15-day window ends (its 15th day, Oct 11, 2027, is Columbus Day, a state holiday, so it runs to the next business day*)');
     // (Admission Day on a Sunday: the Monday after too, Gov. Code 6701(a))
     expect(caWindowEndOf(p('2029-08-26'), 15)).toEqual({ end: '2029-09-11', raw: '2029-09-10' });
   });

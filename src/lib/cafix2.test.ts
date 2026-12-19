@@ -174,7 +174,7 @@ describe('F2: the 2924m windows roll over California court holidays', () => {
     const r = seed({ id: 't1', kind: 'trustee', stage: 'contract' }, [row('Sale day', '2026-12-10', true), row('Payment deadline', '2026-12-10', true), row(CA_INTENT_ROW), row(CA_BID_ROW)], '2026-12-12');
     expect(caWindowEnd(r.p, 15)).toBe('2026-12-28');
     expect(r.t.key).toBe('ca-2924m');
-    expect(r.t.label).toContain('until 5 p.m. on Dec 28, 2026, when the 15-day window ends (its 15th day, Dec 25, 2026, is a weekend day or holiday under Civ. Code 7, so it runs to the next business day*)');
+    expect(r.t.label).toContain('until 5 p.m. on Dec 28, 2026, when the 15-day window ends (Civ. Code 2924m; its 15th day, Dec 25, 2026, is Christmas Day, a state holiday, so it runs to the next business day*)');
     expect(r.t.label).not.toContain('15 days after the sale');
     expect(r.lines).toContain('Dec 28, 2026: Intent-to-bid window ends (worked out from the sale day; confirm it with the trustee) — open');
   });
@@ -183,9 +183,9 @@ describe('F2: the 2924m windows roll over California court holidays', () => {
     const r = seed({ id: 't2', kind: 'trustee', stage: 'contract' }, [row('Sale day', '2026-12-04', true), row('Payment deadline', '2026-12-04', true), row(CA_INTENT_ROW), row(CA_BID_ROW)], '2026-12-10');
     expect(caWindowEnd(r.p, 45)).toBe('2027-01-19');
     expect(caWindowEnd(r.p, 15)).toBe('2026-12-21');
-    expect(r.t.label).toContain('Dec 21, 2026, when the 15-day window ends (its 15th day, Dec 19, 2026');
+    expect(r.t.label).toContain('Dec 21, 2026, when the 15-day window ends (Civ. Code 2924m; its 15th day, Dec 19, 2026, is a Saturday');
     const n = press(r, 'The trustee says an eligible bidder gave notice: mark it');
-    expect(n.t.label).toContain('until 5 p.m. on Jan 19, 2027, when the 45-day window ends (its 45th day, Jan 18, 2027');
+    expect(n.t.label).toContain('until 5 p.m. on Jan 19, 2027, when the 45-day window ends (Civ. Code 2924m; its 45th day, Jan 18, 2027, is Martin Luther King Jr. Day, a state holiday');
   });
 
   it('a window that lands on a business day keeps “15 days after the sale”', () => {
