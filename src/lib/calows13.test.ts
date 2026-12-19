@@ -73,7 +73,7 @@ const numbers = (id: string, months: number, opts: { pick?: string; checked?: bo
 });
 const NO = 'It doesn’t say so, or I got a deed of sale: mark it';
 const YES = 'It says the sale is subject to redemption: mark it';
-const UNPAID = 'It didn’t, or I’m not sure: keep 1 year';
+const UNPAID = 'It didn’t, or I’m not sure: use 1 year';
 const datesLines = (r: ReturnType<typeof seed>) => packetSections(r.d, r.p, r.now).find((s) => s.key === 'dates')!.lines;
 // (T21-F1's seed: sold Nov 5, 2025, certificate recorded, "Redemption period ends" typed Dec 4, 2026 and not ticked, today Dec 5, 2026.)
 const pastRows = (): Row[] => [row('Sale day', '2025-11-05', true), row('Payment deadline', '2025-11-06', true), row('Certificate of sale recorded', '2025-11-10', true), row('Redemption period ends', '2026-12-04'), row(DEED_AFTER_WAIT)];

@@ -72,7 +72,7 @@ const typeEnd = (id: string, when: string) => { const p = loadPacket(`analyzed:$
 const untick = (id: string, what: string) => { const p = loadPacket(`analyzed:${id}`); savePacket(`analyzed:${id}`, { ...p, dates: p.dates.map((x) => (x.what === what ? { ...x, resolved: false } : x)) }); };
 const setWho = (id: string, what: string, who: string) => { const p = loadPacket(`analyzed:${id}`); savePacket(`analyzed:${id}`, { ...p, dates: p.dates.map((x) => (x.what === what ? { ...x, who } : x)) }); };
 const PAID = 'The sale paid the debt: mark it (3 months)';
-const UNPAID = 'It didn’t, or I’m not sure: keep 1 year';
+const UNPAID = 'It didn’t, or I’m not sure: use 1 year';
 const proceeds = (r: { rows: string[] }) => r.rows.filter((x) => x.startsWith('Sale proceeds'));
 const unpaidWon = (): Row[] => [row('Sale day', '2026-12-01', true), row('Payment deadline', '2026-12-01'), row('Certificate of sale recorded'), row(RED), row(DEED_AFTER_WAIT)];
 

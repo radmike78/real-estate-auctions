@@ -59,7 +59,7 @@ const courtWon = (): Row[] => [row('Sale day', '2026-12-01', true), row('Payment
 const NO = 'It doesn’t say so, or I got a deed of sale: mark it';
 const YES = 'It says the sale is subject to redemption: mark it';
 const PAID = 'The sale paid the debt: mark it (3 months)';
-const UNPAID = 'It didn’t, or I’m not sure: keep 1 year';
+const UNPAID = 'It didn’t, or I’m not sure: use 1 year';
 const NUMS = { rent: 'your Keep and rent numbers', commercial: 'your commercial numbers' } as const;
 const leave = (plan: 'rent' | 'commercial', what: string) => `These dates and steps follow your answer here, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, use Remove on the “${what}” row in the list above; the ${what === CA_COURT_PAID_YES || what === CA_COURT_PAID_NO ? 'question on whether the sale paid the debt' : 'notice-of-sale question'} then comes back in Your next action, at the top of this page.`; // (calows10, CL18-1)
 const leaveFile = (plan: 'rent' | 'commercial', what: string) => `These dates and steps follow your answer in the deal packet, and ${NUMS[plan]} don’t use that pick, so you can leave it. If your answer is wrong, remove the “${what}” row in the deal packet’s Key dates; the ${what === CA_COURT_PAID_YES || what === CA_COURT_PAID_NO ? 'question on whether the sale paid the debt' : 'notice-of-sale question'} then comes back in Your next action.`;
