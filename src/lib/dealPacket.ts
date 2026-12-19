@@ -373,9 +373,27 @@ export const caWindowEnd = (p: PacketData, days: 15 | 45): string => caWindowEnd
 export const caWindowWords = (p: PacketData, days: 15 | 45, why = ''): string => {
   const { end, raw } = caWindowEndOf(p, days);
   if (!end || end === raw) return `${days} days after the sale${why ? ` (${why})` : ''}`;
+  return `when the ${days}-day window ends (${caWindowWhy(p, days, why)})`;
+};
+/** calows23, T31-F1: a moved 2924m end's note, without its parenthesis: "Civ. Code 2924m; its 15th day, …, is …, so it runs
+ *  to the next business day*". Every weekday holiday the roll also passes after that day is named too ("…is Thanksgiving, a
+ *  state holiday, and Nov 26, 2027, is the day after Thanksgiving, a court holiday, so DeedOwl runs it…"); weekends aren't.
+ *  '' when the end didn't move. */
+export const caWindowWhy = (p: PacketData, days: 15 | 45, why = ''): string => {
+  const { end, raw } = caWindowEndOf(p, days);
+  if (!end || end === raw) return '';
   const n = caWindowDayName(raw);
-  const rolls = n?.court ? 'so DeedOwl runs it to the next business day to be safe*' : 'so it runs to the next business day*';
-  return `when the ${days}-day window ends (${why ? `${why}; ` : ''}its ${days}th day, ${prettyDay(raw)}, is ${n?.name ?? 'a weekend day or holiday'}, ${rolls})`;
+  const also: { day: string; name: string; court: boolean }[] = [];
+  for (const t = new Date(`${raw}T12:00:00Z`); ;) {
+    t.setUTCDate(t.getUTCDate() + 1);
+    const day = t.toISOString().slice(0, 10);
+    if (day >= end) break;
+    const m = t.getUTCDay() === 0 || t.getUTCDay() === 6 ? undefined : caWindowDayName(day);
+    if (m) also.push({ day, ...m });
+  }
+  const court = !!n?.court || also.some((x) => x.court);
+  const rolls = court ? 'so DeedOwl runs it to the next business day to be safe*' : 'so it runs to the next business day*';
+  return `${why ? `${why}; ` : ''}its ${days}th day, ${prettyDay(raw)}, is ${n?.name ?? 'a weekend day or holiday'}${also.map((x) => `, and ${prettyDay(x.day)}, is ${x.name}`).join('')}, ${rolls}`;
 };
 /** calows22, CL30-5: whether a weekend or holiday moved a 2924m window's end (its words then carry the rule). */
 export const caWindowRolled = (p: PacketData, days: 15 | 45): boolean => ((w) => !!w.end && w.end !== w.raw)(caWindowEndOf(p, days));

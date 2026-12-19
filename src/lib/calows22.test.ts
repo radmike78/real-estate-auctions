@@ -82,8 +82,9 @@ describe('C30-F1, T30-F1 and CL30-5: the 2924m windows and their roll note', () 
   });
   it('the note names the day: a weekend day, a state holiday, or a court-only holiday', () => {
     expect(caWindowWords(P('2027-09-26'), 15)).toBe('when the 15-day window ends (its 15th day, Oct 11, 2027, is Columbus Day, a state holiday, so it runs to the next business day*)');
-    expect(caWindowWords(P('2027-01-01'), 15)).toBe('when the 15-day window ends (its 15th day, Jan 16, 2027, is a Saturday, so it runs to the next business day*)');
+    expect(caWindowWords(P('2027-01-01'), 15)).toBe('when the 15-day window ends (its 15th day, Jan 16, 2027, is a Saturday, and Jan 18, 2027, is Martin Luther King Jr. Day, a state holiday, so it runs to the next business day*)');
     expect(caWindowWords(P('2027-11-11'), 15)).toBe('when the 15-day window ends (its 15th day, Nov 26, 2027, is the day after Thanksgiving, a court holiday, so DeedOwl runs it to the next business day to be safe*)');
+    // (calows23, T31-F1: a Saturday whose Monday is a state holiday names that Monday too.)
     expect(caWindowWords(P('2027-03-25'), 15)).toContain('is the day the courts observe Farmworkers Day, a court holiday');
     expect(caWindowDayName('2027-06-18')).toEqual({ name: 'the Friday before Juneteenth, a court holiday', court: true });
     expect(caWindowDayName('2028-11-10')).toEqual({ name: 'the Friday before Veterans Day, a state holiday', court: false });
@@ -104,7 +105,7 @@ describe('C30-F1, T30-F1 and CL30-5: the 2924m windows and their roll note', () 
     expect(u.t.label).toMatch(/until 5 p\.m\. on Oct 5, 2027, 15 days after the sale \(Civil Code 2924m\)$/);
     expect(u.t.produces).toMatch(/^the trustee’s answer once the 15 days pass \(a weekend or holiday moves the end to the next business day\*\)\. /);
     const m = seed({ id: 'w3', kind: 'trustee', stage: 'contract' }, [...sale('2027-10-06'), row('An eligible bidder gave notice of intent to bid', '2027-10-07', true, 'The trustee')], '2027-10-08');
-    expect(m.t.label).toBe('An eligible bidder gave notice for 7 Elm St, so your win isn’t final until 5 p.m. on Nov 22, 2027, when the 45-day window ends (Civ. Code 2924m; its 45th day, Nov 20, 2027, is a Saturday, so it runs to the next business day*): until then that bidder can outbid you');
+    expect(m.t.label).toBe('An eligible bidder gave notice for 7 Elm St, so your win isn’t final until 5 p.m. on Nov 22, 2027: until then that bidder can outbid you. That’s when the 45-day window ends (Civ. Code 2924m; its 45th day, Nov 20, 2027, is a Saturday, so it runs to the next business day*)');
   });
   it('guide rows: what DeedOwl skips, and the state holidays it doesn’t work out', () => {
     const g = dateGuide({ kind: 'trustee', state: 'CA' } as Deal).filter((x) => /window|bid deadline/i.test(x.what));
@@ -165,8 +166,8 @@ describe('C30-F2 and CL30-3: a sold deal that was redeemed', () => {
     const r = seed({ id: 'r1', kind: 'court', stage: 'owned' }, nocert('2026-06-01'), '2026-12-19', { ...pick('r1'), ...soldOwned('r1', '2026-06-02', '2026-11-01') });
     const a = press(r, REDEEMED);
     expect(a.t.label).toBe('Settle the redemption money for 7 Elm St. Someone redeemed it after you sold it on Nov 1, 2026, which ends your buyer’s ownership: ask your attorney now whether the redemption money is yours or your buyer’s, and what you owe your buyer*');
-    expect(a.t.produces).toMatch(/^the payoff \(the price you paid at the sale, plus /);
-    expect(a.t.produces).toContain('The person who redeemed deposits the money with the levying officer (usually the sheriff), who pays it to the purchaser, and a certificate of redemption is recorded (CCP 729.060, 729.080(b)). Ask the sheriff’s civil office when it will be paid.');
+    expect(a.t.produces).toMatch(/^the redemption money settled as your attorney advises, with a receipt\. /);
+    expect(a.t.produces).toContain('The person who redeemed deposits it with the levying officer (usually the sheriff), who pays it to the purchaser, and a certificate of redemption is recorded (CCP 729.060, 729.080(b)). Ask the sheriff’s civil office when it will be paid.');
     expect(a.t.produces).not.toMatch(/your price|passes it on to you/);
     expect(labels(a)[0]).toBe('The redemption money for 7 Elm St is settled: mark it finished');
     expect(a.p.dates.find((x) => x.what === 'Redemption money collected')!.who).toBe('The levying officer (usually the sheriff), who holds the redemption money');
@@ -180,7 +181,7 @@ describe('C30-F2 and CL30-3: a sold deal that was redeemed', () => {
   it('HOA: the trustee who ran the sale; unsold deals keep “your price” and “I was repaid”', () => {
     const h = seed({ id: 'r2', kind: 'hoa', stage: 'owned' }, sale('2026-11-01'), '2027-02-02', soldOwned('r2', '2026-11-02', '2026-12-01'));
     const a = press(h, REDEEMED);
-    expect(a.t.produces).toContain('deposits the money with the trustee who ran the sale*, who pays it to the purchaser');
+    expect(a.t.produces).toContain('deposits it with the trustee who ran the sale*, who pays it to the purchaser');
     const u = seed({ id: 'r3', kind: 'court', stage: 'closed' }, [...nocert('2025-06-01'), YES('2025-06-07'), row('Sale proceeds: not confirmed to cover the debt (1-year redemption)', '2025-06-08', true, 'Me')], '2026-12-10');
     const ua = press(u, REDEEMED);
     expect(ua.t.label).toBe('Collect the redemption money for 7 Elm St');
@@ -197,8 +198,9 @@ describe('CL30-1: Home and My plan headings on California deals', () => {
   it('never split inside a citation, and the text under the heading keeps its period', () => {
     const r = seed({ id: 'h1', kind: 'hoa', stage: 'owned' }, sale('2026-11-01'), '2026-12-19', soldOwned('h1', '2026-11-02', '2026-12-01'));
     const [head, rest] = taskHeadParts(r.t.label, r.d.name, 'CA');
-    expect(head).toMatch(/\(Civ\. Code 5715\(b\)\), so someone may still redeem until Jan 30, 2027, a Saturday, or until the next court day, Feb 1, 2027, if CCP 12a applies\*\.$/);
-    expect(rest).toBe('Once the period ends, Your next action asks whether anyone redeemed.');
+    // (calows23, CL31-1: a California heading over 30 words splits at its first ": " outside a citation.)
+    expect(head).toBe('Ask your attorney what your sale of 7 Elm St on Dec 1, 2026 means for your buyer’s title*');
+    expect(rest).toMatch(/^An HOA foreclosure sale is subject to redemption \(Civ\. Code 5715\(b\)\), so someone may still redeem until Jan 30, 2027, a Saturday, or until the next court day, Feb 1, 2027, if CCP 12a applies\*\. Once the period ends, Your next action asks whether anyone redeemed\.$/);
     const f = seed({ id: 'f2', kind: 'hoa', stage: 'closed' }, sale('2026-12-31'), '2027-04-01');
     expect(taskHeadParts(f.t.label, f.d.name, 'CA')[0]).toMatch(/\(Gov\. Code 6700\), so it may run to the next court day, Apr 1, 2027, today \(CCP 12a; .*\*\)\.$/);
     const d = seed({ id: 'd1', kind: 'court', stage: 'owned' }, [...sale('2026-06-01'), NO('2026-06-07'), row('Deed or certificate recorded', '2026-12-01')], '2026-12-19', soldOwned('d1', '2026-06-02', '2026-12-01'));

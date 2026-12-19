@@ -185,7 +185,7 @@ describe('F2: the 2924m windows roll over California court holidays', () => {
     expect(caWindowEnd(r.p, 15)).toBe('2026-12-21');
     expect(r.t.label).toContain('Dec 21, 2026, when the 15-day window ends (Civ. Code 2924m; its 15th day, Dec 19, 2026, is a Saturday');
     const n = press(r, 'The trustee says an eligible bidder gave notice: mark it');
-    expect(n.t.label).toContain('until 5 p.m. on Jan 19, 2027, when the 45-day window ends (Civ. Code 2924m; its 45th day, Jan 18, 2027, is Martin Luther King Jr. Day, a state holiday');
+    expect(n.t.label).toContain('until 5 p.m. on Jan 19, 2027: until then that bidder can outbid you. That’s when the 45-day window ends (Civ. Code 2924m; its 45th day, Jan 18, 2027, is Martin Luther King Jr. Day, a state holiday');
   });
 
   it('a window that lands on a business day keeps “15 days after the sale”', () => {

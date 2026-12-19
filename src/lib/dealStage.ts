@@ -11,7 +11,7 @@ import { nvHoliday } from './time';
 import { CURRENT_KEY, DEAL_STAGES, isDealStage, loadDeals, saveDeals, type Deal, type DealStage } from './analyze';
 import { investorProfile } from './myPlan';
 import { cleanBuyBox, EMPTY_BUY_BOX } from './toolkit';
-import { bidTyped, caCourtAsksNow, caCourtKeptRowNote, CONTRACT_ROWS, calendarReady, calendarRows, dateRowComplete, sale90, capSid, challenge90Ahead, challengeEnded, sidDeadline, flipSaleLine, savePacket, irsWithoutRedemption, caRedemption, caCourtMonths, caCourtUnconfirmed, caCourtNoneUnconfirmed, CA_COURT_RED_YES, CA_COURT_RED_NO, CA_COURT_ANSWER_ROWS, CA_COURT_PAID_YES, CA_COURT_PAID_NO, CA_COURT_TITLE_ASKED, caCourtHoliday, caFarmworkersMoved, caCourtAnswer, caCourtPaidAnswer, fixAndSellShown, ca2924m, caWindowEnd, caWindowWords, caWindowRolled, caNotice, withCaWindows, CA_INTENT_ROW, CA_BID_ROW, CA_NOTICE_ROW, CA_OUTBID_ROW, RECORDED_ROWS, sameEvent, windowEnded, sameDate, registrationRow, ownNamed, handledCopy, sidSiteFor, sidSamePayee, sidPayee, sidNamed, type RowRef, roleTitleFor, loadPacket, calendarComplete, nextDate, savedNumbers, hasSavedNumbers, flipBudget, suggestedDates, type PacketData, onPacketSaved } from './dealPacket';
+import { bidTyped, caCourtAsksNow, caCourtKeptRowNote, CONTRACT_ROWS, calendarReady, calendarRows, dateRowComplete, sale90, capSid, challenge90Ahead, challengeEnded, sidDeadline, flipSaleLine, savePacket, irsWithoutRedemption, caRedemption, caCourtMonths, caCourtUnconfirmed, caCourtNoneUnconfirmed, CA_COURT_RED_YES, CA_COURT_RED_NO, CA_COURT_ANSWER_ROWS, CA_COURT_PAID_YES, CA_COURT_PAID_NO, CA_COURT_TITLE_ASKED, caCourtHoliday, caFarmworkersMoved, caCourtAnswer, caCourtPaidAnswer, fixAndSellShown, ca2924m, caWindowEnd, caWindowWords, caWindowRolled, caWindowWhy, caWindowDayName, caCivilOnlyHoliday, caNotice, withCaWindows, CA_INTENT_ROW, CA_BID_ROW, CA_NOTICE_ROW, CA_OUTBID_ROW, RECORDED_ROWS, sameEvent, windowEnded, sameDate, registrationRow, ownNamed, handledCopy, sidSiteFor, sidSamePayee, sidPayee, sidNamed, type RowRef, roleTitleFor, loadPacket, calendarComplete, nextDate, savedNumbers, hasSavedNumbers, flipBudget, suggestedDates, type PacketData, onPacketSaved } from './dealPacket';
 import { areasFor, loadLog, type EvidenceLog } from './evidence';
 import { loadOwned, type Owned } from './owned';
 import { proGuideByKey } from './proGuide';
@@ -494,6 +494,8 @@ export const soldOf = (d: { id?: string }) => (d.id ? loadOwned()[d.id]?.sold : 
  *  attorney's question (it depends on their sale contract*). '' otherwise; else a sentence without its full stop. */
 /*  calows22, C30-F2 and CL30-3: the redemption ends the buyer's ownership (CCP 729.080(d)), and the levying officer pays the
  *  money to "the purchaser" (729.080(b)): whether that is the reader or their buyer is the attorney's question too*. */
+/** calows23, T31-F2 and CL31-2: whether a California court or HOA deal was redeemed after the reader sold it (caRedeemedSold). */
+export const caRedeemedAfterSale = (d: { kind?: Deal['kind']; state?: Deal['state']; id?: string }): boolean => !!d.id && redeemedIn(loadPacket(`analyzed:${d.id}`)) && !!caRedeemedSold(d);
 const caRedeemedSold = (d: { kind?: Deal['kind']; state?: Deal['state']; id?: string }): string => ((so) => (so && d.state === 'CA' && (d.kind === 'court' || d.kind === 'hoa') ? `Someone redeemed it after you sold it on ${prettyDay(so.on)}, which ends your buyer’s ownership: ask your attorney now whether the redemption money is yours or your buyer’s, and what you owe your buyer*` : ''))(soldOf(d));
 /** A deal whose redemption payoff is marked collected in its packet. */
 const redeemedOf = (d: { id?: string }) => !!d.id && ticked(loadPacket(`analyzed:${d.id}`), REDEEMED_ROW);
@@ -1075,10 +1077,27 @@ export function taskHeadParts(label: string, name?: string, state?: string): [st
   const from = at >= 0 ? at + name!.length : 0;
   const ca = state === 'CA';
   const m = (ca ? /(?<![ap]\.m|U\.S\.C|U\.S|\bNo|\bCiv|\bGov|\bProc|\bJr)[.?] (?![0-9(])/ : /(?<![ap]\.m|U\.S\.C|U\.S|\bNo)[.?] (?![0-9(])/).exec(label.slice(from));
+  const head = m ? label.slice(0, from + m.index + 1) : label;
+  // (calows23, CL31-1: a California heading of more than CA_HEAD_WORDS words splits at its first ": " after the name that
+  //  is outside a parenthesis or quotation marks, when that's earlier: the lead clause, then the rest as its own sentence.)
+  if (ca && words(head) > CA_HEAD_WORDS) {
+    let depth = 0;
+    for (let i = 0; i < head.length - 1; i++) {
+      const c = label[i];
+      if (c === '(' || c === '“') depth++;
+      else if ((c === ')' || c === '”') && depth > 0) depth--;
+      else if (c === ':' && label[i + 1] === ' ' && depth === 0 && i >= from) return [label.slice(0, i), cap(label.slice(i + 2)).replace(/([^.?!])$/, '$1.')];
+    }
+  }
   if (!m) return [label, ''];
   const rest = label.slice(from + m.index + 2);
-  return [label.slice(0, from + m.index + 1), ca ? rest.replace(/([^.?!])$/, '$1.') : rest];
+  return [head, ca ? rest.replace(/([^.?!])$/, '$1.') : rest];
 }
+/** calows23, CL31-1: the most words a California heading (Home's Continue button, My plan's heading) keeps before
+ *  taskHeadParts looks for an earlier ": " to split at. 30 words is the longest heading earlier rounds read as clear (the
+ *  HOA sold step's head before batch 22, cut at its citation), about 7 lines on the Continue button at a 360px screen. */
+const CA_HEAD_WORDS = 30;
+const words = (t: string): number => t.trim().split(/\s+/).length;
 
 
 export interface PlanTask {
@@ -1158,8 +1177,8 @@ function caFinalTask(d: Deal, p: PacketData, now: Date, n: string): PlanTask | u
   if (notice) {
     const passed = bidEnd < today;
     return task({ ...base,
-      label: passed ? `${n}’s 45-day window for the eligible bidder who gave notice ended ${prettyDay(bidEnd)}: ask the trustee in writing whether that bidder outbid you. If not, your win is final` : /* (calows22, CL30-5: a moved end carries the citation in its one parenthesis) */ caWindowRolled(p, 45) ? `An eligible bidder gave notice for ${n}, so your win isn’t final until 5 p.m. on ${prettyDay(bidEnd)}, ${caWindowWords(p, 45, 'Civ. Code 2924m')}: until then that bidder can outbid you` : `An eligible bidder gave notice for ${n}, so your win isn’t final until 5 p.m. on ${prettyDay(bidEnd)}, ${caWindowWords(p, 45)}: until then that bidder can outbid you (${why})`,
-      produces: passed ? 'the trustee’s written answer, kept with its records. If no eligible bid beat yours, mark it handled and the deed steps come next' : `the trustee’s answer once the 45 days pass. ${hold}. ${lien2027 ? 'If you’re outbid, the trustee returns your bid within 30 days after the sale is final' : 'If you’re outbid on a sale held before January 1, 2027, the law in force then set no deadline for returning your bid, and whether the 30-day rule that took effect that day (Civil Code 2924m(e)) covers a sale that becomes final on or after it is unclear*: ask the trustee in writing when you’ll get it back'}`,
+      label: passed ? `${n}’s 45-day window for the eligible bidder who gave notice ended ${prettyDay(bidEnd)}: ask the trustee in writing whether that bidder outbid you. If not, your win is final` : /* (calows22, CL30-5: a moved end carries the citation in its one parenthesis) */ caWindowRolled(p, 45) ? /* (calows23, CL31-1: the bidder's window first, so the heading is short; the roll note after it) */ `An eligible bidder gave notice for ${n}, so your win isn’t final until 5 p.m. on ${prettyDay(bidEnd)}: until then that bidder can outbid you. That’s when the 45-day window ends (${caWindowWhy(p, 45, 'Civ. Code 2924m')})` :`An eligible bidder gave notice for ${n}, so your win isn’t final until 5 p.m. on ${prettyDay(bidEnd)}, ${caWindowWords(p, 45)}: until then that bidder can outbid you (${why})`,
+      produces: passed ? 'the trustee’s written answer, kept with its records. If no eligible bid beat yours, mark it handled and the deed steps come next' : `the trustee’s answer once the ${/* (calows23, CL31-4: as the 15-day form says when the end moved) */ caWindowRolled(p, 45) ? 'window ends' : '45 days pass'}. ${hold}. ${lien2027 ? 'If you’re outbid, the trustee returns your bid within 30 days after the sale is final' : 'If you’re outbid on a sale held before January 1, 2027, the law in force then set no deadline for returning your bid, and whether the 30-day rule that took effect that day (Civil Code 2924m(e)) covers a sale that becomes final on or after it is unclear*: ask the trustee in writing when you’ll get it back'}`,
       ...(passed ? { tick: { label: 'No eligible bid beat mine: mark it handled', row: CA_BID_ROW, who: 'The trustee', when: bidEnd } } : {}),
       advance2: outbidBtn });
   }
@@ -1379,7 +1398,7 @@ function caSoldAnsweredTask(d: Deal, p: PacketData, now: Date, stage: DealStage)
   return task({ key: 'ca-court-sold-no', href: packetHref(d, 'dates'), answer: true, support: [L.pro('attorney')], done: false,
     // (calows21, CL29-2: the attorney check before the press, which ends the step; "is today" or "has passed", as the date is.)
     label: came ? `Do you have your deed of sale for ${n}? Your date for it in Key dates, ${prettyDay(came.when)}, ${came.when === today ? 'is today' : 'has passed'}. If you don’t have the deed of sale yet, ask the levying officer (usually the sheriff) for it (CCP 701.660). Once you have it, ask your attorney whether your buyer needs anything more from you*, then mark it handled`
-      : `Get your deed of sale for ${n} from the levying officer (usually the sheriff) if you don’t have it (CCP 701.660), then ask your attorney whether your buyer needs anything more from you*`,
+      : /* (calows23, CL31-1: two sentences, so the heading stops at the first) */ `Get your deed of sale for ${n} from the levying officer (usually the sheriff) if you don’t have it (CCP 701.660). Then ask your attorney whether your buyer needs anything more from you*`,
     produces: 'the deed of sale in hand, noted in its deal packet',
     tick: { label: 'I have the deed of sale: mark it handled', row: rec[0]?.what ?? 'Deed or certificate recorded', who: 'The levying officer', noDate: true, keepWhen: true } });
 }
@@ -1406,12 +1425,15 @@ const caHoaSoldEnd = (d: { id?: string; state?: Deal['state']; kind?: Deal['kind
   if (!e || e === 'unknown') return '';
   // (calows22, T30-F2: a 90th day that is a Saturday, Sunday or court holiday may run to the next court day (CCP 12a*), as
   //  the ended step's note says, so the step stays through that day and counts a sale made on or before it.)
-  const last = caNextCourtDay(e) || e;
+  // (calows23, C31-F1: an HOA's 90 days are a Civil Code period, so a Civil Code-only holiday counts too, caHoaNextDay.)
+  const last = caHoaNextDay(e) || e;
   return last >= dayOf(d, now) && sold.on <= last ? e : '';
 };
 /** calows22, T30-F2: until when someone may still redeem an HOA sale whose redemption period ends on `e`: that day, or, when
  *  it is a Saturday, Sunday or court holiday, also the next court day (CCP 12a*), as the ended step's note words it. */
 const caHoaUntil = (e: string, today: string): string => {
+  // (calows23, C31-F1: a Civil Code-only holiday on the 90th day or in its roll: the next business day, Civ. Code 10 named.)
+  if (caHoaCivil(e)) { const next = caHoaNextDay(e); return today <= e ? `${prettyDay(e)}, ${caHoaWas(e, false, true)}, or until the next business day, ${prettyDay(next)}${((a) => (a ? ` (${a})` : ''))(caHoaAlso(e, false).join(', and '))}, if Civ. Code 10 or CCP 12a applies*` : `the next business day, ${prettyDay(next)}${next === today ? ', today' : ''}: the period’s last day, ${prettyDay(e)}, was ${caHoaWas(e, true)} (Civ. Code 10 or CCP 12a*)`; }
   const next = caNextCourtDay(e);
   if (!next) return prettyDay(e);
   return today <= e ? `${prettyDay(e)}, ${caEndWas(e)}, or until the next court day, ${prettyDay(next)}, if CCP 12a applies*` : `the next court day, ${prettyDay(next)}${next === today ? ', today' : ''}: the period’s last day, ${prettyDay(e)}, was ${((w) => (w.endsWith(')') ? `${w.slice(0, -1)}; CCP 12a*)` : `${w} (CCP 12a*)`))(caEndWas(e))}`;
@@ -1422,7 +1444,7 @@ const caHoaSoldLine = (d: { id?: string; state?: Deal['state']; kind?: Deal['kin
   const p = loadPacket(`analyzed:${d.id}`);
   const e = caHoaSoldEnd(d, p, new Date(), 'owned', true);
   if (!e) return '';
-  return `${caNextCourtDay(e) ? `You sold it on ${prettyDay(soldOf(d)!.on)}, while the redemption period may still run: someone may still redeem until ${caHoaUntil(e, dayOf(d, new Date()))}.` : `You sold it on ${prettyDay(soldOf(d)!.on)}, before the redemption period ends (${prettyDay(e)}): someone may still redeem until then.`} ${ticked(p, CA_COURT_TITLE_ASKED) ? 'Once it ends, Your next action asks whether anyone redeemed.' : 'See the next step, below.'}`;
+  return `${caHoaNextDay(e) ? `You sold it on ${prettyDay(soldOf(d)!.on)}, while the redemption period may still run: someone may still redeem until ${caHoaUntil(e, dayOf(d, new Date()))}.` : `You sold it on ${prettyDay(soldOf(d)!.on)}, before the redemption period ends (${prettyDay(e)}): someone may still redeem until then.`} ${ticked(p, CA_COURT_TITLE_ASKED) ? 'Once it ends, Your next action asks whether anyone redeemed.' : 'See the next step, below.'}`;
 };
 /** calows17: the stage line at Owned while caSoldAnsweredTask leads ('' otherwise): short, pointing at the step. */
 const caSoldAnsweredLine = (d: { id?: string; state?: Deal['state']; kind?: Deal['kind']; plan?: Deal['plan'] }): string => {
@@ -1561,7 +1583,7 @@ export const caPickPast = (d: { kind?: Deal['kind']; state?: Deal['state']; id?:
 export const caPastEnds = (w: { three: string; year: string }): string => `on ${prettyDay(w.three)} if the sale paid off the judgment with interest and costs (your earlier “debt paid” pick), or on ${prettyDay(w.year)} if not`;
 /** The stage line once the redemption end the steps use has passed (calows19, CL27-3: a "debt paid" pick's, both ends). */
 //  (A pick window that no other line covers, such as a sale recorded at the certificate stage: both ends, as everywhere else.)
-const caEndedLine = (d: { kind?: Deal['kind']; state?: Deal['state']; id?: string; plan?: Deal['plan'] }, on: string): string => ((pw, pp) => (pw ? `${cap(caWindowEnds(d, pw))}: find out which, and whether anyone redeemed, then get the deed.` : pp ? `The redemption period has ended, ${caPastEnds(pp)}: find out whether anyone redeemed, then get the deed.` : `The redemption period ended on ${prettyDay(on)}: find out whether anyone redeemed, then get the deed.`))(caPickWindow(d), caPickPast(d));
+const caEndedLine = (d: { kind?: Deal['kind']; state?: Deal['state']; id?: string; plan?: Deal['plan'] }, on: string): string => ((pw, pp) => (pw ? `${cap(caWindowEnds(d, pw))}: find out which, and whether anyone redeemed, then get the deed.` : pp ? `The redemption period has ended, ${caPastEnds(pp)}: find out whether anyone redeemed, then get the deed.` : `The redemption period ended on ${prettyDay(on)}: find out whether anyone redeemed, then get the deed.`) + /* (calows23, CL31-5) */ (d.id ? caEndedSold(d, loadPacket(`analyzed:${d.id}`), on) : ''))(caPickWindow(d), caPickPast(d));
 /** calows18: the pick, named where both ends are given. */
 // (calows19, CL27-2: "earlier", since a rent or commercial plan doesn't show Fix and sell; the debt-paid question says where it was made.)
 const caPickWords = (_d: { id?: string }): string => 'your earlier “debt paid” pick';
@@ -1604,6 +1626,53 @@ const caNextCourtDay = (end: string): string => {
   if (!off(t)) return '';
   do { t.setUTCDate(t.getUTCDate() + 1); } while (off(t));
   return t.toISOString().slice(0, 10);
+};
+/** calows23, C31-F1: the next business day after a California HOA's 90th day (Civ. Code 5715(b)) that is a Saturday, Sunday,
+ *  court holiday (CCP 12a, 135) or Civil Code-only holiday (Civ. Code 7, 10: Gov. Code 6700 days that CCP 135 leaves out,
+ *  caCivilOnlyHoliday), skipping all of them ('' if the 90th day is none of them). */
+const caHoaNextDay = (end: string): string => {
+  const off = (x: Date) => x.getUTCDay() === 0 || x.getUTCDay() === 6 || caCourtHoliday(x.toISOString().slice(0, 10)) || caCivilOnlyHoliday(x.toISOString().slice(0, 10));
+  const t = new Date(`${end}T12:00:00Z`);
+  if (!off(t)) return '';
+  do { t.setUTCDate(t.getUTCDate() + 1); } while (off(t));
+  return t.toISOString().slice(0, 10);
+};
+/** calows23, C31-F1: whether a Civil Code-only holiday moves an HOA's end past where CCP 12a alone would (the 90th day is
+ *  one, or one falls before the next court day); otherwise the CCP 12a words stay as they were. */
+const caHoaCivil = (end: string): boolean => !!caHoaNextDay(end) && caHoaNextDay(end) !== caNextCourtDay(end);
+/** calows23, C31-F1: such an end named, with each weekday holiday after it up to the next business day: "Columbus Day, a
+ *  state holiday", "a Saturday, and Oct 11, 2027, is Columbus Day, a state holiday" (`past`: "was"; `alone`: the end only). */
+const caHoaWas = (end: string, past: boolean, alone = false): string => [caWindowDayName(end)?.name ?? 'a holiday', ...(alone ? [] : caHoaAlso(end, past))].join(', and ');
+/** calows23, C31-F1: the weekday holidays after such an end, before its next business day: "Oct 11, 2027, is Columbus Day, …". */
+const caHoaAlso = (end: string, past: boolean): string[] => {
+  const next = caHoaNextDay(end);
+  const also: string[] = [];
+  for (const t = new Date(`${end}T12:00:00Z`); next;) {
+    t.setUTCDate(t.getUTCDate() + 1);
+    const day = t.toISOString().slice(0, 10);
+    if (day >= next) break;
+    const n = t.getUTCDay() === 0 || t.getUTCDay() === 6 ? undefined : caWindowDayName(day);
+    if (n) also.push(`${prettyDay(day)}, ${past ? 'was' : 'is'} ${n.name}`);
+  }
+  return also;
+};
+/** calows23, C31-F1: the HOA ended step's note when a Civil Code-only holiday moves the end (caHoaCivil), as
+ *  caNextCourtDayNote words a weekend or court holiday ('' once the next business day has passed). */
+const caHoaDayNote = (end: string, today: string): string => {
+  const next = caHoaNextDay(end);
+  if (!next || today > next) return '';
+  return `The redemption period’s last day, ${prettyDay(end)}, was ${caHoaWas(end, true)}. It may run to the next business day, ${prettyDay(next)}${next === today ? ', today' : ''} (Civ. Code 10 or CCP 12a; whether it applies is a legal question*).`;
+};
+/** calows23, CL31-5: a California court or HOA deal sold before its redemption period ended (or on a day it may still have
+ *  run), on its ended step and stage line: the sale and the attorney question, until "Asked my attorney…" is marked. A court
+ *  sale's "debt paid" pick windows keep their own sentence (caSoldTitle). '' otherwise. */
+const caEndedSold = (d: { id?: string; state?: Deal['state']; kind?: Deal['kind'] }, p: PacketData, end: string): string => {
+  const so = soldOf(d);
+  if (!so || !end || !d.id || d.state !== 'CA' || (d.kind !== 'hoa' && d.kind !== 'court') || ticked(p, CA_COURT_TITLE_ASKED) || redeemedIn(p)) return '';
+  if (d.kind === 'court' && (caPickWindow(d) || caPickPast(d))) return caSoldTitle(d, end);
+  const last = (d.kind === 'hoa' ? caHoaNextDay(end) : caNextCourtDay(end)) || end;
+  if (so.on > last) return '';
+  return ` You sold it on ${prettyDay(so.on)}, ${so.on <= end ? 'before the period ended' : 'while it may still have run'}: ask your attorney what it means for your buyer’s title*.`;
 };
 /** calows22, T30-F2: what such an end is, in caNextCourtDayNote's words. */
 const caEndWas = (end: string): string => ((t) => (t.getUTCDay() === 6 ? 'a Saturday' : t.getUTCDay() === 0 ? 'a Sunday' : caFarmworkersMoved(end) ? 'Farmworkers Day (Gov. Code 6700)' : 'a court holiday'))(new Date(`${end}T12:00:00Z`));
@@ -1937,7 +2006,7 @@ export function stageTasks(d: Deal, stage: DealStage = stageOf(d), p: PacketData
     { const t = redeemedIn(p) ? undefined : caCourtPaidTask(d as Deal, p, now, n); if (t) out.push(t); }
     // It was redeemed: collect the payoff (your price plus what the law adds), then it's finished.
     if (certificateFirst(d) && redeemedIn(p)) {
-      out.push(task({ key: 'payoff', label: `${caRedeemedSold(d) ? 'Settle' : 'Collect'} the redemption money for ${n}${/* (calows21, T29-F1: a deal the reader sold names their buyer; calows22, C30-F2: settled, as the attorney says, not collected) */ ((x) => (x ? `. ${x}` : ''))(caRedeemedSold(d))}`, produces: `the payoff (${d.state === 'NV' && d.kind === 'hoa' ? 'your price plus 1% a month, plus the taxes, assessments, payments on earlier liens (with interest) and needed upkeep you paid: have your receipts ready' : d.state === 'NV' && d.kind === 'court' ? 'your price plus 1% a month, plus the taxes, assessments and payments on earlier liens you paid, with interest, minus any rent you collected, or were entitled to collect, during the wait (NRS 21.210, 21.250): have your receipts ready' : d.state === 'CA' && (d.kind === 'hoa' || d.kind === 'court') ? `${caRedeemedSold(d) ? 'the price you paid at the sale' : 'your price'}, plus reasonable amounts you paid for taxes, assessments, fire insurance, upkeep and repairs, and any payment on an earlier lien needed to protect your interest, all with interest at the rate on money judgments, less any rents and profits you received, or the value of your use of the property, which can be offset (CCP 729.060${d.kind === 'hoa' ? ', which CCP 729.035 applies to an HOA sale*' : ''}): have your receipts ready` : d.kind === 'irs' ? 'your price plus interest at 20% a year, compounded daily (26 U.S.C. 6337(b), 6622)' : 'your price plus what the law adds'}) and a receipt. ${d.state === 'CA' && (d.kind === 'hoa' || d.kind === 'court') && caRedeemedSold(d) ? `The person who redeemed deposits the money with ${d.kind === 'court' ? 'the levying officer (usually the sheriff)' : 'the trustee who ran the sale*'}, who pays it to the purchaser, and a certificate of redemption is recorded (CCP 729.060, 729.080(b)). Ask ${d.kind === 'court' ? 'the sheriff’s civil office' : 'the trustee who ran the sale'} when it will be paid.` : d.state === 'CA' && (d.kind === 'hoa' || d.kind === 'court') ? `The person who redeemed deposits the money with ${d.kind === 'court' ? 'the levying officer (usually the sheriff)' : 'whoever ran the sale*'}, who passes it on to you, and a certificate of redemption is recorded (CCP 729.060, 729.080(b)). Ask ${d.kind === 'court' ? 'the sheriff’s civil office' : 'the trustee who ran the sale'} when you’ll be paid.` : d.kind === 'court' ? 'The person who redeemed pays you, or pays the sheriff, who then pays you (NRS 21.230): ask the sheriff’s civil office whether it holds the money.' : d.kind === 'irs' ? 'The person who redeemed pays you; only if you can’t be found in the county is it paid to the IRS for you (26 U.S.C. 6337(b)(2)).' : 'The person who redeemed pays you (NRS 116.31166(3)). If the former owner redeemed, you sign a certificate of redemption for them, which is then recorded (116.31166(5)); if a lender redeemed, whoever ran the sale gives it a deed (116.31166(6)). Ask your attorney which applies.'} Then mark it finished`, href: packetHref(d, 'dates'), tick: { label: caRedeemedSold(d) ? `The redemption money for ${n} is settled: mark it finished` : `I was repaid for ${n}: mark it finished`, row: REDEEMED_ROW, then: 'passed' }, undo: { label: 'Not redeemed after all? Undo', removeRow: REDEEMED_ROW, ...(!p.dates.some((x) => RECORDED_ROWS.some((r) => sameDate(x, r)) && !!x.resolved) ? { then: 'contract' as DealStage } : {}) }, answer: true, support: [L.pro('attorney')], done: ticked(p, REDEEMED_ROW) }));
+      out.push(task({ key: 'payoff', label: `${caRedeemedSold(d) ? 'Settle' : 'Collect'} the redemption money for ${n}${/* (calows21, T29-F1: a deal the reader sold names their buyer; calows22, C30-F2: settled, as the attorney says, not collected) */ ((x) => (x ? `. ${x}` : ''))(caRedeemedSold(d))}`, produces: /* (calows23, C31-F2 and CL31-3: a sold deal's money may be the buyer's, so no payoff promised to the reader, and short) */ caRedeemedSold(d) ? `the redemption money settled as your attorney advises, with a receipt. The person who redeemed deposits it with ${d.kind === 'court' ? 'the levying officer (usually the sheriff)' : 'the trustee who ran the sale*'}, who pays it to the purchaser, and a certificate of redemption is recorded (CCP 729.060, 729.080(b)${d.kind === 'hoa' ? ', which CCP 729.035 applies to an HOA sale*' : ''}). Ask ${d.kind === 'court' ? 'the sheriff’s civil office' : 'the trustee who ran the sale'} when it will be paid. Then mark it finished` : `the payoff (${d.state === 'NV' && d.kind === 'hoa' ? 'your price plus 1% a month, plus the taxes, assessments, payments on earlier liens (with interest) and needed upkeep you paid: have your receipts ready' : d.state === 'NV' && d.kind === 'court' ? 'your price plus 1% a month, plus the taxes, assessments and payments on earlier liens you paid, with interest, minus any rent you collected, or were entitled to collect, during the wait (NRS 21.210, 21.250): have your receipts ready' : d.state === 'CA' && (d.kind === 'hoa' || d.kind === 'court') ? `${caRedeemedSold(d) ? 'the price you paid at the sale' : 'your price'}, plus reasonable amounts you paid for taxes, assessments, fire insurance, upkeep and repairs, and any payment on an earlier lien needed to protect your interest, all with interest at the rate on money judgments, less any rents and profits you received, or the value of your use of the property, which can be offset (CCP 729.060${d.kind === 'hoa' ? ', which CCP 729.035 applies to an HOA sale*' : ''}): have your receipts ready` : d.kind === 'irs' ? 'your price plus interest at 20% a year, compounded daily (26 U.S.C. 6337(b), 6622)' : 'your price plus what the law adds'}) and a receipt. ${d.state === 'CA' && (d.kind === 'hoa' || d.kind === 'court') && caRedeemedSold(d) ? `The person who redeemed deposits the money with ${d.kind === 'court' ? 'the levying officer (usually the sheriff)' : 'the trustee who ran the sale*'}, who pays it to the purchaser, and a certificate of redemption is recorded (CCP 729.060, 729.080(b)). Ask ${d.kind === 'court' ? 'the sheriff’s civil office' : 'the trustee who ran the sale'} when it will be paid.` : d.state === 'CA' && (d.kind === 'hoa' || d.kind === 'court') ? `The person who redeemed deposits the money with ${d.kind === 'court' ? 'the levying officer (usually the sheriff)' : 'whoever ran the sale*'}, who passes it on to you, and a certificate of redemption is recorded (CCP 729.060, 729.080(b)). Ask ${d.kind === 'court' ? 'the sheriff’s civil office' : 'the trustee who ran the sale'} when you’ll be paid.` : d.kind === 'court' ? 'The person who redeemed pays you, or pays the sheriff, who then pays you (NRS 21.230): ask the sheriff’s civil office whether it holds the money.' : d.kind === 'irs' ? 'The person who redeemed pays you; only if you can’t be found in the county is it paid to the IRS for you (26 U.S.C. 6337(b)(2)).' : 'The person who redeemed pays you (NRS 116.31166(3)). If the former owner redeemed, you sign a certificate of redemption for them, which is then recorded (116.31166(5)); if a lender redeemed, whoever ran the sale gives it a deed (116.31166(6)). Ask your attorney which applies.'} Then mark it finished`, href: packetHref(d, 'dates'), tick: { label: caRedeemedSold(d) ? `The redemption money for ${n} is settled: mark it finished` : `I was repaid for ${n}: mark it finished`, row: REDEEMED_ROW, then: 'passed' }, undo: { label: 'Not redeemed after all? Undo', removeRow: REDEEMED_ROW, ...(!p.dates.some((x) => RECORDED_ROWS.some((r) => sameDate(x, r)) && !!x.resolved) ? { then: 'contract' as DealStage } : {}) }, answer: true, support: [L.pro('attorney')], done: ticked(p, REDEEMED_ROW) }));
       return out;
     }
     // A certificate first: insure it on day one, then the wait, then the deed (each done from the packet's dates).
@@ -2056,7 +2125,7 @@ export function stageTasks(d: Deal, stage: DealStage = stageOf(d), p: PacketData
       //  so once each is recorded there's no month step: the first one not recorded, up to last month and the sale's month.)
       // (calows22, T30-F3: sold while the redemption period runs, with no deed dated or ticked yet: before the deed too.)
       const deedTicked = p.dates.some((x) => sameDate(x, DEED_AFTER_WAIT) && !!x.resolved);
-      const soldFirst = ((so) => (d.state === 'CA' && (d.kind === 'court' || d.kind === 'hoa') && so && (deedOn ? so.on <= deedOn : rentWaitsForDeed(d) && !deedTicked) && !!owned[d.id]?.boughtOn ? so.on : ''))(owned[d.id]?.sold);
+      const soldFirst = ((so) => (d.state === 'CA' && (d.kind === 'court' || d.kind === 'hoa') && so && (deedOn ? so.on <= deedOn : rentWaitsForDeed(d) && (!deedTicked || /* (calows23, T31-F3: a deed marked with no date counts as on or after a sale made by today) */ so.on <= dayOf(d, now))) && !!owned[d.id]?.boughtOn ? so.on : ''))(owned[d.id]?.sold);
       const soldOpen = soldFirst ? (() => { const o = owned[d.id]!; const stop = soldFirst.slice(0, 7) < month ? soldFirst.slice(0, 7) : month; for (let [y, m] = firstFullMonth(o), i = 0; i < 1200; i++) { const k = `${y}-${String(m).padStart(2, '0')}`; if (k > stop) return ''; if (!o.months.some((x) => x.month === k)) return k; m += 1; if (m > 12) { m = 1; y += 1; } } return ''; })() : '';
       const soldOpenWord = soldOpen ? new Date(`${soldOpen}-15T12:00:00`).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '';
       const bought = owned[d.id]?.boughtOn ?? (rentWaitsForDeed(d) ? deedOn : undefined) ?? p.dates.find((x) => (sameEvent(x, 'Closing') || (x.resolved && (RECORDED_ROWS.some((r) => sameDate(x, r)) || sameDate(x, DEED_AFTER_WAIT)))) && x.when && x.when <= dayOf(d, now))?.when ?? '';
@@ -2549,17 +2618,20 @@ function nextTaskFor(d: Deal, p: PacketData, now: Date, stage: DealStage): PlanT
       const then = pw ? e.then.replace(' whether anyone redeemed', ' which applies and whether anyone redeemed').replace('. If no one did, mark it handled and ask for the deed', CA_PICK_PRESS) : e.then;
       // (calows18, C26-F3: a California end on a weekend day or court holiday, with the outcome it belongs to; calows19,
       //  CL27-1: before what to ask and press, which wait until after that day.)
-      const noteAt = d.state === 'CA' && (d.kind === 'hoa' || d.kind === 'court') ? (m?: 3 | 12, short = false) => caNextCourtDayNote(pp ? pp.year : computedEnd, dayHere, m, short) : () => '';
+      const noteAt = d.state === 'CA' && (d.kind === 'hoa' || d.kind === 'court') ? (m?: 3 | 12, short = false) => (/* (calows23, C31-F1: an HOA's Civil Code period) */ d.kind === 'hoa' && caHoaCivil(computedEnd) ? caHoaDayNote(computedEnd, dayHere) : caNextCourtDayNote(pp ? pp.year : computedEnd, dayHere, m, short)) : () => '';
       const months = pp ? 12 : pw ? 3 : asking ? caCourtMonths(d) : undefined;
       const dayNote = noteAt(months);
       const ask = (head: string) => (dayNote ? `${head}. ${dayNote} After that day, ${then}.` : `${head}: ${then}.`);
       // (The long question-open step: the note as its own sentence after the period's ends, then the day to ask from
       //  (calows20, CL28-3: no "has ended" beside "may still run", and no "After that day" pointing into parentheses).)
       const clause = asking ? noteAt(months, true) : '';
+      // (calows23, CL31-5: a deal sold before the period's end keeps its sale and the attorney question until that's marked.)
+      const soldLine = asking ? '' : caEndedSold(d, p, computedEnd);
       const text = asking ? /* (calows17, CL25-6 and C25-F3: the question first; the certificate states the period) */ caSoldEnded(d, d.name || 'this property', clause ? `${pw ? caWindowLastDays(d, pw) : pp ? `the redemption period’s last day fell ${caPastEnds(pp)}` : `the redemption period was ${caCourtEndWords(d)}${certIn ? caCertStates(d) : ''}`}. ${clause} From ${prettyDay(caAfterCourtDay(pp ? pp.year : computedEnd))}, ${then}.` : ask(pw ? caWindowEndsP(d, pw) : pp ? `the redemption period has ended, ${caPastEnds(pp)}` : `the redemption period has ended (${caCourtEndWords(d)}${certIn ? caCertStates(d) : ''})`), caSoldTitle(d, computedEnd))
         : pw ? ask(cap(dayNote ? caWindowLastDays(d, pw) : caWindowEndsP(d, pw))) : pp ? ask(`The redemption period has ended, ${caPastEnds(pp)}`)
         : dayNote ? `${dayNote} After that day, ${e.then}.` : `The redemption period ended ${daysAgo} day${daysAgo === 1 ? '' : 's'} ago (${prettyDay(computedEnd)}): ${e.then}.${d.state === 'NV' && (d.kind === 'hoa' || d.kind === 'court') ? nvNextDayNote(computedEnd, dayHere, 'a redemption') : ''}`;
-      return { key: 'date', days: -daysAgo, label: text, produces: 'a written answer on whether anyone redeemed, noted in its deal packet', href: `#/deals/packet/${d.id}/dates`, tick: { label: pw ? caThreeTick(pw, !!dayNote) : e.tick!, row: 'Redemption period ends', /* (calows18: a "debt paid" pick's 3-month end isn't written as the end) */ ...(asking || pw || pp ? { noDate: true } : { when: computedEnd }), who: redeemAsk(d) }, answer: true, ...(asking && !certIn ? { record: caCourtNoneRecord(d, p, now), recordLast: true } : {}), advance2: redeemButton(d), ...(pw ? { record2: caOneYearRecord(d, now, pw.year) } : {}), support: [], done: false, urgent: false, text };
+      const textS = text + (asking ? '' : soldLine);
+      return { key: 'date', days: -daysAgo, label: textS, produces: 'a written answer on whether anyone redeemed, noted in its deal packet', href: `#/deals/packet/${d.id}/dates`, tick: { label: pw ? caThreeTick(pw, !!dayNote) : e.tick!, row: 'Redemption period ends', /* (calows18: a "debt paid" pick's 3-month end isn't written as the end) */ ...(asking || pw || pp ? { noDate: true } : { when: computedEnd }), who: redeemAsk(d) }, answer: true, ...(asking && !certIn ? { record: caCourtNoneRecord(d, p, now), recordLast: true } : {}), advance2: redeemButton(d), ...(pw ? { record2: caOneYearRecord(d, now, pw.year) } : {}), support: [], done: false, urgent: false, text: textS };
     }
     if (winEnd && winEnd < dayHere) {
       const daysAgo = Math.round((new Date(`${dayHere}T12:00:00`).getTime() - new Date(`${winEnd}T12:00:00`).getTime()) / 864e5);
