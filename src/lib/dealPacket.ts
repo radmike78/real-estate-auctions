@@ -302,13 +302,54 @@ export const caCourtHoliday = (day: string): boolean => {
 /** calows21, C29-F3: a Civil Code holiday that isn't a court holiday, for the 2924m windows only: the Civil Code's holidays are
  *  every Gov. Code 6700 holiday (Civ. Code 7, 10), which adds Genocide Remembrance Day (Apr 24), Admission Day (Sep 9, or
  *  the Monday after when it's a Sunday, Gov. Code 6701(a)) and Columbus Day (2nd Monday of October) to caCourtHoliday's.
- *  Lunar New Year and Diwali follow lunar calendars and aren't worked out: the guide row says so (confirm with the trustee*). */
+ *  Lunar New Year and Diwali follow lunar calendars and aren't worked out: the guide row says so (confirm with the trustee*).
+ *  calows22, C30-F1: from 2027, Sylvia Mendez Day (Apr 14; CCP 135 as amended by Stats. 2026, Ch. 596, AB 2294, lists it
+ *  among the Gov. Code 6700 holidays that aren't court holidays; Gov. Code 6701(a) gives it no Sunday move). The two Eids
+ *  (also listed there from 2027) follow the Islamic lunar calendar and aren't worked out either. */
 export const caCivilOnlyHoliday = (day: string): boolean => {
   const t = new Date(`${day}T12:00:00Z`);
   const y = t.getUTCFullYear(); const m = t.getUTCMonth(); const dd = t.getUTCDate();
   const sep9Sun = new Date(Date.UTC(y, 8, 9)).getUTCDay() === 0;
   const col = 1 + ((1 - new Date(Date.UTC(y, 9, 1)).getUTCDay() + 7) % 7) + 7;
-  return (m === 3 && dd === 24) || (m === 8 && (dd === 9 || (sep9Sun && dd === 10))) || (m === 9 && dd === col);
+  return (y >= 2027 && m === 3 && dd === 14) || (m === 3 && dd === 24) || (m === 8 && (dd === 9 || (sep9Sun && dd === 10))) || (m === 9 && dd === col);
+};
+/** calows22, T30-F1 and CL30-5: what a 2924m window's last counted day is, for the roll note: "a Saturday", "a Sunday", a
+ *  Gov. Code 6700 holiday by name ("Columbus Day, a state holiday": a Civ. Code 7 holiday), or a court-only one by name
+ *  ("the day after Thanksgiving, a court holiday": CCP 135 or the Judicial Council's observed day, not a Civ. Code 7
+ *  holiday). '' for a day neither caCourtHoliday nor caCivilOnlyHoliday counts. */
+export const caWindowDayName = (day: string): { name: string; court: boolean } | undefined => {
+  const t = new Date(`${day}T12:00:00Z`);
+  const y = t.getUTCFullYear(); const m = t.getUTCMonth(); const dd = t.getUTCDate(); const wd = t.getUTCDay();
+  if (wd === 6) return { name: 'a Saturday', court: false };
+  if (wd === 0) return { name: 'a Sunday', court: false };
+  if (!caCourtHoliday(day) && !caCivilOnlyHoliday(day)) return undefined;
+  const nth = (mo: number, w: number, n: number) => 1 + ((w - new Date(Date.UTC(y, mo, 1)).getUTCDay() + 7) % 7) + (n - 1) * 7;
+  const last = (mo: number, w: number) => { const e = new Date(Date.UTC(y, mo + 1, 0)); return e.getUTCDate() - ((e.getUTCDay() - w + 7) % 7); };
+  const state = (name: string) => ({ name: `${name}, a state holiday`, court: false });
+  const court = (name: string) => ({ name: `${name}, a court holiday`, court: true });
+  // (Fixed dates first, then the days they're observed on: the Monday after a Sunday is a state holiday for the dates
+  //  Gov. Code 6701(a) names, and the Friday before a Saturday Nov 11 too, 6701(b); other observed days are the courts'.)
+  const fixed: [number, number, string, boolean][] = [[0, 1, 'New Year’s Day', true], [1, 12, 'Lincoln Day', true], [2, 31, 'Farmworkers Day', true], [5, 19, 'Juneteenth', false], [6, 4, 'Independence Day', true], [8, 9, 'Admission Day', true], [10, 11, 'Veterans Day', true], [11, 25, 'Christmas Day', true]];
+  for (const [mo, d0, name] of fixed) if (m === mo && dd === d0) return state(name);
+  if (y >= 2027 && m === 3 && dd === 14) return state('Sylvia Mendez Day');
+  if (m === 3 && dd === 24) return state('Genocide Remembrance Day');
+  if (CA_FARMWORKERS_DAY[y] === day) return court('the day the courts observe Farmworkers Day');
+  for (const [mo, d0, name, monday] of fixed) {
+    for (const yy of [y, y + 1]) {
+      const h = new Date(Date.UTC(yy, mo, d0));
+      const o = h.getUTCDay() === 0 ? new Date(Date.UTC(yy, mo, d0 + 1)) : h.getUTCDay() === 6 ? new Date(Date.UTC(yy, mo, d0 - 1)) : undefined;
+      if (o && o.toISOString().slice(0, 10) === day) return h.getUTCDay() === 0 ? (monday ? state(`the Monday after ${name}`) : court(`the Monday after ${name}`)) : mo === 10 ? state(`the Friday before ${name}`) : court(`the Friday before ${name}`);
+    }
+  }
+  if (m === 0 && dd === nth(0, 1, 3)) return state('Martin Luther King Jr. Day');
+  if (m === 1 && dd === nth(1, 1, 3)) return state('Presidents’ Day');
+  if (m === 4 && dd === last(4, 1)) return state('Memorial Day');
+  if (m === 8 && dd === nth(8, 1, 1)) return state('Labor Day');
+  if (m === 8 && dd === nth(8, 5, 4)) return state('Native American Day');
+  if (m === 9 && dd === nth(9, 1, 2)) return state('Columbus Day');
+  if (m === 10 && dd === nth(10, 4, 4)) return state('Thanksgiving');
+  if (m === 10 && dd === nth(10, 4, 4) + 1) return court('the day after Thanksgiving');
+  return { name: 'a holiday', court: false };
 };
 /** A 2924m window's end, counted from the Sale day ('' without one), with the day the count itself lands on: a weekend or
  *  holiday moves the end to the next business day (2924m(b)). The holidays are California court holidays (CCP 135) and the
@@ -325,11 +366,19 @@ export const caWindowEndOf = (p: PacketData, days: 15 | 45): { end: string; raw:
 };
 /** The day a 2924m window ends ('' without a Sale day): see caWindowEndOf. */
 export const caWindowEnd = (p: PacketData, days: 15 | 45): string => caWindowEndOf(p, days).end;
-/** "15 days after the sale", or, when a weekend or holiday moved the end, "when the 15-day window ends (…)". */
-export const caWindowWords = (p: PacketData, days: 15 | 45): string => {
+/** "15 days after the sale", or, when a weekend or holiday moved the end, "when the 15-day window ends (…)". With `why`
+ *  (the law's citation), one parenthesis: "15 days after the sale (why)" or "when … ends (why; its 15th day, …*)".
+ *  calows22, CL30-5 and T30-F1: the note names the day (a Saturday, Columbus Day, a state holiday, the day after
+ *  Thanksgiving, a court holiday); a court-only day isn't a Civ. Code 7 holiday, so DeedOwl runs it on to be safe*. */
+export const caWindowWords = (p: PacketData, days: 15 | 45, why = ''): string => {
   const { end, raw } = caWindowEndOf(p, days);
-  return end && end !== raw ? `when the ${days}-day window ends (its ${days}th day, ${prettyDay(raw)}, is a weekend day or holiday under Civ. Code 7, so it runs to the next business day*)` : `${days} days after the sale`;
+  if (!end || end === raw) return `${days} days after the sale${why ? ` (${why})` : ''}`;
+  const n = caWindowDayName(raw);
+  const rolls = n?.court ? 'so DeedOwl runs it to the next business day to be safe*' : 'so it runs to the next business day*';
+  return `when the ${days}-day window ends (${why ? `${why}; ` : ''}its ${days}th day, ${prettyDay(raw)}, is ${n?.name ?? 'a weekend day or holiday'}, ${rolls})`;
 };
+/** calows22, CL30-5: whether a weekend or holiday moved a 2924m window's end (its words then carry the rule). */
+export const caWindowRolled = (p: PacketData, days: 15 | 45): boolean => ((w) => !!w.end && w.end !== w.raw)(caWindowEndOf(p, days));
 export const caNotice = (p: PacketData) => p.dates.some((x) => sameDate(x, CA_NOTICE_ROW));
 /** A won California trustee sale's window rows dated from the Sale day while it's won and not yet bought (never earlier
  *  than the law's end), the 45-day row only once the reader marked that an eligible bidder gave notice: until then, from
@@ -1124,8 +1173,8 @@ export function dateGuide(d: Pick<Deal, 'kind' | 'state'> & { plan?: Deal['plan'
     { what: 'Rescission window ends', when: 'For a home of 1 to 4 units, a condo or a co-op unit: within 15 days after the sale.', who: 'The lender (mortgagee), the trustee or a substitute trustee', todo: 'Repairs or new contracts before it passes put that money at risk if the sale is undone. The reasons the law lists include: the sale’s legal requirements weren’t met, the default was cured before the sale, or a bankruptcy stay was in effect.', missed: 'A notice mailed and recorded by day 15 counts even if it reaches you later; after that, the sale can’t be rescinded under that law.*', why: 'Property Code 51.016' },
     ...names(['Deed recorded', ...(typedWait(d) ? ['Redemption period ends'] : [])])];
   if (d.kind === 'trustee' && d.state === 'CA') return [{ what: 'Bidder registration (if required)', when: 'Ask the trustee before the sale; each trustee sets its own terms.', who: 'You, with the trustee', todo: 'Confirm how to bid and pay.', missed: 'You may not be able to bid.' }, ...names(['Sale day', 'Payment deadline']),
-    { what: CA_INTENT_ROW, when: 'For a home of 1–4 units. From January 1, 2027, only one sold under a first deed of trust or mortgage. Ends at 5 p.m. on the 15th day after the sale (the next business day if that’s a weekend or holiday). DeedOwl works it out from the Sale day, skipping weekends and state holidays (Civil Code 7, 10), though not Lunar New Year or Diwali; confirm the date with the trustee*. It’s other bidders’ window, not a deadline of yours.', who: 'Eligible bidders, such as eligible tenants and certain nonprofits and public agencies', todo: 'Ask the trustee whether any eligible bidder sent a bid or a notice of intent to bid; until the window passes, your win isn’t final and title stays with the former owner. Your next action asks for the answer.', missed: 'If none gives notice or bids in time, the sale is final and your win stands (Civil Code 2924m(b)(1) for a sale from January 1, 2027; 2924m(c)(2) for an earlier sale).', why: 'Civil Code 2924m(b), (f) for a sale from January 1, 2027; 2924m(c), (f) for an earlier sale; in effect until January 1, 2031' },
-    { what: CA_BID_ROW, when: 'Only if an eligible bidder gave notice of intent: 5 p.m. on the 45th day after the sale (the next business day if that’s a weekend or holiday). Mark the notice in Your next action and DeedOwl works the date out, skipping weekends and state holidays, though not Lunar New Year or Diwali (confirm it with the trustee*); without a notice it stays blank.', who: 'The eligible bidder who gave notice', todo: 'Plan for the chance that a higher eligible bid replaces yours. If it does, for a sale from January 1, 2027 the trustee must return your bid within 30 days after the sale is final (Civil Code 2924m(e)). For an earlier sale, the law in force when it was held set no deadline for returning it, and whether that 30-day rule also covers such a sale once it becomes final on or after January 1, 2027 is unclear*: ask the trustee in writing when you’ll get it back.', missed: 'If no qualifying bid arrives in time, your win stands.', why: 'Civil Code 2924m(b)(3), (e) for a sale from January 1, 2027; 2924m(c)(4) for an earlier sale; in effect until January 1, 2031' },
+    { what: CA_INTENT_ROW, when: 'For a home of 1–4 units. From January 1, 2027, only one sold under a first deed of trust or mortgage. Ends at 5 p.m. on the 15th day after the sale (the next business day if that’s a weekend or holiday). DeedOwl works it out from the Sale day, skipping weekends, court holidays and the state holidays it can work out (Civil Code 7, 10). It doesn’t work out Lunar New Year, Diwali, the two Eids or days the Governor or President appoints, which may also move it, so confirm the date with the trustee*. It’s other bidders’ window, not a deadline of yours.', who: 'Eligible bidders, such as eligible tenants and certain nonprofits and public agencies', todo: 'Ask the trustee whether any eligible bidder sent a bid or a notice of intent to bid; until the window passes, your win isn’t final and title stays with the former owner. Your next action asks for the answer.', missed: 'If none gives notice or bids in time, the sale is final and your win stands (Civil Code 2924m(b)(1) for a sale from January 1, 2027; 2924m(c)(2) for an earlier sale).', why: 'Civil Code 2924m(b), (f) for a sale from January 1, 2027; 2924m(c), (f) for an earlier sale; in effect until January 1, 2031' },
+    { what: CA_BID_ROW, when: 'Only if an eligible bidder gave notice of intent: 5 p.m. on the 45th day after the sale (the next business day if that’s a weekend or holiday). Mark the notice in Your next action and DeedOwl works the date out, skipping weekends, court holidays and the state holidays it can work out. It doesn’t work out Lunar New Year, Diwali, the two Eids or days the Governor or President appoints, so confirm the date with the trustee*. Without a notice it stays blank.', who: 'The eligible bidder who gave notice', todo: 'Plan for the chance that a higher eligible bid replaces yours. If it does, for a sale from January 1, 2027 the trustee must return your bid within 30 days after the sale is final (Civil Code 2924m(e)). For an earlier sale, the law in force when it was held set no deadline for returning it, and whether that 30-day rule also covers such a sale once it becomes final on or after January 1, 2027 is unclear*: ask the trustee in writing when you’ll get it back.', missed: 'If no qualifying bid arrives in time, your win stands.', why: 'Civil Code 2924m(b)(3), (e) for a sale from January 1, 2027; 2924m(c)(4) for an earlier sale; in effect until January 1, 2031' },
     ...names(['Deed recorded', ...(typedWait(d) ? ['Redemption period ends'] : [])])];
   // California tax sale (leginfo.legislature.ca.gov): the owner can redeem until the close of business on the last business
   // day before the sale starts (R&T 3707(a)(1)); on full payment the tax collector executes a deed to the buyer (3708).

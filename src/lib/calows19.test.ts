@@ -99,7 +99,7 @@ describe('C27-F2 and CL27-2: the pick window’s words', () => {
   it('the debt-paid question says where the pick was made and that the answer replaces it; “use 1 year”', () => {
     const r = seed({ id: 'w2', kind: 'court', stage: 'owned' }, [...sale('2026-06-01'), row('Certificate of sale recorded', '2026-06-06', true), row('Redemption period ends'), row('Deed delivered (if no one redeemed)'), YES('2026-06-07')], '2026-12-19', { ...pick('w2'), ...owned('w2', '2026-06-02') });
     expect(r.t.key).toBe('ca-court-paid');
-    expect(r.t.label).toMatch(/\. You picked “debt paid” earlier, in Analyze’s “Fix and flip \(fix and sell\)” numbers; that pick set the 3-month end in your Key dates\. Your answer here replaces it$/);
+    expect(r.t.label).toMatch(/\. You picked “debt paid” earlier, in Analyze’s “Fix and flip \(fix and sell\)” numbers; that pick set the date on the “Redemption period ends” row in your Key dates to 3 months after the sale\. Your answer here replaces it$/);
     expect(labels(r)).toEqual(['It didn’t, or I’m not sure: use 1 year', 'The sale paid the debt: mark it (3 months)']);
   });
 });
