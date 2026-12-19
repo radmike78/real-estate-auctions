@@ -76,7 +76,7 @@ const courtWon = (): Row[] => [row('Sale day', '2026-12-01', true), row('Payment
 const NO = 'It doesn’t say so, or I got a deed of sale: mark it';
 const YES = 'It says the sale is subject to redemption: mark it';
 const PAID = 'The sale paid the debt: mark it (3 months)';
-const UNPAID = 'It didn’t, or I’m not sure: keep 1 year';
+const UNPAID = 'It didn’t, or I’m not sure: use 1 year';
 // (calows11: the line names the question that comes back.)
 const Q = (what: string) => (what === CA_COURT_PAID_YES || what === CA_COURT_PAID_NO ? 'question on whether the sale paid the debt' : 'notice-of-sale question');
 const datesLines = (r: ReturnType<typeof seed>) => packetSections(r.d, r.p, r.now).find((s) => s.key === 'dates')!.lines;

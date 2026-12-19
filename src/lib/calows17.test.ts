@@ -68,8 +68,8 @@ describe('C25-F1: a “debt paid” pick on a rent or commercial plan, the debt-
       const id = `p${plan}`;
       const r = seed({ id, kind: 'court', stage, plan }, [...sale('2026-06-01'), row('Certificate of sale recorded', '2026-06-06', true), YES('2026-06-07')], '2026-12-10', { ...pick(id), ...(stage === 'owned' ? owned(id, '2026-06-02') : {}) });
       expect(r.t.key).toBe('ca-court-paid');
-      expect(stageHint(stage, r.d)).toContain('ended on Sep 1, 2026 if the sale paid off the judgment (your “debt paid” pick in Fix and sell), or runs until Jun 1, 2027 if not (the next step, below, asks which)'); // (calows18, CL26-5: the 3-month half in the past tense)
-      expect(datesLines(r)).toContain('Sep 1, 2026: Redemption period ends if the sale paid off the judgment (your “debt paid” pick in Fix and sell); if not, Jun 1, 2027 — see Your next action'); // (calows18, CL26-5)
+      expect(stageHint(stage, r.d)).toContain('ended on Sep 1, 2026 if the sale paid off the judgment with interest and costs (your earlier “debt paid” pick), or runs until Jun 1, 2027 if not (the next step, below, asks which)'); // (calows18, CL26-5: the 3-month half in the past tense)
+      expect(datesLines(r)).toContain('Sep 1, 2026: Redemption period ends if the sale paid off the judgment with interest and costs (your earlier “debt paid” pick); if not, Jun 1, 2027 — see Your next action'); // (calows18, CL26-5)
       expect(datesLines(r)).toContain('Next: whether the sale paid off the judgment (see Your next action): if it did, the redemption period ended on Sep 1, 2026; if not, it runs until Jun 1, 2027.');
       expect(caCourtMoveCaution(r.d, beforeDeed(r.d))).toBe('If the sale paid off the judgment with interest and costs, the redemption period ended on Sep 1, 2026; if not, it runs until Jun 1, 2027 (Your next action asks which). Remodeling or a sale before it ends puts that money at risk if someone redeems.*');
       const all = surfaces(r);

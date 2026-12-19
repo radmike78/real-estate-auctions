@@ -68,7 +68,7 @@ const box = (kind: string, plan = 'flip', st = 'CA', dealId?: string) => { if (!
 const guideRed = (id: string) => dateGuide(loadDeals().find((x) => x.id === id)!).find((g) => g.what === RED)!.when ?? '';
 const typeEnd = (id: string, when: string) => { const p = loadPacket(`analyzed:${id}`); savePacket(`analyzed:${id}`, { ...p, dates: p.dates.map((x) => (x.what === RED ? { ...x, when } : x)) }); };
 const PAID = 'The sale paid the debt: mark it (3 months)';
-const UNPAID = 'It didn’t, or I’m not sure: keep 1 year';
+const UNPAID = 'It didn’t, or I’m not sure: use 1 year';
 const OLD_NOTE = 'earlier than the law allows';
 const TYPE_IT = 'type that date, 3 months after the sale, into the “Redemption period ends” row';
 

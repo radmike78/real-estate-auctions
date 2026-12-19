@@ -97,7 +97,7 @@ describe('C24-F2 and T24-F2: a marked certificate of sale settles the question; 
     const t = seed({ id: 'ct', kind: 'court', stage: 'owned', plan: 'flip' }, [...sale('2025-06-01'), row('Certificate of sale recorded', '2025-06-06', true), row('Redemption period ends', '2026-06-01')], '2026-12-10', soldOwned('ct', '2025-06-02', '2026-11-20'));
     expect(t.t.label).toMatch(/^You marked the certificate of sale recorded, so the sale was subject to redemption \(CCP 729\.040\), and the redemption period ended 192 days ago \(Jun 1, 2026\): /);
     const dd = seed({ id: 'cd', kind: 'court', stage: 'owned' }, [...sale('2025-06-01'), row('Certificate of sale recorded', '2025-06-06', true), row('Deed delivered (if no one redeemed)', '2026-07-01')], '2026-12-10', soldOwned('cd', '2025-06-02', '2026-11-20'));
-    expect(dd.t.label).toBe(`${CERT}, and the redemption period for 7 Elm St is over: did anyone redeem? Ask the sheriff’s civil office in writing.`);
+    expect(dd.t.label).toBe(`${CERT}, and the redemption period for 7 Elm St is over: ask the sheriff’s civil office in writing whether anyone redeemed, then press “No one redeemed” or “Someone redeemed it” once they answer.`); // (calows19, T27-F3)
   });
   it('sold, ended, no certificate: “The notice doesn’t say so” records the answer, and nothing writes the worked-out end', () => {
     const r = seed({ id: 'n1', kind: 'court', stage: 'owned' }, nocert('2025-06-01'), '2026-12-10', soldOwned('n1', '2025-06-02', '2026-11-20'));

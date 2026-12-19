@@ -163,10 +163,10 @@ describe('F1: a California court sale asks whether its notice of sale says it is
 });
 
 describe('F2: the 2924m windows roll over California court holidays', () => {
-  it('works out the judicial holidays for any year (CCP 135; Gov. Code 6700, 6701)', () => {
-    for (const day of ['2026-12-25', '2027-01-01', '2027-01-18', '2027-02-12', '2027-02-15', '2027-03-31', '2027-05-31', '2027-06-18', '2027-07-05', '2026-09-07', '2026-09-25', '2026-11-11', '2026-11-26', '2026-11-27', '2027-12-24', '2027-12-31', '2030-02-12', '2031-01-20']) expect([day, caCourtHoliday(day)]).toEqual([day, true]);
+  it('works out the judicial holidays for any year (CCP 135; Gov. Code 6700, 6701; Farmworkers Day 2027 observed Fri Apr 9)', () => {
+    for (const day of ['2026-12-25', '2027-01-01', '2027-01-18', '2027-02-12', '2027-02-15', '2027-04-09', '2026-03-31', '2028-03-31', '2027-05-31', '2027-06-18', '2027-07-05', '2026-09-07', '2026-09-25', '2026-11-11', '2026-11-26', '2026-11-27', '2027-12-24', '2027-12-31', '2030-02-12', '2031-01-20']) expect([day, caCourtHoliday(day)]).toEqual([day, true]);
     // (Columbus Day, Admission Day, Genocide Remembrance Day and ordinary days aren't court holidays.)
-    for (const day of ['2026-10-12', '2026-09-09', '2027-04-23', '2026-12-24', '2026-12-28', '2027-01-19', '2026-11-12']) expect([day, caCourtHoliday(day)]).toEqual([day, false]);
+    for (const day of ['2027-03-31', '2026-10-12', '2026-09-09', '2027-04-23', '2026-12-24', '2026-12-28', '2027-01-19', '2026-11-12']) expect([day, caCourtHoliday(day)]).toEqual([day, false]);
   });
 
   it('a 15-day window ending on Christmas runs to Monday, and the step says “when the 15-day window ends”', () => {
