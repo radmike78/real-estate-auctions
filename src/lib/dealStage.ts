@@ -11,7 +11,7 @@ import { nvHoliday } from './time';
 import { CURRENT_KEY, DEAL_STAGES, isDealStage, loadDeals, saveDeals, type Deal, type DealStage } from './analyze';
 import { investorProfile } from './myPlan';
 import { cleanBuyBox, EMPTY_BUY_BOX } from './toolkit';
-import { bidTyped, caCourtAsksNow, caCourtKeptRowNote, CONTRACT_ROWS, calendarReady, calendarRows, dateRowComplete, sale90, capSid, challenge90Ahead, challengeEnded, sidDeadline, flipSaleLine, savePacket, irsWithoutRedemption, caRedemption, caCourtMonths, caCourtUnconfirmed, caCourtNoneUnconfirmed, CA_COURT_RED_YES, CA_COURT_RED_NO, CA_COURT_ANSWER_ROWS, CA_COURT_PAID_YES, CA_COURT_PAID_NO, CA_COURT_TITLE_ASKED, caCourtHoliday, caCourtAnswer, caCourtPaidAnswer, fixAndSellShown, ca2924m, caWindowEnd, caWindowWords, caNotice, withCaWindows, CA_INTENT_ROW, CA_BID_ROW, CA_NOTICE_ROW, CA_OUTBID_ROW, RECORDED_ROWS, sameEvent, windowEnded, sameDate, registrationRow, ownNamed, handledCopy, sidSiteFor, sidSamePayee, sidPayee, sidNamed, type RowRef, roleTitleFor, loadPacket, calendarComplete, nextDate, savedNumbers, hasSavedNumbers, flipBudget, suggestedDates, type PacketData, onPacketSaved } from './dealPacket';
+import { bidTyped, caCourtAsksNow, caCourtKeptRowNote, CONTRACT_ROWS, calendarReady, calendarRows, dateRowComplete, sale90, capSid, challenge90Ahead, challengeEnded, sidDeadline, flipSaleLine, savePacket, irsWithoutRedemption, caRedemption, caCourtMonths, caCourtUnconfirmed, caCourtNoneUnconfirmed, CA_COURT_RED_YES, CA_COURT_RED_NO, CA_COURT_ANSWER_ROWS, CA_COURT_PAID_YES, CA_COURT_PAID_NO, CA_COURT_TITLE_ASKED, caCourtHoliday, caFarmworkersMoved, STRATEGY_LABEL, caCourtAnswer, caCourtPaidAnswer, fixAndSellShown, ca2924m, caWindowEnd, caWindowWords, caNotice, withCaWindows, CA_INTENT_ROW, CA_BID_ROW, CA_NOTICE_ROW, CA_OUTBID_ROW, RECORDED_ROWS, sameEvent, windowEnded, sameDate, registrationRow, ownNamed, handledCopy, sidSiteFor, sidSamePayee, sidPayee, sidNamed, type RowRef, roleTitleFor, loadPacket, calendarComplete, nextDate, savedNumbers, hasSavedNumbers, flipBudget, suggestedDates, type PacketData, onPacketSaved } from './dealPacket';
 import { areasFor, loadLog, type EvidenceLog } from './evidence';
 import { loadOwned, type Owned } from './owned';
 import { proGuideByKey } from './proGuide';
@@ -1095,7 +1095,7 @@ export interface PlanTask {
   redate?: { label: string; row: string; when: string; who?: string; /** Renames the row (the condition in its name is settled). */ as?: string; /** Only undated open rows with this “who” (one payee's SID payoff). */ onlyWho?: string; /** The reader's own row (by name, date and who) to make the sale's row instead (its date and payee are the answer). */ moveOwn?: { what: string; when: string; who: string; /** Its payee, from Who or its name. */ payee?: string } };
   /** calows18, CL26-1: the record button comes after the other answers (its outcome is the one the step names last). */
   recordLast?: boolean;
-  /** calows19, T27-F1: a second recorded answer, shown after advance2 (and before a recordLast record). */
+  /** calows19, T27-F1: a second recorded answer. calows20, CL28-1: shown right after the tick, with the same weight (both secondary). */
   record2?: PlanTask['record'];
   /** Records an answer as a new handled row ("I didn't pay it in time: the sale is void"). */
   record?: { label: string; row: { when: string; what: string; who: string; resolved?: boolean }; /** calows19, T27-F1: more answer rows the same press records (marked handled, as `row` is). */ also?: { when: string; what: string; who: string; resolved?: boolean }[]; /** Replaces any row of that name (an answer given again for a new date). */ replace?: boolean; /** A row this answer settles (marked handled). */ closes?: string; /** The date the settled row takes when it has none (a worked-out window end). */ closesWhen?: string; /** The roadmap step it also marks done. */ step?: string; /** Open rows (the site's) this answer makes moot (removed). */ drops?: string[]; /** The same, removed only while blank as the site made them (tick.dropsBlank). */ dropsBlank?: string[]; /** A row this answer renames, keeping one row of the new name (its date and tick kept). */ renames?: { from: string; to: string } };
@@ -1191,7 +1191,7 @@ function caCourtPaidTask(d: Deal, p: PacketData, now: Date, n: string): PlanTask
   if (ticked(p, 'Redemption period ends') || ticked(p, DEED_AFTER_WAIT) || redeemedIn(p)) return undefined;
   const today = dayOf(d, now);
   return task({ key: 'ca-court-paid', href: packetHref(d, 'dates'), answer: true, support: [L.pro('attorney')], done: false,
-    label: `Find out whether ${n}’s sale paid off the judgment it was held to collect: if the sale’s proceeds covered that debt with interest and costs, the redemption period is 3 months after the sale; if not, 1 year (CCP 729.030). The certificate of sale the levying officer gives you after payment states which period applies (CCP 729.040); if you don’t have it yet, the levying officer (usually the sheriff) or your attorney can tell you*${/* (calows18, CL26-5: the earlier pick it checks) */ caCourtMonths(d) === 3 ? `. You picked “debt paid” earlier${fixAndSellShown(d.id) ? '' : ', in Fix and sell (this plan doesn’t show it)'}; your answer here replaces that pick` : ''}`, /* (calows7, C15-F1 and CL15-3: the certificate states the period, 729.040(a), (c)(3); which debt, named. calows8, CL16-1: it may not have come yet at "certificate next") */
+    label: `Find out whether ${n}’s sale paid off the judgment it was held to collect: if the sale’s proceeds covered that debt with interest and costs, the redemption period is 3 months after the sale; if not, 1 year (CCP 729.030). The certificate of sale the levying officer gives you after payment states which period applies (CCP 729.040); if you don’t have it yet, the levying officer (usually the sheriff) or your attorney can tell you*${/* (calows18, CL26-5: the earlier pick it checks) */ caCourtMonths(d) === 3 ? `. You picked “debt paid” earlier${fixAndSellShown(d.id) ? '' : /* (calows20, CL28-4: where the pick was made, in plain words) */ `, in Analyze’s Fix and sell numbers (your ${STRATEGY_LABEL[d.plan] ?? 'Buy and hold'} plan doesn’t use them)`}; your answer here replaces that pick` : ''}`, /* (calows7, C15-F1 and CL15-3: the certificate states the period, 729.040(a), (c)(3); which debt, named. calows8, CL16-1: it may not have come yet at "certificate next") */
     produces: 'your answer, noted in its deal packet: it sets when the redemption period ends, and when the deed of sale can come. If you’re not sure, choose “It didn’t, or I’m not sure”: the steps then count the longer period, 1 year',
     tick: { label: 'It didn’t, or I’m not sure: use 1 year', row: CA_COURT_PAID_NO, who: 'Me', when: today, dropsAll: [CA_COURT_PAID_YES] },
     record: { label: 'The sale paid the debt: mark it (3 months)', row: { when: today, what: CA_COURT_PAID_YES, who: 'The levying officer or my attorney', resolved: true }, drops: [CA_COURT_PAID_NO] } });
@@ -1326,6 +1326,8 @@ const caSoldYesRuns = (d: Deal, e: string, pw: { three: string; year: string } |
   if (pw) return `if the sale paid off the judgment with interest and costs (${caPickWords(d)}), the period ended on ${prettyDay(three)}; if not, someone may still redeem until ${prettyDay(year)}.${which}`;
   if (pick) return `someone may still redeem until ${prettyDay(three)} if the sale paid off the judgment with interest and costs (${caPickWords(d)}), or until ${prettyDay(year)} if not.${which}`;
   if (caCourtMonths(d) === 3) return `someone may still redeem until ${prettyDay(three)} (${caCourtEndWords(d)}${cert ? caCertStates(d) : ''}).`;
+  // (calows20, CL28-2: the reader's own 1-year answer is stored, the “not confirmed to cover the debt” row: the 3-month end isn't offered again.)
+  if (caCourtPaidAnswer(d.id) === 'unpaid') return `someone may still redeem until ${prettyDay(year)} (1 year, as you marked).`;
   return three < dayOf(d, new Date()) ? `someone may still redeem until ${prettyDay(year)}; if the sale paid off the judgment with interest and costs, the period ended on ${prettyDay(three)}.${which}` : `someone may still redeem until ${prettyDay(year)}, or only until ${prettyDay(three)} if the sale paid off the judgment with interest and costs.${which}`;
 };
 /**
@@ -1360,9 +1362,13 @@ function caSoldAnsweredTask(d: Deal, p: PacketData, now: Date, stage: DealStage)
   if (a !== 'no') return undefined;
   const today = dayOf(d, now);
   const rec = p.dates.filter((x) => !x.own && (sameDate(x, 'Deed or certificate recorded') || sameDate(x, 'Certificate of sale recorded')));
-  if (rec.some((x) => !!x.resolved || (!!x.when && x.when <= today))) return undefined;
+  // (calows20, T28-F1: the step stays until the row is ticked, as the recorded-deed step does: a date the reader typed,
+  //  even one that has come, doesn't say they have it, and the deed confirm's Cancel promises they can mark it later.)
+  if (rec.some((x) => !!x.resolved)) return undefined;
+  const came = rec.filter((x) => !!x.when && x.when <= today).sort((x, y) => (x.when < y.when ? -1 : 1))[0];
   return task({ key: 'ca-court-sold-no', href: packetHref(d, 'dates'), answer: true, support: [L.pro('attorney')], done: false,
-    label: `Get your deed of sale for ${n} from the levying officer (usually the sheriff) if you don’t have it (CCP 701.660), then ask your attorney whether your buyer needs anything more from you*`,
+    label: came ? `Do you have your deed of sale for ${n}? Your date for it in Key dates, ${prettyDay(came.when)}, has come. If you have it, mark it handled; if not, ask the levying officer (usually the sheriff) for it (CCP 701.660). Then ask your attorney whether your buyer needs anything more from you*`
+      : `Get your deed of sale for ${n} from the levying officer (usually the sheriff) if you don’t have it (CCP 701.660), then ask your attorney whether your buyer needs anything more from you*`,
     produces: 'the deed of sale in hand, noted in its deal packet',
     tick: { label: 'I have the deed of sale: mark it handled', row: rec[0]?.what ?? 'Deed or certificate recorded', who: 'The levying officer', noDate: true, keepWhen: true } });
 }
@@ -1521,11 +1527,22 @@ const caNextCourtDayNote = (end: string, today: string, months?: 3 | 12, short =
   const n = new Date(t); do { n.setUTCDate(n.getUTCDate() + 1); } while (off(n));
   const next = n.toISOString().slice(0, 10);
   if (today > next) return '';
-  const was = t.getUTCDay() === 6 ? 'a Saturday' : t.getUTCDay() === 0 ? 'a Sunday' : 'a court holiday';
+  const was = t.getUTCDay() === 6 ? 'a Saturday' : t.getUTCDay() === 0 ? 'a Sunday' : (/* (calows20, C28-F1: March 31 in a year the courts observed Farmworkers Day on another day: the statute's day, named) */ caFarmworkersMoved(end) ? 'Farmworkers Day (Gov. Code 6700)' : 'a court holiday');
+  const moved = caFarmworkersMoved(end);
   // (calows19, CL27-1: one sentence, put before what to ask and press; T27-F5: named as one period's end whenever the
   //  steps don't know which period applies. `short`: a clause for the long question-open step.)
-  if (short && months) return `if it was ${months === 3 ? '3 months' : '1 year'}, it may run to ${prettyDay(next)}${next === today ? ', today' : ''}, since its last day was ${was}: CCP 12a*`;
-  return `${months ? `If it was ${months === 3 ? '3 months' : '1 year'}, its last day, ${prettyDay(end)}, was ${was}` : `The redemption period’s last day, ${prettyDay(end)}, was ${was}`}, so it may run to the next court day, ${prettyDay(next)}${next === today ? ', today' : ''} (CCP 12a; whether it applies is a legal question*).`;
+  // (calows20, CL28-3: the long question-open step's own sentence, after the period's ends and before "From <day>, ask…".)
+  if (short && months) return `If it was ${months === 3 ? '3 months' : '1 year'}, it may ${next === today ? `still run today, ${prettyDay(next)}` : `run to ${prettyDay(next)}`}, since its last day was ${was} (CCP 12a*).`;
+  return `${months ? `If it was ${months === 3 ? '3 months' : '1 year'}, its last day, ${prettyDay(end)}, was ${was}` : `The redemption period’s last day, ${prettyDay(end)}, was ${was}`}${moved ? `, though the courts observed it on ${prettyDay(moved)}` : ''}, so it may run to the next court day, ${prettyDay(next)}${next === today ? ', today' : ''} (CCP 12a; whether it applies is a legal question*).`;
+};
+/** calows20, CL28-3: the first day after the next court day that follows a weekend or holiday end ('' if the end isn't one). */
+const caAfterCourtDay = (end: string): string => {
+  const off = (x: Date) => x.getUTCDay() === 0 || x.getUTCDay() === 6 || caCourtHoliday(x.toISOString().slice(0, 10));
+  const t = new Date(`${end}T12:00:00Z`);
+  if (!off(t)) return '';
+  do { t.setUTCDate(t.getUTCDate() + 1); } while (off(t));
+  t.setUTCDate(t.getUTCDate() + 1);
+  return t.toISOString().slice(0, 10);
 };
 /** calows19, T27-F1: on the "debt paid" pick window's ended step, the answer that the 1-year period applies and still runs:
  *  the debt-paid question's own "1 year" answer (with the notice-of-sale answer too while that question is open). */
@@ -1961,10 +1978,13 @@ export function stageTasks(d: Deal, stage: DealStage = stageOf(d), p: PacketData
       // (A rental that waited for its deed: the record starts at the deed, so months before it are holding time.)
       const deedOn = rentWaitsForDeed(d) ? deedDay(p, dayOf(d, now)) : '';
       const beforeDeedOpen = !!open && !!deedOn && open < deedOn.slice(0, 7);
+      // (calows20, CL28-5: a California court deal sold before its deed date isn't told to start its record at the deed,
+      //  after its own sale. Other states keep their words: their engine output is held unchanged in this batch.)
+      const soldFirst = ((so) => (d.state === 'CA' && d.kind === 'court' && so && deedOn && so.on < deedOn ? so.on : ''))(owned[d.id]?.sold);
       const bought = owned[d.id]?.boughtOn ?? (rentWaitsForDeed(d) ? deedOn : undefined) ?? p.dates.find((x) => (sameEvent(x, 'Closing') || (x.resolved && (RECORDED_ROWS.some((r) => sameDate(x, r)) || sameDate(x, DEED_AFTER_WAIT)))) && x.when && x.when <= dayOf(d, now))?.when ?? '';
       const firstEnd = /^\d{4}-\d{2}-\d{2}$/.test(bought) ? (() => { const [y, m, day] = bought.split('-').map(Number); const t = new Date(y, m - 1 + (day > 1 ? 2 : 1), 0); return localDay(t); })() : '';
       if (firstEnd && dayOf(d, now) <= firstEnd && !owned[d.id]?.months.length) out.push(task({ key: 'month', label: `${n}’s first full month ends ${prettyDay(firstEnd)}: then record ${liveIn(d) ? 'the other units’ rent and its costs' : 'its rent and costs'}`, produces: liveIn(d) ? 'what living in your unit actually cost that month after the other units’ rent, against what you planned' : 'its actual cash flow for the month, against what you planned', href: packetHref(d, 'owned'), support: [L.caseStage('run', 'Run it and review')], done: false }));
-      if (!(firstEnd && dayOf(d, now) <= firstEnd && !owned[d.id]?.months.length)) out.push(task({ key: 'month', label: beforeDeedOpen ? `Record ${openWord}’s costs for ${n}, or start its record at the deed (${prettyDay(deedOn)})` : openWord ? `Record ${openWord}’s rent and costs for ${n} (the first month not yet recorded)` : `Record last month’s rent and costs for ${n}`, produces: beforeDeedOpen ? 'months before the deed are holding time, not missed rent: record what you paid (with any rent a tenant paid you), or change “Bought on” in its tracker to the deed’s date so the record starts there' : liveIn(d) ? `what living in your unit actually cost ${openWord ? 'that month' : 'last month'} after the other units’ rent, against what you planned` : 'its actual cash flow for the month, against what you planned', href: packetHref(d, 'owned'), support: [L.caseStage('run', 'Run it and review')], done: !!owned[d.id]?.months.some((m) => m.month >= month) && !openWord }));
+      if (!(firstEnd && dayOf(d, now) <= firstEnd && !owned[d.id]?.months.length)) out.push(task({ key: 'month', label: beforeDeedOpen && soldFirst ? `Record ${openWord}’s costs for ${n}, then each month’s up to its sale (${prettyDay(soldFirst)})` : beforeDeedOpen ? `Record ${openWord}’s costs for ${n}, or start its record at the deed (${prettyDay(deedOn)})` : openWord ? `Record ${openWord}’s rent and costs for ${n} (the first month not yet recorded)` : `Record last month’s rent and costs for ${n}`, produces: beforeDeedOpen && soldFirst ? 'months before the deed are holding time, not missed rent: record what you paid (with any rent a tenant paid you)' : beforeDeedOpen ? 'months before the deed are holding time, not missed rent: record what you paid (with any rent a tenant paid you), or change “Bought on” in its tracker to the deed’s date so the record starts there' : liveIn(d) ? `what living in your unit actually cost ${openWord ? 'that month' : 'last month'} after the other units’ rent, against what you planned` : 'its actual cash flow for the month, against what you planned', href: packetHref(d, 'owned'), support: [L.caseStage('run', 'Run it and review')], done: !!owned[d.id]?.months.some((m) => m.month >= month) && !openWord }));
       out.push(task({ key: 'review', label: `Review ${n} against your goal`, produces: 'a written decision: keep it as it is, improve it, refinance or sell', href: stepHref('review'), support: [L.pro('cpa')], done: stepDone('review') }));
     }
     findNext();
@@ -2449,9 +2469,10 @@ function nextTaskFor(d: Deal, p: PacketData, now: Date, stage: DealStage): PlanT
       const months = pp ? 12 : pw ? 3 : asking ? caCourtMonths(d) : undefined;
       const dayNote = noteAt(months);
       const ask = (head: string) => (dayNote ? `${head}. ${dayNote} After that day, ${then}.` : `${head}: ${then}.`);
-      // (The long question-open step: the note as a clause in the period's parentheses.)
+      // (The long question-open step: the note as its own sentence after the period's ends, then the day to ask from
+      //  (calows20, CL28-3: no "has ended" beside "may still run", and no "After that day" pointing into parentheses).)
       const clause = asking ? noteAt(months, true) : '';
-      const text = asking ? /* (calows17, CL25-6 and C25-F3: the question first; the certificate states the period) */ caSoldEnded(d, d.name || 'this property', clause ? `${pw ? `${caWindowEnds(d, pw)} (${clause})` : pp ? `the redemption period has ended, ${caPastEnds(pp)} (${clause})` : `the redemption period has ended (${caCourtEndWords(d)}${certIn ? caCertStates(d) : ''}; ${clause})`}. After that day, ${then}.` : ask(pw ? caWindowEnds(d, pw) : pp ? `the redemption period has ended, ${caPastEnds(pp)}` : `the redemption period has ended (${caCourtEndWords(d)}${certIn ? caCertStates(d) : ''})`), caSoldTitle(d, computedEnd))
+      const text = asking ? /* (calows17, CL25-6 and C25-F3: the question first; the certificate states the period) */ caSoldEnded(d, d.name || 'this property', clause ? `${pw ? caWindowEnds(d, pw) : pp ? `the redemption period’s last day fell ${caPastEnds(pp)}` : `the redemption period was ${caCourtEndWords(d)}${certIn ? caCertStates(d) : ''}`}. ${clause} From ${prettyDay(caAfterCourtDay(pp ? pp.year : computedEnd))}, ${then}.` : ask(pw ? caWindowEnds(d, pw) : pp ? `the redemption period has ended, ${caPastEnds(pp)}` : `the redemption period has ended (${caCourtEndWords(d)}${certIn ? caCertStates(d) : ''})`), caSoldTitle(d, computedEnd))
         : pw ? ask(cap(caWindowEnds(d, pw))) : pp ? ask(`The redemption period has ended, ${caPastEnds(pp)}`)
         : dayNote ? `${dayNote} After that day, ${e.then}.` : `The redemption period ended ${daysAgo} day${daysAgo === 1 ? '' : 's'} ago (${prettyDay(computedEnd)}): ${e.then}.${d.state === 'NV' && (d.kind === 'hoa' || d.kind === 'court') ? nvNextDayNote(computedEnd, dayHere, 'a redemption') : ''}`;
       return { key: 'date', days: -daysAgo, label: text, produces: 'a written answer on whether anyone redeemed, noted in its deal packet', href: `#/deals/packet/${d.id}/dates`, tick: { label: pw ? 'It was 3 months, and no one redeemed: mark it handled' : e.tick!, row: 'Redemption period ends', /* (calows18: a "debt paid" pick's 3-month end isn't written as the end) */ ...(asking || pw || pp ? { noDate: true } : { when: computedEnd }), who: redeemAsk(d) }, answer: true, ...(asking && !certIn ? { record: caCourtNoneRecord(d, p, now), recordLast: true } : {}), advance2: redeemButton(d), ...(pw ? { record2: caOneYearRecord(d, now, pw.year) } : {}), support: [], done: false, urgent: false, text };

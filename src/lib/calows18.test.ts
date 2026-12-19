@@ -183,7 +183,7 @@ describe('T26-F1, T26-F2 and CL26-5: a “debt paid” pick never says “ended�
     const r = seed({ id: 'w1', kind: 'court', stage: 'contract', plan: 'rent' }, [...sale('2026-06-01'), YES('2026-06-07')], '2026-12-19', pick('w1'));
     expect(r.t.key).toBe('ca-court-paid');
     expect(stageHint('contract', r.d)).toBe('Paid. The redemption period ended on Sep 1, 2026 if the sale paid off the judgment with interest and costs (your earlier “debt paid” pick), or runs until Jun 1, 2027 if not (the next step, below, asks which): move it to the next stage once you have the certificate of sale.');
-    expect(r.t.label).toMatch(/\. You picked “debt paid” earlier, in Fix and sell \(this plan doesn’t show it\); your answer here replaces that pick$/);
+    expect(r.t.label).toMatch(/\. You picked “debt paid” earlier, in Analyze’s Fix and sell numbers \(your Buy and hold plan doesn’t use them\); your answer here replaces that pick$/);
     const rowLine = datesLines(r).find((l) => /Redemption period ends/.test(l))!;
     expect(rowLine.split(/\s+/).length).toBeLessThanOrEqual(34); // (was 48, with both dates; CL26-5; calows19, C27-F2: “with interest and costs”)
     expect(surfaces(r)).not.toMatch(ENDED);
@@ -216,8 +216,8 @@ describe('C26-F3: a California end on a Saturday, Sunday or court holiday', () =
   });
   it('the notice-of-sale question open: the note names the end only as one period’s, with the “If it does” outcome', () => {
     const r = seed({ id: 'h7', kind: 'court', stage: 'owned' }, nocert('2026-03-06'), '2027-03-08', soldOwned('h7', '2026-03-07', '2026-11-01'));
-    // (calows19, CL27-1: a clause in the period's parentheses, before what to ask and press)
-    const note = '; if it was 1 year, it may run to Mar 8, 2027, today, since its last day was a Saturday: CCP 12a*). After that day, ask the sheriff’s civil office';
+    // (calows19, CL27-1: before what to ask and press; calows20, CL28-3: its own sentence, then the day to ask from)
+    const note = '. If it was 1 year, it may still run today, Mar 8, 2027, since its last day was a Saturday (CCP 12a*). From Mar 9, 2027, ask the sheriff’s civil office';
     expect(r.t.label).toContain(note);
     expect(r.t.label.indexOf(note)).toBeLessThan(r.t.label.indexOf(' If it doesn’t,'));
   });
