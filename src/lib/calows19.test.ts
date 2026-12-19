@@ -70,22 +70,22 @@ const PRESS = 'then press “No one redeemed” or “Someone redeemed it” onc
 afterEach(() => { delete (globalThis as unknown as { window?: unknown }).window; });
 
 describe('C27-F1: Farmworkers Day as the Judicial Council observes it', () => {
-  it('Mar 31, 2026; Apr 9, 2027 (not Mar 31); Mar 31 in years not yet published', () => {
-    expect(['2026-03-31', '2027-04-09', '2028-03-31'].map(caCourtHoliday)).toEqual([true, true, true]);
-    expect(['2027-03-31', '2027-04-08', '2027-04-12'].map(caCourtHoliday)).toEqual([false, false, false]);
+  it('Mar 31, 2026; Apr 9, 2027 and (calows20, C28-F1) Mar 31, 2027; Mar 31 in years not yet published', () => {
+    expect(['2026-03-31', '2027-04-09', '2027-03-31', '2028-03-31'].map(caCourtHoliday)).toEqual([true, true, true, true]);
+    expect(['2027-04-08', '2027-04-12'].map(caCourtHoliday)).toEqual([false, false]);
   });
-  it('the 2924m windows roll over Apr 9, 2027, and no longer over Mar 31, 2027', () => {
+  it('the 2924m windows roll over Apr 9, 2027, and (calows20) over Mar 31, 2027 too', () => {
     const w = (s: string, days: 15 | 45) => caWindowEndOf({ ...EMPTY_PACKET, dates: [row('Sale day', s)] }, days);
-    expect(w('2027-03-16', 15)).toEqual({ end: '2027-03-31', raw: '2027-03-31' });
+    expect(w('2027-03-16', 15)).toEqual({ end: '2027-04-01', raw: '2027-03-31' });
     expect(w('2027-03-25', 15)).toEqual({ end: '2027-04-12', raw: '2027-04-09' });
     expect(w('2026-03-16', 15)).toEqual({ end: '2026-04-01', raw: '2026-03-31' });
   });
-  it('the CCP 12a note: an HOA end on Fri Apr 9, 2027 runs to Mon Apr 12; one on Wed Mar 31, 2027 gets none', () => {
+  it('the CCP 12a note: an HOA end on Fri Apr 9, 2027 runs to Mon Apr 12; one on Wed Mar 31, 2027 (calows20) to Thu Apr 1', () => {
     const a = seed({ id: 'f1', kind: 'hoa', stage: 'closed' }, sale('2027-01-09'), '2027-04-10');
     expect(a.t.label).toBe('The redemption period’s last day, Apr 9, 2027, was a court holiday, so it may run to the next court day, Apr 12, 2027 (CCP 12a; whether it applies is a legal question*). After that day, ask the HOA’s foreclosure agent in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed.');
     expect(read('f1', '2027-04-13T19:00:00Z').t.label).toMatch(/^The redemption period ended 4 days ago \(Apr 9, 2027\)/);
     const b = seed({ id: 'f2', kind: 'hoa', stage: 'closed' }, sale('2026-12-31'), '2027-04-01');
-    expect(b.t.label).toBe('The redemption period ended 1 day ago (Mar 31, 2027): ask the HOA’s foreclosure agent in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed.');
+    expect(b.t.label).toBe('The redemption period’s last day, Mar 31, 2027, was Farmworkers Day (Gov. Code 6700), though the courts observed it on Apr 9, 2027, so it may run to the next court day, Apr 1, 2027, today (CCP 12a; whether it applies is a legal question*). After that day, ask the HOA’s foreclosure agent in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed.');
   });
 });
 
@@ -99,7 +99,7 @@ describe('C27-F2 and CL27-2: the pick window’s words', () => {
   it('the debt-paid question says where the pick was made and that the answer replaces it; “use 1 year”', () => {
     const r = seed({ id: 'w2', kind: 'court', stage: 'owned' }, [...sale('2026-06-01'), row('Certificate of sale recorded', '2026-06-06', true), row('Redemption period ends'), row('Deed delivered (if no one redeemed)'), YES('2026-06-07')], '2026-12-19', { ...pick('w2'), ...owned('w2', '2026-06-02') });
     expect(r.t.key).toBe('ca-court-paid');
-    expect(r.t.label).toMatch(/\. You picked “debt paid” earlier, in Fix and sell \(this plan doesn’t show it\); your answer here replaces that pick$/);
+    expect(r.t.label).toMatch(/\. You picked “debt paid” earlier, in Analyze’s Fix and sell numbers \(your Buy and hold plan doesn’t use them\); your answer here replaces that pick$/);
     expect(labels(r)).toEqual(['It didn’t, or I’m not sure: use 1 year', 'The sale paid the debt: mark it (3 months)']);
   });
 });
@@ -107,7 +107,7 @@ describe('C27-F2 and CL27-2: the pick window’s words', () => {
 describe('T27-F1: the pick window’s answers', () => {
   it('“Yes” answered: 3 months and no one redeemed | someone redeemed | 1 year, still running', () => {
     const r = seed({ id: 'a1', kind: 'court', stage: 'owned', plan: 'commercial' }, [...nocert('2026-06-01'), YES('2026-06-07'), ASKED('2026-12-10')], '2026-12-19', { ...pick('a1'), ...soldOwned('a1', '2026-06-02', '2026-11-01') });
-    expect(labels(r)).toEqual([THREE, 'Someone redeemed it: collect the payoff', ONE_YEAR('Jun 1, 2027')]);
+    expect(labels(r)).toEqual([THREE, ONE_YEAR('Jun 1, 2027'), 'Someone redeemed it: collect the payoff']);
     const y = press(r, ONE_YEAR('Jun 1, 2027'));
     expect(y.p.dates.find((x) => x.what === PAID_NO)).toEqual(row(PAID_NO, '2026-12-19', true, 'The sheriff’s civil office'));
     expect(y.p.dates.filter((x) => x.what === 'Redemption period ends')).toEqual([row('Redemption period ends')]);
@@ -124,7 +124,7 @@ describe('T27-F1: the pick window’s answers', () => {
   it('question open: the 1-year answer records the notice too, and the attorney step follows with the 1-year end', () => {
     const r = seed({ id: 'q1', kind: 'court', stage: 'owned' }, nocert('2026-06-01'), '2026-12-19', { ...pick('q1'), ...soldOwned('q1', '2026-06-02', '2026-11-01') });
     expect(r.t.label).toContain(`If it does, the redemption period ended on Sep 1, 2026 ${PICK}, or runs until Jun 1, 2027 if not: ask the sheriff’s civil office in writing which applies and whether anyone redeemed, then press the answer that fits once they answer.`);
-    expect(labels(r)).toEqual([THREE, 'Someone redeemed it: collect the payoff', ONE_YEAR('Jun 1, 2027'), 'The notice doesn’t say so: mark it']);
+    expect(labels(r)).toEqual([THREE, ONE_YEAR('Jun 1, 2027'), 'Someone redeemed it: collect the payoff', 'The notice doesn’t say so: mark it']);
     const y = press(r, ONE_YEAR('Jun 1, 2027'));
     expect(y.p.dates.filter((x) => x.resolved && /^(Notice of sale|Sale proceeds)/.test(x.what)).map((x) => x.what).sort()).toEqual(['Notice of sale: sold subject to redemption', PAID_NO]);
     expect(y.t.key).toBe('ca-court-sold-yes');
@@ -134,7 +134,7 @@ describe('T27-F1: the pick window’s answers', () => {
   it('a typed deed date in the window: the same answers', () => {
     const r = seed({ id: 'd1', kind: 'court', stage: 'owned' }, [...sale('2026-06-01'), row('Certificate of sale recorded'), row('Redemption period ends'), row('Deed delivered (if no one redeemed)', '2026-12-10'), YES('2026-06-07'), ASKED('2026-12-10')], '2026-12-19', { ...pick('d1'), ...soldOwned('d1', '2026-06-02', '2026-11-01') });
     expect(r.t.label).not.toMatch(/is over/);
-    expect(labels(r)).toEqual([THREE, 'Someone redeemed it: collect the payoff', ONE_YEAR('Jun 1, 2027')]);
+    expect(labels(r)).toEqual([THREE, ONE_YEAR('Jun 1, 2027'), 'Someone redeemed it: collect the payoff']);
   });
 });
 
@@ -170,9 +170,10 @@ describe('T27-F5 and CL27-1: the CCP 12a note', () => {
     const r = seed({ id: 'n1', kind: 'court', stage: 'owned' }, [...nocert('2026-06-05'), YES('2026-06-08'), ASKED('2026-09-08')], '2026-09-08', { ...pick('n1'), ...soldOwned('n1', '2026-06-06', '2026-08-01') });
     expect(r.t.label).toBe(`The redemption period ended on Sep 5, 2026 ${PICK}, or runs until Jun 5, 2027 if not. If it was 3 months, its last day, Sep 5, 2026, was a Saturday, so it may run to the next court day, Sep 8, 2026, today (CCP 12a; whether it applies is a legal question*). After that day, ask the sheriff’s civil office in writing which applies and whether anyone redeemed, then press the answer that fits once they answer.`);
   });
-  it('the sold question-open step: a clause, well under its old length', () => {
+  it('the sold question-open step: well under its old length', () => {
     const r = seed({ id: 'n2', kind: 'court', stage: 'owned' }, nocert('2026-03-06'), '2027-03-08', soldOwned('n2', '2026-03-07', '2026-11-01'));
-    expect(r.t.label).toContain(`If it does, the redemption period has ended (1 year after the sale, or 3 months if the sale paid off the judgment with interest and costs; if it was 1 year, it may run to Mar 8, 2027, today, since its last day was a Saturday: CCP 12a*). After that day, ask the sheriff’s civil office in writing whether anyone redeemed, ${PRESS}.`);
+    // (calows20, CL28-3: no “has ended” beside “may still run”; the day to ask from, named)
+    expect(r.t.label).toContain(`If it does, the redemption period was 1 year after the sale, or 3 months if the sale paid off the judgment with interest and costs. If it was 1 year, it may still run today, Mar 8, 2027, since its last day was a Saturday (CCP 12a*). From Mar 9, 2027, ask the sheriff’s civil office in writing whether anyone redeemed, ${PRESS}.`);
     expect(r.t.label.split(/\s+/).length).toBeLessThanOrEqual(155); // (was 187)
     expect(read('n2', '2027-03-09T19:00:00Z').t.label).not.toContain('CCP 12a');
   });
