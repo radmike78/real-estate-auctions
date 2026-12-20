@@ -169,6 +169,10 @@ describe('T32-F2, CL32-3, CL32-4 and CL32-2: redeemed after the reader sold', ()
     expect(datesLines(done).join('\n')).not.toContain('Redemption money collected');
     expect(redeemedRowShown(done.d, 'Redemption money collected (note)')).toBe('Redemption money settled (note)');
     expect(redeemedRowStored(done.d, 'Redemption money settled (note)')).toBe('Redemption money collected (note)');
+    // (T33-F1: one letter deleted renames the saved row; typing it back still stores the row's own name.)
+    savePacket(`analyzed:${done.d.id}`, { ...done.p, dates: done.p.dates.map((x) => (x.what === REDEEMED_ROW ? { ...x, what: 'Redemption money settle' } : x)) });
+    expect(redeemedRowStored(done.d, 'Redemption money settled')).toBe(REDEEMED_ROW);
+    expect(redeemedRowStored(done.d, 'Redemption money settled', true)).toBe('Redemption money settled');
     const h = seed({ id: 's2', kind: 'hoa', stage: 'owned' }, sale('2026-11-01'), '2027-02-02', soldOwned('s2', '2026-11-02', '2026-12-01'));
     expect(press(h, REDEEMED_SOLD).t.produces).toContain('who pays it to the purchaser at the trustee’s sale (you, on its records*), and');
   });

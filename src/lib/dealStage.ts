@@ -507,7 +507,9 @@ export const caRedeemedSettled = (d: { kind?: Deal['kind']; state?: Deal['state'
  *  redeemedRowStored turns the shown words back when the reader edits them. Other deals: unchanged. */
 export const REDEEMED_SOLD_ROW = 'Redemption money settled';
 export const redeemedRowShown = (d: { kind?: Deal['kind']; state?: Deal['state']; id?: string }, what: string): string => (sameDate(what, REDEEMED_ROW) && caRedeemedAfterSale(d) ? what.replace(/^(\s*)redemption money collected/i, `$1${REDEEMED_SOLD_ROW}`) : what);
-export const redeemedRowStored = (d: { kind?: Deal['kind']; state?: Deal['state']; id?: string }, what: string): string => (/^\s*redemption money settled/i.test(what) && caRedeemedAfterSale(d) ? what.replace(/^(\s*)redemption money settled/i, `$1${REDEEMED_ROW}`) : what);
+/*  (T33-F1: keyed on the deal (sold, California court or HOA), not on the saved row, which the first keystroke of an edit
+ *  already renamed; a row the reader added themselves keeps whatever they type.) */
+export const redeemedRowStored = (d: { kind?: Deal['kind']; state?: Deal['state']; id?: string }, what: string, own?: boolean): string => (!own && /^\s*redemption money settled/i.test(what) && !!caRedeemedSold(d) ? what.replace(/^(\s*)redemption money settled/i, `$1${REDEEMED_ROW}`) : what);
 const caRedeemedSold = (d: { kind?: Deal['kind']; state?: Deal['state']; id?: string }): string => ((so) => (so && d.state === 'CA' && (d.kind === 'court' || d.kind === 'hoa') ? `Someone redeemed it after you sold it on ${prettyDay(so.on)}, which ends your buyer’s ownership: ask your attorney now whether the redemption money is yours or your buyer’s, and what you owe your buyer*` : ''))(soldOf(d));
 /** A deal whose redemption payoff is marked collected in its packet. */
 const redeemedOf = (d: { id?: string }) => !!d.id && ticked(loadPacket(`analyzed:${d.id}`), REDEEMED_ROW);
