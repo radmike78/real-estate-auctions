@@ -1,4 +1,4 @@
-import { paidAtWin, redeemedDeal, savedStageOf, liveIn, prettyDay, redemptionEndedOn, redemptionOver, redemptionPast } from '../lib/dealStage';
+import { paidAtWin, redeemedDeal, caRedeemedAfterSale, caRedeemedSettled, redeemedFinished, savedStageOf, liveIn, prettyDay, redemptionEndedOn, redemptionOver, redemptionPast } from '../lib/dealStage';
 import type { Deal } from '../lib/analyze';
 import { useEffect, useState } from 'react';
 import { CONFIRMED_EVENT } from '../lib/calcConfirmation';
@@ -51,7 +51,9 @@ export function BeforeYouCommit({ plan, state, saleKind, dealId }: { plan?: stri
   // A home you'll live in with no rent counted: no vacancies or renting rules.
   const living = !!dealId && !!saleKind && plan === 'rent' && liveIn({ id: dealId, kind: saleKind as Deal['kind'], plan: 'rent' });
   // Past the sale (won, closed or owned): not "before you bid".
-  const won = !!dealId && ['contract', 'closed', 'owned'].includes(savedStageOf(dealId) ?? '');
+  // (calows24, T32-F3: a California court or HOA deal marked redeemed: still past the sale at Passed, and told it was redeemed.)
+  const caRedeemed = !!dealId && state === 'CA' && (saleKind === 'court' || saleKind === 'hoa') && redeemedDeal({ id: dealId });
+  const won = (!!dealId && ['contract', 'closed', 'owned'].includes(savedStageOf(dealId) ?? '')) || caRedeemed;
   // (A win whose redemption period is already behind it: no buy-back line to plan around.)
   const certKind = (state === 'NV' && (saleKind === 'court' || saleKind === 'hoa')) || (saleKind === 'irs' && !irsNone);
   const wasRedeemed = won && certKind && !!dealId && redeemedDeal({ id: dealId });
@@ -72,6 +74,7 @@ export function BeforeYouCommit({ plan, state, saleKind, dealId }: { plan?: stri
         <li><strong>Liens and taxes that survive this sale,</strong> from a title search.</li>
         {/* Nevada's own periods, from statute (leg.state.nv.us; 26 U.S.C. 6337(b) for the IRS): no asterisk there. */}
         {wasRedeemed ? <li><strong>The right to buy it back:</strong> you marked it redeemed, so these numbers no longer apply: collect the payoff (see Your next action in its deal packet).</li>
+          : caRedeemed && dealId ? <li><strong>The right to buy it back:</strong> {caRedeemedAfterSale({ id: dealId, state, kind: saleKind as Deal['kind'] }) ? (caRedeemedSettled({ id: dealId, state, kind: saleKind as Deal['kind'] }) ? 'someone redeemed it after you sold it, and you marked the redemption money settled, so these numbers no longer apply; its deal packet keeps the record.' : 'someone redeemed it after you sold it, so these numbers no longer apply: settle the redemption money as your attorney advises (see Your next action in its deal packet).') : redeemedFinished({ id: dealId }) ? 'you marked it redeemed and the redemption money collected, so these numbers no longer apply; its deal packet keeps the record.' : 'you marked it redeemed, so these numbers no longer apply: collect the redemption money (see Your next action in its deal packet).'}</li>
           : pastRedeem ? <li><strong>The right to buy it back:</strong> {endedE ? `the redemption period ended on ${prettyDay(endedE)}: confirm in writing that no one redeemed before you spend on repairs.` : 'the redemption period is over, and you marked it (or the deed) handled in Key dates.'}</li>
           : state === 'NV' && saleKind === 'court' ? <li><strong>The right to buy it back:</strong> the former owner (the judgment debtor), or a creditor whose judgment or mortgage lien came after the one sold on, has 1 year after a sheriff’s sale, at your price plus 1% a month, plus taxes, assessments and earlier liens you paid (NRS 21.200, 21.210). You get a certificate of sale first.</li>
           : state === 'NV' && saleKind === 'hoa' ? <li><strong>The right to buy it back:</strong> the former owner, or a lender whose recorded loan ranked below the HOA’s lien, has 60 days after an HOA sale, at your price plus 1% a month, plus the taxes, assessments, payments on liens from before the sale and needed upkeep you paid (NRS 116.31166(3)). You get a certificate of sale first.</li>

@@ -71,7 +71,7 @@ describe('C26-F2, CL26-1, CL26-4 and C26-F1: the sold steps’ answers', () => {
       expect(r.t.label).toContain(`ask the sheriff’s civil office in writing whether anyone redeemed, ${PRESS}.`);
       expect(r.t.label).toMatch(/ If it doesn’t, the sale had no redemption period: get your deed of sale from the levying officer if you don’t have it \(CCP 701\.660\)\.$/);
       expect(r.t.label).not.toMatch(/was final|I got a deed/);
-      expect(labels(r)).toEqual(['No one redeemed: mark it handled', 'Someone redeemed it: collect the payoff', NO_LABEL]);
+      expect(labels(r)).toEqual(['No one redeemed: mark it handled', 'Someone redeemed it after I sold it: settle the money', NO_LABEL]);
       const no = press(r, NO_LABEL);
       expect(no.p.dates.some((x) => x.what === 'Notice of sale: no redemption (deed of sale)' && x.resolved)).toBe(true);
       expect(no.t.key).toBe('ca-court-sold-no');
