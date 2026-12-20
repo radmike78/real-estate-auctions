@@ -133,6 +133,13 @@ describe('X1b TX1-F3 and TX1-F4: a deal sold while its redemption period runs', 
     expect(tx.t.label.startsWith('7 Elm St’s redemption period ended Jun 5, 2028: ask the county tax assessor-collector')).toBe(true);
     expect(stageHint('owned', tx.d)).toBe('You sold it on Jul 10, 2026. Its redemption period ended Jun 5, 2028: find out whether anyone redeemed (see the next step, below).');
   });
+  it('a Texas condominium sale sold in its period names the 82.113(g) transfer bar', () => {
+    const condo = { 'fsf.bid.analyzed-a.v1': { redemptionMonths: 3, redemptionRatePct: 6, redemptionDaily: 0, redemptionFlat: 0, redemptionFlat2Pct: 0 }, 'fsf.bid.analyzed-a.v1.typed.v1': ['rulePick_TX_hoa_txHoaCondo'] };
+    const r = seed({ id: 'a', state: 'TX', kind: 'hoa', stage: 'owned' }, soldDates('TX', 'hoa'), '2026-07-20', { ...sold(), ...condo });
+    expect(r.t.key).toBe('sold-wait');
+    expect(r.t.label).toContain('(Property Code 82.113(g))');
+    expect(r.t.label).toContain('Texas law bars a transfer during the redemption period to anyone but a redeeming owner (Property Code 82.113(g)).');
+  });
   it('the settle press leads to the settle step', () => {
     const r = seed({ id: 'a', state: 'TX', kind: 'hoa', stage: 'closed' }, [...soldDates('TX', 'hoa'), { when: '', what: 'Redemption money collected', who: 'x', from: 'owned' } as Row], '2026-07-20', sold());
     expect(r.t.key).toBe('payoff');
