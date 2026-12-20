@@ -67,7 +67,7 @@ const REDEEMED = 'Someone redeemed it: collect the payoff';
 const REDEEMED_SOLD = 'Someone redeemed it after I sold it: settle the money'; // (calows24, T32-F2: a sold California court or HOA deal)
 
 
-const HEDGE = 'DeedOwl doesn’t work out Lunar New Year, Diwali, the two Eids or days the Governor or President appoints, which may also move the end, so confirm it with whoever ran the sale*.';
+const HEDGE = 'DeedOwl doesn’t work out Lunar New Year, Diwali, the two Eids or days the Governor or President appoints: if the end falls on one, it may move, so confirm it with whoever ran the sale*.'; // (calows25, CL34-4)
 const add = (d: string, n: number) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 /** A CA HOA deal whose 90th day is `end`: sold on `soldOn`, or held (certificate stage) when it's undefined. */
 const hoa = (id: string, end: string, day: string, soldOn?: string) => soldOn
@@ -88,18 +88,18 @@ describe('C32-F1 and T32-F1: the rule named for an HOA end, and its tense', () =
   });
   it('a mix of rules: what each gives, and DeedOwl’s later day to be safe', () => {
     const a = hoa('m', '2027-10-09', '2027-10-01', '2027-09-01');
-    expect(a.t.label).toContain('so someone may still redeem until Oct 9, 2027, a Saturday, or later: CCP 12a would run it to Oct 11, 2027, Columbus Day, a state holiday, and DeedOwl counts to the next business day, Oct 12, 2027, to be safe*.');
-    expect(stageHint('owned', a.d)).toContain('or later: CCP 12a would run it to Oct 11, 2027, Columbus Day, a state holiday, and DeedOwl counts to the next business day, Oct 12, 2027, to be safe*.');
+    expect(a.t.label).toContain('so someone may still redeem until Oct 9, 2027, a Saturday, or to be safe until Oct 12, 2027*. CCP 12a would run it to Oct 11, 2027, Columbus Day, a state holiday, so DeedOwl counts to the next business day*.'); // (calows25, CL34-2)
+    expect(stageHint('owned', a.d)).toBe('You sold it on Sep 1, 2027, while the redemption period may still run: someone may still redeem until Oct 9, 2027, a Saturday, or to be safe until Oct 12, 2027*. See the next step, below.'); // (calows25, CL34-2: two sentences, no chain of colons)
     const on = read('m', '2027-10-11T19:00:00Z');
-    expect(on.t.label).toContain('until the next business day, Oct 12, 2027: the period’s last day, Oct 9, 2027, was a Saturday, and CCP 12a would run it to Oct 11, 2027, Columbus Day, a state holiday, so DeedOwl counts to the next business day to be safe*.');
+    expect(on.t.label).toContain('until Oct 12, 2027, to be safe*. The period’s last day, Oct 9, 2027, was a Saturday, and CCP 12a would run it to Oct 11, 2027, Columbus Day, a state holiday, so DeedOwl counts to the next business day*.'); // (calows25, CL34-2)
     expect(on.t.label).not.toMatch(/was Columbus Day/);
     const f = hoa('f', '2026-04-24', '2026-04-20', '2026-04-01');
-    expect(f.t.label).toContain('until Apr 24, 2026, Genocide Remembrance Day, a state holiday, or later: Civ. Code 10 would run it to Apr 25, 2026, a Saturday, and DeedOwl counts to the next business day, Apr 27, 2026, to be safe*.');
+    expect(f.t.label).toContain('until Apr 24, 2026, Genocide Remembrance Day, a state holiday, or to be safe until Apr 27, 2026*. Civ. Code 10 may run it only to Apr 25, 2026, a Saturday (Civ. Code 9 makes Saturday a business day; Gov. Code 6702 makes Saturday afternoons a holiday for public offices), so DeedOwl counts to Monday*.'); // (calows25, C34-F1)
   });
   it('a later holiday is “is” until it has passed (T32-F1)', () => {
     hoa('t', '2029-09-09', '2029-09-01', '2029-08-01');
-    expect(read('t', '2029-09-10T19:00:00Z').t.label).toContain('the period’s last day, Sep 9, 2029, was a Sunday, and Sep 10, 2029, is the Monday after Admission Day, a state holiday (Civ. Code 10*)');
-    expect(read('t', '2029-09-11T19:00:00Z').t.label).toContain('until the next business day, Sep 11, 2029, today: the period’s last day, Sep 9, 2029, was a Sunday, and Sep 10, 2029, was the Monday after Admission Day, a state holiday (Civ. Code 10*)');
+    expect(read('t', '2029-09-10T19:00:00Z').t.label).toContain('The period’s last day, Sep 9, 2029, was a Sunday, and Sep 10, 2029, is the Monday after Admission Day, a state holiday (Civ. Code 10*).'); // (calows25, CL34-2: its own sentence)
+    expect(read('t', '2029-09-11T19:00:00Z').t.label).toContain('until the next business day, Sep 11, 2029, today. The period’s last day, Sep 9, 2029, was a Sunday, and Sep 10, 2029, was the Monday after Admission Day, a state holiday (Civ. Code 10*)');
     const u = hoa('tu', '2029-09-09', '2029-09-10');
     expect(u.t.label).toContain('Its last day, Sep 9, 2029, was a Sunday, and Sep 10, 2029, is the Monday after Admission Day, a state holiday, so it may run to the next business day (Civ. Code 10; whether it applies is a legal question*).');
   });
@@ -114,7 +114,7 @@ describe('CL32-1: the extension day’s heading says to wait', () => {
     const r = hoa('x', '2027-10-11', '2027-10-12');
     const [head, rest] = taskHeadParts(r.t.label, r.d.name, 'CA');
     expect(head).toBe('The redemption period for 7 Elm St may still run today, Oct 12, 2027: wait until after today before you mark that no one redeemed.');
-    expect(rest).toMatch(/^Its last day, Oct 11, 2027, was Columbus Day, a state holiday, so it may run to the next business day \(Civ\. Code 10; whether it applies is a legal question\*\)\. After today, ask the HOA’s foreclosure agent in writing whether anyone redeemed\./);
+    expect(rest).toMatch(/^Its last day, Oct 11, 2027, was Columbus Day, a state holiday, so it may run to the next business day \(Civ\. Code 10; whether it applies is a legal question\*\)\. DeedOwl doesn’t work out [^*]*\*\. After today, ask the HOA’s foreclosure agent in writing whether anyone redeemed\./); // (calows25, CL34-4)
     const s = hoa('y', '2027-10-09', '2027-10-10');
     expect(taskHeadParts(s.t.label, s.d.name, 'CA')[0]).toBe('The redemption period for 7 Elm St may run to Oct 12, 2027: wait until after that day before you mark that no one redeemed.');
     expect(s.t.label).toContain('After that day, ask');
@@ -143,7 +143,7 @@ describe('C32-F2 and CL32-5: the wait step and Next line warn before the day', (
     const r = hoa('o', '2027-09-16', '2027-09-01');
     expect(waitOf(r)).toBe(`Wait out 7 Elm St’s redemption period (ends Sep 16, 2027, 90 days after the sale). ${HEDGE}`);
     expect(datesLines(r).find((l) => l.startsWith('Next: Redemption period ends'))).toBe('Next: Redemption period ends, in 15 days');
-    expect(read('o', '2027-09-17T19:00:00Z').t.label).toBe(`The redemption period ended 1 day ago (Sep 16, 2027): ask the HOA’s foreclosure agent in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed. ${HEDGE}`);
+    expect(read('o', '2027-09-17T19:00:00Z').t.label).toBe(`The redemption period ended 1 day ago (Sep 16, 2027): ask the HOA’s foreclosure agent in writing whether anyone redeemed. ${HEDGE} If no one did, mark it handled and ask for the deed.`); // (calows25, CL34-4: before what to mark)
     expect(read('o', '2027-09-20T19:00:00Z').t.label).not.toContain('Lunar New Year');
   });
   it('a court sale and a Nevada HOA sale get no hedge', () => {

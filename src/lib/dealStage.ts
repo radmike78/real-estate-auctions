@@ -500,6 +500,9 @@ export const soldOf = (d: { id?: string }) => (d.id ? loadOwned()[d.id]?.sold : 
 export const caRedeemedAfterSale = (d: { kind?: Deal['kind']; state?: Deal['state']; id?: string }): boolean => !!d.id && redeemedIn(loadPacket(`analyzed:${d.id}`)) && !!caRedeemedSold(d);
 /** calows24, T32-F3: a redeemed deal whose redemption money is marked collected or settled (REDEEMED_ROW ticked). */
 export const redeemedFinished = (d: { id?: string }): boolean => redeemedOf(d);
+/** calows25, T33-F2: whether a redeemed deal's packet shows the settle or collect step as Your next action (not at Passed
+ *  set by hand, for one), so a line elsewhere points to it only when it's there. */
+export const payoffStepShown = (id?: string): boolean => { const d = id ? loadDeals().find((x) => x.id === id) : undefined; return !!d && dealNextTask(d).key === 'payoff'; };
 /** calows24, CL32-2: such a deal with its redemption money marked settled (the settle press ticks REDEEMED_ROW). */
 export const caRedeemedSettled = (d: { kind?: Deal['kind']; state?: Deal['state']; id?: string }): boolean => caRedeemedAfterSale(d) && redeemedOf(d);
 /** calows24, CL32-4: how the REDEEMED_ROW row reads on a California court or HOA deal redeemed after the reader sold it
@@ -510,6 +513,19 @@ export const redeemedRowShown = (d: { kind?: Deal['kind']; state?: Deal['state']
 /*  (T33-F1: keyed on the deal (sold, California court or HOA), not on the saved row, which the first keystroke of an edit
  *  already renamed; a row the reader added themselves keeps whatever they type.) */
 export const redeemedRowStored = (d: { kind?: Deal['kind']; state?: Deal['state']; id?: string }, what: string, own?: boolean): string => (!own && /^\s*redemption money settled/i.test(what) && !!caRedeemedSold(d) ? what.replace(/^(\s*)redemption money settled/i, `$1${REDEEMED_ROW}`) : what);
+/** calows25, T34-F1: a Key dates name edit. Only the row that is (or, mid-edit, was) the redemption row maps the shown
+ *  "Redemption money settled" back to its stored name: the row keeps that identity (`redeem`) from its first keystroke,
+ *  while its name still reads as REDEEMED_ROW (rows saved by earlier builds carry no marker, and get it then), so a
+ *  delete-and-retype keeps the record, and another row renamed to those words stays as typed. A row the reader added
+ *  keeps whatever they type. The marker is written only where the mapping applies (sold California court or HOA deals). */
+export const redeemedRowEdit = <T extends { what: string; own?: boolean; redeem?: boolean }>(d: { kind?: Deal['kind']; state?: Deal['state']; id?: string }, y: T, typed: string): T => {
+  const was = !y.own && (!!y.redeem || sameDate(y.what, REDEEMED_ROW)) && !!caRedeemedSold(d);
+  return was ? { ...y, what: redeemedRowStored(d, typed), redeem: true } : { ...y, what: typed };
+};
+/** calows25, CL34-6: the redemption row's Who as Key dates and the download show it on a deal redeemed after the reader sold
+ *  it: the levying officer the site wrote, without "who holds the redemption money" or a parenthesis inside the row's own.
+ *  A Who the reader typed, and every other row and deal, shows as stored. */
+export const redeemedWhoShown = (d: { kind?: Deal['kind']; state?: Deal['state']; id?: string }, x: { what: string; who?: string; own?: boolean }): string => (!x.own && sameDate(x.what, REDEEMED_ROW) && /^The levying officer \(usually the sheriff\), who holds the redemption money( for you)?$/.test(x.who ?? '') && caRedeemedAfterSale(d) ? 'The levying officer, usually the sheriff' : x.who ?? '');
 const caRedeemedSold = (d: { kind?: Deal['kind']; state?: Deal['state']; id?: string }): string => ((so) => (so && d.state === 'CA' && (d.kind === 'court' || d.kind === 'hoa') ? `Someone redeemed it after you sold it on ${prettyDay(so.on)}, which ends your buyer’s ownership: ask your attorney now whether the redemption money is yours or your buyer’s, and what you owe your buyer*` : ''))(soldOf(d));
 /** A deal whose redemption payoff is marked collected in its packet. */
 const redeemedOf = (d: { id?: string }) => !!d.id && ticked(loadPacket(`analyzed:${d.id}`), REDEEMED_ROW);
@@ -1132,6 +1148,8 @@ export interface PlanTask {
   advance2?: { stage: DealStage; label: string; addRow?: { when: string; what: string; who: string }; closes?: string };
   /** The task is a question its buttons answer: no Continue or "Go there" link beside them. */
   answer?: boolean;
+  /** calows25, CL34-1: the step says to wait before answering (a day the period may still run): every answer button is secondary. */
+  wait?: boolean;
   /** A button that marks one of its date rows handled (then, optionally, moves the deal on). */
   tick?: { label: string; row: string; /** calows18, T26-F3: a date already on the row stays as the reader typed it (never moved to today). */ keepWhen?: boolean; /** A row already ticked for a day still to come (an SID payoff): the press re-dates that row to today. */ ahead?: { what: string; when: string; who: string }; /** Ticks the row as it is: a reader's own row stays their reminder (never counted as the sale's date). */ asIs?: boolean; /** The step's own row: its date and whether the reader added it (so the press ticks that very row). */ at?: string; ownRow?: boolean; /** The roadmap step it also marks done. */ step?: string; /** Sets the row's date (over one typed later). */ setWhen?: string; /** Leaves a blank date blank (instead of today). */ noDate?: boolean; then?: DealStage; closes?: string; /** Fills a blank "who" (and adds the row if it's missing). */ who?: string; /** The date to record when the row has none (else today). */ when?: string; /** An undated row this answer makes moot (removed). */ drops?: string; /** Open rows (dated or not) this answer makes moot (removed; the reader's own and handled rows stay). */ dropsAll?: string[]; /** Open rows this answer makes moot, removed only while blank as the site made them: one the reader dated, typed a Who on, marked handled or added stays theirs (as syncCaCourtNoneRows keeps them). */ dropsBlank?: string[]; /** Answer rows to a follow-up question this answer makes moot (calows7, T15-F1): the site's answer row is removed whether it's ticked or not, unless the reader added it or typed their own Who on it (anything but `who`, the Who the site's answer button gave it). */ dropsAnswers?: { row: string; who: string }[]; /** A row this answer renames (its date and tick kept). */ renames?: { from: string; to: string }; /** The reader's own open reminders this press also ticks (their reminders for the same payment). */ alsoOwn?: { what: string; when: string }[] };
   /** Moves a row's date ("The 90-day limit still runs: move the end to …"). */
@@ -1433,7 +1451,7 @@ function caHoaSoldTask(d: Deal, p: PacketData, now: Date, stage: DealStage): Pla
   if (!e) return undefined;
   const n = d.name || 'this property';
   return task({ key: 'ca-hoa-sold', href: packetHref(d, 'dates'), answer: true, support: [L.pro('attorney')], done: false,
-    label: `Ask your attorney what your sale of ${n} on ${prettyDay(soldOf(d)!.on)} means for your buyer’s title*: an HOA foreclosure sale is subject to redemption (Civ. Code 5715(b)), so someone may still redeem until ${caHoaUntil(e, dayOf(d, now))}. Once the period ends, Your next action asks whether anyone redeemed.`,
+    label: `Ask your attorney what your sale of ${n} on ${prettyDay(soldOf(d)!.on)} means for your buyer’s title*: an HOA foreclosure sale is subject to redemption (Civ. Code 5715(b)), so someone may still redeem until ${((u) => `${u.until}.${u.why ? ` ${u.why}` : ''}`)(caHoaUntilParts(e, dayOf(d, now)))} Once the period ends, Your next action asks whether anyone redeemed.`,
     produces: 'your attorney’s answer on your buyer’s title, noted in its deal packet',
     record: { label: 'I asked my attorney: mark it', row: { when: dayOf(d, now), what: CA_COURT_TITLE_ASKED, who: 'Me', resolved: true }, replace: true } });
 }
@@ -1452,7 +1470,11 @@ const caHoaSoldEnd = (d: { id?: string; state?: Deal['state']; kind?: Deal['kind
 };
 /** calows22, T30-F2: until when someone may still redeem an HOA sale whose redemption period ends on `e`: that day, or, when
  *  it is a Saturday, Sunday or court holiday, also the next court day (CCP 12a*), as the ended step's note words it. */
-const caHoaUntil = (e: string, today: string, short = false): string => {
+const caHoaUntil = (e: string, today: string, short = false): string => caHoaUntilParts(e, today, short).until;
+/** calows25, CL34-2 and C34-F1: caHoaUntil's words (`until`) and, when they need one, the sentence that says why (`why`,
+ *  '' otherwise), so no line chains colons: a mix of rules names DeedOwl's safe date first ("Oct 9, 2027, a Saturday, or to
+ *  be safe until Oct 12, 2027*"), then what each rule would give; after the 90th day, the day, then the last day's reason. */
+const caHoaUntilParts = (e: string, today: string, short = false): { until: string; why: string } => {
   // (calows24: `short`, the wait step's heading: "or the next business day", without a second "until".)
   const orUntil = short ? 'or' : 'or until';
   // (calows23, C31-F1: a Civil Code-only holiday on the 90th day or in its roll: the next business day, Civ. Code 10 named.)
@@ -1460,12 +1482,13 @@ const caHoaUntil = (e: string, today: string, short = false): string => {
   //  reaches it, what each rule alone would give and DeedOwl's later day "to be safe*"; T32-F1: "is" for a day not yet past.)
   if (caHoaCivil(e)) {
     const next = caHoaNextDay(e); const r = caHoaRule(e); const name = caWindowDayName(e)?.name ?? 'a holiday';
-    if (today <= e) return r.civ ? `${prettyDay(e)}, ${name}, ${orUntil} the next business day, ${prettyDay(next)}${((a) => (a ? ` (${a})` : ''))(caHoaAlso(e, today).join(', and '))}, if Civ. Code 10 applies*` : `${prettyDay(e)}, ${name}, or later: ${r.moves}, and DeedOwl counts to the next business day, ${prettyDay(next)}, to be safe*`;
-    return `the next business day, ${prettyDay(next)}${next === today ? ', today' : ''}: the period’s last day, ${prettyDay(e)}, was ${r.civ ? `${caHoaWas(e, today)} (Civ. Code 10*)` : `${name}, and ${r.moves}, so DeedOwl counts to the next business day to be safe*`}`;
+    const on = next === today ? ', today' : '';
+    if (today <= e) return r.civ ? { until: `${prettyDay(e)}, ${name}, ${orUntil} the next business day, ${prettyDay(next)}${((a) => (a ? ` (${a})` : ''))(caHoaAlso(e, today).join(', and '))}, if Civ. Code 10 applies*`, why: '' } : { until: `${prettyDay(e)}, ${name}, or to be safe until ${prettyDay(next)}*`, why: `${r.moves}, so DeedOwl counts to ${r.to}*.` };
+    return r.civ ? { until: `the next business day, ${prettyDay(next)}${on}`, why: `The period’s last day, ${prettyDay(e)}, was ${caHoaWas(e, today)} (Civ. Code 10*).` } : { until: `${prettyDay(next)}${on}, to be safe*`, why: `The period’s last day, ${prettyDay(e)}, was ${name}, and ${r.moves}, so DeedOwl counts to ${r.to}*.` };
   }
   const next = caNextCourtDay(e);
-  if (!next) return prettyDay(e);
-  return today <= e ? `${prettyDay(e)}, ${caEndWas(e)}, ${orUntil} the next court day, ${prettyDay(next)}, if CCP 12a applies*` : `the next court day, ${prettyDay(next)}${next === today ? ', today' : ''}: the period’s last day, ${prettyDay(e)}, was ${((w) => (w.endsWith(')') ? `${w.slice(0, -1)}; CCP 12a*)` : `${w} (CCP 12a*)`))(caEndWas(e))}`;
+  if (!next) return { until: prettyDay(e), why: '' };
+  return today <= e ? { until: `${prettyDay(e)}, ${caEndWas(e)}, ${orUntil} the next court day, ${prettyDay(next)}, if CCP 12a applies*`, why: '' } : { until: `the next court day, ${prettyDay(next)}${next === today ? ', today' : ''}`, why: `The period’s last day, ${prettyDay(e)}, was ${((w) => (w.endsWith(')') ? `${w.slice(0, -1)}; CCP 12a*)` : `${w} (CCP 12a*)`))(caEndWas(e))}.` };
 };
 /** calows21, T29-F2: the stage line for caHoaSoldEnd's deal ('' otherwise): the sale named, not the unsold certificate line. */
 const caHoaSoldLine = (d: { id?: string; state?: Deal['state']; kind?: Deal['kind']; plan?: Deal['plan'] }): string => {
@@ -1704,13 +1727,17 @@ const caCiv10Day = (end: string): string => {
 /** calows24, C32-F1: for an HOA end that caHoaCivil moves, whether Civ. Code 10 alone gives DeedOwl's next business day
  *  (`civ`), else what each rule that moves it alone would give: "CCP 12a would run it to Oct 11, 2027, Columbus Day, a
  *  state holiday" (CCP 12a, 135 skip Saturdays and court holidays only; Civ. Code 10 skips Sundays and state holidays only). */
-const caHoaRule = (end: string): { civ: boolean; moves: string } => {
+const caHoaRule = (end: string): { civ: boolean; moves: string; to: string } => {
   const next = caHoaNextDay(end);
   const civ = caCiv10Day(end);
-  if (civ === next) return { civ: true, moves: '' };
+  if (civ === next) return { civ: true, moves: '', to: 'the next business day' };
   const ccp = caNextCourtDay(end) || end;
-  const part = (rule: string, day: string) => `${rule} would run it to ${prettyDay(day)}${((x) => (x ? `, ${x}` : ''))(caWindowDayName(day)?.name ?? '')}`;
-  return { civ: false, moves: [ccp > end ? part('CCP 12a', ccp) : '', civ > end ? part('Civ. Code 10', civ) : ''].filter(Boolean).join(', and ') };
+  // (calows25, C34-F1: Civ. Code 9 makes a Saturday a business day, but Gov. Code 6702 makes its afternoon a holiday for
+  //  public offices, so a Civ. Code 10 end on a Saturday is hedged, and DeedOwl's later day is named by its weekday, not
+  //  called "the next business day" after a day the Civil Code calls one.)
+  const sat = civ > end && new Date(`${civ}T12:00:00Z`).getUTCDay() === 6;
+  const part = (rule: string, day: string) => (rule === 'Civ. Code 10' && sat ? `Civ. Code 10 may run it only to ${prettyDay(day)}, a Saturday (Civ. Code 9 makes Saturday a business day; Gov. Code 6702 makes Saturday afternoons a holiday for public offices)` : `${rule} would run it to ${prettyDay(day)}${((x) => (x ? `, ${x}` : ''))(caWindowDayName(day)?.name ?? '')}`);
+  return { civ: false, moves: [ccp > end ? part('CCP 12a', ccp) : '', civ > end ? part('Civ. Code 10', civ) : ''].filter(Boolean).join(', and '), to: sat ? ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date(`${next}T12:00:00Z`).getUTCDay()] : 'the next business day' };
 };
 /** calows23, C31-F1: the HOA ended step's note when a Civil Code-only holiday moves the end (caHoaCivil), as
  *  caNextCourtDayNote words a weekend or court holiday ('' once the next business day has passed).
@@ -1719,7 +1746,7 @@ const caHoaDayNote = (end: string, today: string, n: string): string => {
   const next = caHoaNextDay(end);
   if (!next || today > next) return '';
   const r = caHoaRule(end);
-  return `The redemption period for ${n} may ${next === today ? `still run today, ${prettyDay(next)}: wait until after today` : `run to ${prettyDay(next)}: wait until after that day`} before you mark that no one redeemed. Its last day, ${prettyDay(end)}, was ${r.civ ? `${caHoaWas(end, today)}, so it may run to the next business day (Civ. Code 10; whether it applies is a legal question*)` : `${caWindowDayName(end)?.name ?? 'a holiday'}, and ${r.moves}, so DeedOwl counts to the next business day to be safe*`}.`;
+  return `The redemption period for ${n} may ${next === today ? `still run today, ${prettyDay(next)}: wait until after today` : `run to ${prettyDay(next)}: wait until after that day`} before you mark that no one redeemed. Its last day, ${prettyDay(end)}, was ${r.civ ? `${caHoaWas(end, today)}, so it may run to the next business day (Civ. Code 10; whether it applies is a legal question*)` : `${caWindowDayName(end)?.name ?? 'a holiday'}, and ${r.moves}, so DeedOwl counts to ${r.to} to be safe*`}.`;
 };
 /** calows24, CL32-5 and C32-F2: a California HOA's wait step, its law end not yet marked, through the day the hedge matters:
  *  the end as the sold step words it when it's a weekend or holiday (caHoaUntil), before the day, and the days DeedOwl
@@ -1730,7 +1757,10 @@ const caHoaWaitLabel = (d: Deal, p: PacketData, now: Date, n: string): string =>
   const today = dayOf(d, now);
   if (!e || e !== lawRedemptionEnd(d, p) || today > caHoaHedgeUntil(e)) return '';
   // (A heading that would still run over CA_HEAD_WORDS words says what to do and puts the dates after a colon.)
-  return caHoaNextDay(e) && today <= caHoaNextDay(e) ? `${((w) => (words(taskHeadParts(`${w}. ${CA_HOA_DAYS_HEDGE}.`, n, 'CA')[0]) > CA_HEAD_WORDS ? `Wait out ${n}’s redemption period: it may run until ${caHoaUntil(e, today, true)}` : w))(`Wait out ${n}’s redemption period until ${caHoaUntil(e, today, true)}`)}. ${CA_HOA_DAYS_HEDGE}.` : `Wait out ${n}’s redemption period (ends ${prettyDay(e)}, ${waitWord(d)} after the sale). ${CA_HOA_DAYS_HEDGE}.`;
+  // (calows25, CL34-2: a mix of rules: the heading names DeedOwl's safe date, and the next sentence says why.)
+  if (!(caHoaNextDay(e) && today <= caHoaNextDay(e))) return `Wait out ${n}’s redemption period (ends ${prettyDay(e)}, ${waitWord(d)} after the sale). ${CA_HOA_DAYS_HEDGE}.`;
+  const u = caHoaUntilParts(e, today, true); const rest = `${u.why ? `${u.why} ` : ''}${CA_HOA_DAYS_HEDGE}.`;
+  return `${((w) => (words(taskHeadParts(`${w}. ${rest}`, n, 'CA')[0]) > CA_HEAD_WORDS ? `Wait out ${n}’s redemption period: it may run until ${u.until}` : w))(`Wait out ${n}’s redemption period until ${u.until}`)}. ${rest}`;
 };
 /** calows24, CL32-5: for the download's Next line, an unmarked California HOA law end not yet passed that is a weekend or
  *  holiday: until when someone may still redeem, as the wait step words it ('' otherwise). */
@@ -1739,8 +1769,20 @@ export const caHoaEndWords = (d: Deal, p: PacketData, today: string): string => 
   const e = redemptionEnd(d, p);
   return e && e === lawRedemptionEnd(d, p) && today <= e && caHoaNextDay(e) ? caHoaUntil(e, today) : '';
 };
+/** calows25, CL34-3: on the days after a California HOA's 90th day that its period may still run (through DeedOwl's next
+ *  business day, as the ended step's note says), that day ('' otherwise): the Key dates row and the download's Next line say
+ *  the period may still run, not that it ended. Once that day has passed, they say "ended" as before. */
+export const caHoaStillRuns = (d: Deal, p: PacketData, today: string): string => {
+  if (d.state !== 'CA' || d.kind !== 'hoa' || !['closed', 'owned'].includes(stageOf(d)) || ticked(p, 'Redemption period ends') || ticked(p, DEED_AFTER_WAIT) || redeemedIn(p)) return '';
+  const e = redemptionEnd(d, p);
+  if (!e || e !== lawRedemptionEnd(d, p)) return '';
+  const next = caHoaNextDay(e);
+  return next && e < today && today <= next ? next : '';
+};
 /** calows24, C32-F2: the days DeedOwl's HOA end doesn't work out, on the wait and ended steps (as the 2924m guide rows say). */
-const CA_HOA_DAYS_HEDGE = 'DeedOwl doesn’t work out Lunar New Year, Diwali, the two Eids or days the Governor or President appoints, which may also move the end, so confirm it with whoever ran the sale*';
+/*  (calows25, CL34-4: conditional, with no "also", and on the ended step before what to mark: these days can fall in any
+ *  month (the Eids move through the year), so it stays on every HOA wait and ended step.) */
+const CA_HOA_DAYS_HEDGE = 'DeedOwl doesn’t work out Lunar New Year, Diwali, the two Eids or days the Governor or President appoints: if the end falls on one, it may move, so confirm it with whoever ran the sale*';
 /** calows24, C32-F2: the last day the hedge matters on the ended step: the first business day after the end DeedOwl counts. */
 const caHoaHedgeUntil = (end: string): string => {
   const off = (x: Date) => x.getUTCDay() === 0 || x.getUTCDay() === 6 || caCourtHoliday(x.toISOString().slice(0, 10)) || caCivilOnlyHoliday(x.toISOString().slice(0, 10));
@@ -2712,12 +2754,14 @@ function nextTaskFor(d: Deal, p: PacketData, now: Date, stage: DealStage): PlanT
       const clause = asking ? noteAt(months, true) : '';
       // (calows23, CL31-5: a deal sold before the period's end keeps its sale and the attorney question until that's marked.)
       const soldLine = asking ? '' : caEndedSold(d, p, computedEnd);
+      // (calows24, C32-F2: a California HOA's end on a day DeedOwl doesn't work out may move it a day or so: hedged until then;
+      //  calows25, CL34-4: before what to mark, after the note on the end when there is one.)
+      const hedge = d.state === 'CA' && d.kind === 'hoa' && !asking && dayHere <= caHoaHedgeUntil(computedEnd) ? CA_HOA_DAYS_HEDGE : '';
       const text = asking ? /* (calows17, CL25-6 and C25-F3: the question first; the certificate states the period) */ caSoldEnded(d, d.name || 'this property', clause ? `${pw ? caWindowLastDays(d, pw) : pp ? `the redemption period’s last day fell ${caPastEnds(pp)}` : `the redemption period was ${caCourtEndWords(d)}${certIn ? caCertStates(d) : ''}`}. ${clause} From ${prettyDay(caAfterCourtDay(pp ? pp.year : computedEnd))}, ${then}.` : ask(pw ? caWindowEndsP(d, pw) : pp ? `the redemption period has ended, ${caPastEnds(pp)}` : `the redemption period has ended (${caCourtEndWords(d)}${certIn ? caCertStates(d) : ''})`), caSoldTitle(d, computedEnd))
         : pw ? ask(cap(dayNote ? caWindowLastDays(d, pw) : caWindowEndsP(d, pw))) : pp ? ask(`The redemption period has ended, ${caPastEnds(pp)}`)
-        : dayNote ? `${dayNote} After ${/* (calows24, CL32-1: the HOA note's own day, today) */ d.kind === 'hoa' && caHoaCivil(computedEnd) && caHoaNextDay(computedEnd) === dayHere ? 'today' : 'that day'}, ${e.then}.` : `The redemption period ended ${daysAgo} day${daysAgo === 1 ? '' : 's'} ago (${prettyDay(computedEnd)}): ${e.then}.${d.state === 'NV' && (d.kind === 'hoa' || d.kind === 'court') ? nvNextDayNote(computedEnd, dayHere, 'a redemption') : ''}`;
-      // (calows24, C32-F2: a California HOA's end on a day DeedOwl doesn't work out may move it a day or so: hedged until then.)
-      const textS = text + (asking ? '' : soldLine) + (d.state === 'CA' && d.kind === 'hoa' && dayHere <= caHoaHedgeUntil(computedEnd) ? ` ${CA_HOA_DAYS_HEDGE}.` : '');
-      return { key: 'date', days: -daysAgo, label: textS, produces: 'a written answer on whether anyone redeemed, noted in its deal packet', href: `#/deals/packet/${d.id}/dates`, tick: { label: pw ? caThreeTick(pw, !!dayNote) : e.tick!, row: 'Redemption period ends', /* (calows18: a "debt paid" pick's 3-month end isn't written as the end) */ ...(asking || pw || pp ? { noDate: true } : { when: computedEnd }), who: redeemAsk(d) }, answer: true, ...(asking && !certIn ? { record: caCourtNoneRecord(d, p, now), recordLast: true } : {}), advance2: redeemButton(d), ...(pw ? { record2: caOneYearRecord(d, now, pw.year) } : {}), support: [], done: false, urgent: false, text: textS };
+        : dayNote ? `${dayNote}${hedge ? ` ${hedge}.` : ''} After ${/* (calows24, CL32-1: the HOA note's own day, today) */ d.kind === 'hoa' && caHoaCivil(computedEnd) && caHoaNextDay(computedEnd) === dayHere ? 'today' : 'that day'}, ${e.then}.` : `The redemption period ended ${daysAgo} day${daysAgo === 1 ? '' : 's'} ago (${prettyDay(computedEnd)}): ${hedge ? e.then.replace('. If no one did', `. ${hedge}. If no one did`) : e.then}.${d.state === 'NV' && (d.kind === 'hoa' || d.kind === 'court') ? nvNextDayNote(computedEnd, dayHere, 'a redemption') : ''}`;
+      const textS = text + (asking ? '' : soldLine);
+      return { key: 'date', days: -daysAgo, label: textS, produces: 'a written answer on whether anyone redeemed, noted in its deal packet', href: `#/deals/packet/${d.id}/dates`, tick: { label: pw ? caThreeTick(pw, !!dayNote) : e.tick!, row: 'Redemption period ends', /* (calows18: a "debt paid" pick's 3-month end isn't written as the end) */ ...(asking || pw || pp ? { noDate: true } : { when: computedEnd }), who: redeemAsk(d) }, answer: true, ...(asking && !certIn ? { record: caCourtNoneRecord(d, p, now), recordLast: true } : {}), advance2: redeemButton(d), ...(pw ? { record2: caOneYearRecord(d, now, pw.year) } : {}), /* (calows25, CL34-1: the step says to wait first, so no answer is the filled main button) */ ...((asking ? clause : dayNote) ? { wait: true } : {}), support: [], done: false, urgent: false, text: textS };
     }
     if (winEnd && winEnd < dayHere) {
       const daysAgo = Math.round((new Date(`${dayHere}T12:00:00`).getTime() - new Date(`${winEnd}T12:00:00`).getTime()) / 864e5);

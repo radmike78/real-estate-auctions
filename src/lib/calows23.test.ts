@@ -108,19 +108,19 @@ describe('C31-F1: an HOA’s 90 days on a Civil Code-only holiday', () => {
     expect(a.t.label).toContain('so someone may still redeem until Oct 11, 2027, Columbus Day, a state holiday, or until the next business day, Oct 12, 2027, if Civ. Code 10 applies*.' /* (calows24, C32-F1) */);
     const b = read('h', '2027-10-12T19:00:00Z');
     expect(b.t.key).toBe('ca-hoa-sold');
-    expect(b.t.label).toContain('until the next business day, Oct 12, 2027, today: the period’s last day, Oct 11, 2027, was Columbus Day, a state holiday (Civ. Code 10*)');
+    expect(b.t.label).toContain('until the next business day, Oct 12, 2027, today. The period’s last day, Oct 11, 2027, was Columbus Day, a state holiday (Civ. Code 10*).'); // (calows25, CL34-2)
     expect(stageHint('owned', b.d)).toContain('someone may still redeem until the next business day, Oct 12, 2027, today');
   });
   it('a Saturday with Columbus Day after it names both', () => {
     const a = seed({ id: 'h', kind: 'hoa', stage: 'owned' }, sale('2027-07-11'), '2027-10-08', soldOwned('h', '2027-07-11', '2027-08-01'));
-    expect(a.t.label).toContain('until Oct 9, 2027, a Saturday, or later: CCP 12a would run it to Oct 11, 2027, Columbus Day, a state holiday, and DeedOwl counts to the next business day, Oct 12, 2027, to be safe*' /* (calows24, C32-F1) */);
+    expect(a.t.label).toContain('until Oct 9, 2027, a Saturday, or to be safe until Oct 12, 2027*. CCP 12a would run it to Oct 11, 2027, Columbus Day, a state holiday, so DeedOwl counts to the next business day*.' /* (calows24, C32-F1; calows25, CL34-2: the safe date first) */);
   });
   it('the ended step (not sold) doesn’t call it over without the hedge on that day', () => {
     const a = seed({ id: 'h', kind: 'hoa', stage: 'owned' }, sale('2027-07-13'), '2027-10-12', owned('h', '2027-07-13'));
-    expect(a.t.label).toBe('The redemption period for 7 Elm St may still run today, Oct 12, 2027: wait until after today before you mark that no one redeemed. Its last day, Oct 11, 2027, was Columbus Day, a state holiday, so it may run to the next business day (Civ. Code 10; whether it applies is a legal question*). After today, ask the HOA’s foreclosure agent in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed. DeedOwl doesn’t work out Lunar New Year, Diwali, the two Eids or days the Governor or President appoints, which may also move the end, so confirm it with whoever ran the sale*.' /* (calows24, CL32-1, C32-F1, C32-F2) */);
+    expect(a.t.label).toBe('The redemption period for 7 Elm St may still run today, Oct 12, 2027: wait until after today before you mark that no one redeemed. Its last day, Oct 11, 2027, was Columbus Day, a state holiday, so it may run to the next business day (Civ. Code 10; whether it applies is a legal question*). DeedOwl doesn’t work out Lunar New Year, Diwali, the two Eids or days the Governor or President appoints: if the end falls on one, it may move, so confirm it with whoever ran the sale*. After today, ask the HOA’s foreclosure agent in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed.' /* (calows24, CL32-1, C32-F1, C32-F2; calows25, CL34-4) */);
     expect(read('h', '2027-10-13T19:00:00Z').t.label).toMatch(/^The redemption period ended 2 days ago \(Oct 11, 2027\): /);
     const g = seed({ id: 'g', kind: 'hoa', stage: 'owned' }, sale('2026-01-24'), '2026-04-27', owned('g', '2026-01-24'));
-    expect(g.t.label).toMatch(/^The redemption period for 7 Elm St may still run today, Apr 27, 2026: wait until after today before you mark that no one redeemed\. Its last day, Apr 24, 2026, was Genocide Remembrance Day, a state holiday, and Civ\. Code 10 would run it to Apr 25, 2026, a Saturday, so DeedOwl counts to the next business day to be safe\*\. /); // (calows24, CL32-1, C32-F1: a Friday, so only a mix of rules reaches Monday)
+    expect(g.t.label).toMatch(/^The redemption period for 7 Elm St may still run today, Apr 27, 2026: wait until after today before you mark that no one redeemed\. Its last day, Apr 24, 2026, was Genocide Remembrance Day, a state holiday, and Civ\. Code 10 may run it only to Apr 25, 2026, a Saturday \(Civ\. Code 9 makes Saturday a business day; Gov\. Code 6702 makes Saturday afternoons a holiday for public offices\), so DeedOwl counts to Monday to be safe\*\. /); // (calows24, CL32-1, C32-F1: a Friday, so only a mix of rules reaches Monday; calows25, C34-F1: the Saturday hedged, Monday not called the next business day)
   });
   it('a sale on the next business day counts as inside', () => {
     const a = seed({ id: 'h', kind: 'hoa', stage: 'owned' }, sale('2027-07-13'), '2027-10-12', HOA_SOLD('2027-10-12'));

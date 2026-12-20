@@ -117,7 +117,7 @@ describe('CL29-3: the pick window’s last days beside a CCP 12a note', () => {
 describe('C29-F1 and CL29-4: the Farmworkers Day note', () => {
   it('full form: the courts’ day in the present tense, with the legal question', () => {
     const r = seed({ id: 'f1', kind: 'hoa', stage: 'closed' }, sale('2026-12-31'), '2027-04-01');
-    expect(r.t.label).toMatch(/^The redemption period’s last day, Mar 31, 2027, was Farmworkers Day \(Gov\. Code 6700\), so it may run to the next court day, Apr 1, 2027, today \(CCP 12a; the courts close for it on Apr 9, 2027, so whether it applies is a legal question\*\)\. After that day, ask/);
+    expect(r.t.label).toMatch(/^The redemption period’s last day, Mar 31, 2027, was Farmworkers Day \(Gov\. Code 6700\), so it may run to the next court day, Apr 1, 2027, today \(CCP 12a; the courts close for it on Apr 9, 2027, so whether it applies is a legal question\*\)\. (DeedOwl doesn’t work out [^*]*\*\. )?After that day, ask/); // (calows25, CL34-4: the hedge before what to do)
     expect(r.t.label).not.toMatch(/observed|though/);
   });
   it('short form: one parenthesis', () => {

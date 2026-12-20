@@ -127,7 +127,7 @@ describe('T30-F2: a CA HOA sold step on a weekend 90th day runs to the next cour
     expect(stageHint('owned', r.d)).toBe('You sold it on Jan 10, 2027, while the redemption period may still run: someone may still redeem until Mar 6, 2027, a Saturday, or until the next court day, Mar 8, 2027, if CCP 12a applies*. See the next step, below.');
     const m8 = read('h1', '2027-03-08T19:00:00Z');
     expect(m8.t.key).toBe('ca-hoa-sold');
-    expect(m8.t.label).toContain('so someone may still redeem until the next court day, Mar 8, 2027, today: the period’s last day, Mar 6, 2027, was a Saturday (CCP 12a*).');
+    expect(m8.t.label).toContain('so someone may still redeem until the next court day, Mar 8, 2027, today. The period’s last day, Mar 6, 2027, was a Saturday (CCP 12a*).'); // (calows25, CL34-2: no chain of colons)
     const m9 = read('h1', '2027-03-09T19:00:00Z');
     expect(m9.t.key).not.toBe('ca-hoa-sold');
     expect(m9.t.label).toMatch(/^The redemption period ended 3 days ago \(Mar 6, 2027\)/);
