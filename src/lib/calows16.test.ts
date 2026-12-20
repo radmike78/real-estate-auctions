@@ -218,7 +218,8 @@ describe('Nevada: unchanged', () => {
   it('a sold court deal and its lines', () => {
     const nv = seed({ id: 'nv1', kind: 'court', stage: 'owned', state: 'NV', county: 'Clark' }, cert('2025-06-01', '2025-06-06'), '2026-12-10', soldOwned('nv1', '2025-06-02', '2026-11-20'));
     expect(nv.t.label).toMatch(/^The redemption period ended \d+ days ago/);
-    expect(labels(nv)).toEqual(['No one redeemed: mark it handled', 'Someone redeemed it: collect the payoff']);
+    // (xs1, E7: a deal the reader sold settles the redemption money, as in California.)
+    expect(labels(nv)).toEqual(['No one redeemed: mark it handled', 'Someone redeemed it after I sold it: settle the money']);
     const t = press(nv, 'No one redeemed: mark it handled');
     expect(t.p.dates.find((x) => x.what === 'Redemption period ends')).toMatchObject({ when: '2026-06-01', resolved: true });
     expect(stageHint('owned', t.d)).toMatch(/the owner tasks start here once you have it\.$/);

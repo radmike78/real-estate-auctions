@@ -151,7 +151,9 @@ describe('T11-F2, CL11-5 and CL11-6: Before you commit (California only)', () =>
   });
   it('T11-F2 other states’ HOA lines: unchanged', () => {
     expect(box('hoa', 'flip', 'NV')).toContain('has 60 days after an HOA sale');
-    for (const st of ['AZ', 'UT', 'TX']) expect(box('hoa', 'flip', st)).toContain('Any right to buy it back (redemption)</strong> and how long it lasts for this kind of sale in your state.*');
+    // (xs1, E8: Texas names its own rule; Arizona and Utah don't offer HOA sales.)
+    for (const st of ['AZ', 'UT']) expect(box('hoa', 'flip', st)).toContain('Any right to buy it back (redemption)</strong> and how long it lasts for this kind of sale in your state.*');
+    expect(box('hoa', 'flip', 'TX')).toContain('180 days after the HOA mails its notice of the sale');
   });
   it('CL11-5 CA tax: the year is counted from the tax collector’s deed, in R&T 3725’s words', () => {
     const t = box('taxSale');

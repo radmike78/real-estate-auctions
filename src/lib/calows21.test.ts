@@ -204,7 +204,7 @@ describe('T29-F2: a CA HOA deal sold during its 90-day redemption period', () =>
     expect(a.t.key).not.toBe('ca-hoa-sold');
     expect(stageHint('owned', a.d)).toBe('You sold it on Dec 1, 2026, while the redemption period may still run: someone may still redeem until Jan 30, 2027, a Saturday, or until the next court day, Feb 1, 2027, if CCP 12a applies*. Once it ends, Your next action asks whether anyone redeemed.');
     const ended = read('h1', '2027-02-02T19:00:00Z');
-    expect(ended.t.label).toMatch(/^The redemption period ended 3 days ago \(Jan 30, 2027\)/);
+    expect(ended.t.label).toMatch(/^The redemption period ended yesterday \(Feb 1, 2027, to be safe\*; its last day was Jan 30, 2027\)/ /* (xs1, CL35-1) */);
     expect(labels(ended)).toContain(REDEEMED_SOLD);
   });
   it('an HOA deal sold after the period, and an unsold one, are unchanged', () => {

@@ -41,3 +41,37 @@ export const nvHoliday = (t: Date): boolean => {
   const thanks = nth(10, 4, 4);
   return fixed || (m === 0 && day === nth(0, 1, 3)) || (m === 1 && day === nth(1, 1, 3)) || (m === 4 && day === last(4, 1)) || (m === 8 && day === nth(8, 1, 1)) || (m === 9 && day === last(9, 5)) || (m === 10 && (day === thanks || day === thanks + 1));
 };
+
+// xs1 (E15): each state's own rule for a period whose last day falls on a weekend or a holiday. DeedOwl names the day the
+// rule points to and asterisks it: whether that rule reaches a given redemption period is a legal question.
+const nthDay = (y: number, mo: number, wd: number, n: number) => { const f = new Date(y, mo, 1).getDay(); return 1 + ((wd - f + 7) % 7) + (n - 1) * 7; };
+const lastDay = (y: number, mo: number, wd: number) => { const l = new Date(y, mo + 1, 0); return l.getDate() - ((l.getDay() - wd + 7) % 7); };
+const sameDay = (a: Date, y: number, mo: number, dd: number) => { const b = new Date(y, mo, dd); return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); };
+/** An Arizona holiday (A.R.S. 1-301): every Sunday, and the listed weekday holidays, with a Sunday one observed the
+ *  next Monday (1-301(B)) and a Saturday New Year's Day, Independence Day, Veterans' Day or Christmas the Friday before
+ *  (1-301(C)). (The Sunday-observed days, 1-301(D) to (F), are Sundays already.) */
+export const azHoliday = (t: Date): boolean => {
+  if (t.getDay() === 0) return true;
+  const y = t.getFullYear(); const m = t.getMonth(); const day = t.getDate();
+  const fixed = [[y, 0, 1], [y + 1, 0, 1], [y, 6, 4], [y, 10, 11], [y, 11, 25]].some(([yy, mo, dd]) => { const h = new Date(yy, mo, dd); const o = h.getDay() === 0 ? new Date(yy, mo, dd + 1) : h.getDay() === 6 ? new Date(yy, mo, dd - 1) : h; return sameDay(t, o.getFullYear(), o.getMonth(), o.getDate()) || sameDay(t, yy, mo, dd); });
+  return fixed || (m === 0 && day === nthDay(y, 0, 1, 3)) || (m === 1 && day === nthDay(y, 1, 1, 3)) || (m === 4 && day === lastDay(y, 4, 1)) || (m === 8 && day === nthDay(y, 8, 1, 1)) || (m === 9 && day === nthDay(y, 9, 1, 2)) || (m === 10 && day === nthDay(y, 10, 4, 4));
+};
+/** Easter Sunday (Gregorian), as [month0, day]. */
+const easter = (y: number): [number, number] => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), dd = ((h + l - 7 * m + 114) % 31) + 1; return [mo - 1, dd]; };
+/** A Utah legal holiday (Utah Code 63G-1-301(1), (2)): the fixed days (a Saturday one observed the Friday before, a Sunday
+ *  one the Monday after), the Monday and Thursday holidays, Good Friday, Juneteenth as observed, and every Sunday. */
+export const utHoliday = (t: Date): boolean => {
+  if (t.getDay() === 0) return true;
+  const y = t.getFullYear(); const m = t.getMonth(); const day = t.getDate();
+  const fixed = [[y, 0, 1], [y + 1, 0, 1], [y, 6, 4], [y, 6, 24], [y, 10, 11], [y, 11, 25]].some(([yy, mo, dd]) => { const h = new Date(yy, mo, dd); const o = h.getDay() === 0 ? new Date(yy, mo, dd + 1) : h.getDay() === 6 ? new Date(yy, mo, dd - 1) : h; return sameDay(t, o.getFullYear(), o.getMonth(), o.getDate()); });
+  const j = new Date(y, 5, 19); const jw = j.getDay(); const june = jw === 1 ? 19 : jw >= 2 && jw <= 5 ? 19 - (jw - 1) : jw === 6 ? 21 : 20;
+  const [em, ed] = easter(y); const gf = new Date(y, em, ed - 2);
+  return fixed || (m === 5 && day === june) || sameDay(t, gf.getFullYear(), gf.getMonth(), gf.getDate()) || (m === 0 && day === nthDay(y, 0, 1, 3)) || (m === 1 && day === nthDay(y, 1, 1, 3)) || (m === 4 && day === lastDay(y, 4, 1)) || (m === 8 && day === nthDay(y, 8, 1, 1)) || (m === 9 && day === nthDay(y, 9, 1, 2)) || (m === 10 && day === nthDay(y, 10, 4, 4));
+};
+/** A Texas legal holiday (Gov. Code 662.021): the national holidays of 662.003(a) and the state holidays of 662.003(b)(1)
+ *  to (6), on their own dates (Texas law moves none of them). */
+export const txHoliday = (t: Date): boolean => {
+  const y = t.getFullYear(); const m = t.getMonth(); const day = t.getDate();
+  const thanks = nthDay(y, 10, 4, 4);
+  return [[0, 1], [6, 4], [10, 11], [11, 25], [0, 19], [2, 2], [3, 21], [5, 19], [7, 27]].some(([mo, dd]) => m === mo && day === dd) || (m === 0 && day === nthDay(y, 0, 1, 3)) || (m === 1 && day === nthDay(y, 1, 1, 3)) || (m === 4 && day === lastDay(y, 4, 1)) || (m === 8 && day === nthDay(y, 8, 1, 1)) || (m === 10 && (day === thanks || day === thanks + 1));
+};

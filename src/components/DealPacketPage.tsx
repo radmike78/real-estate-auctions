@@ -14,7 +14,7 @@ import OwlNote from './OwlNote';
 import AdSpot from './AdSpot';
 import OwnedTracker from './OwnedTracker';
 import { useNoIndex } from '../lib/noindex';
-import { redeemedRowShown, redeemedRowEdit, redeemedWhoShown, rentWaitsForDeed, LIVE_IN_ASK, LIVE_IN_NOTE, LIVE_IN_YES, LIVE_IN_NO, eventFor, sidNextDayLaw, sidClosedNote, sidRowClosedNote, usualExact, nvLienDue, washoeOpenDay, lienPayLater, irsPastMonth, irsPayLater, irsPaidLate, irsMonthEnd, paidIn, lawWindowEnd, dayOf, windowTickWait, saleDayOdd, certificateFirst, lawRedemptionEnd, redeemedIn, fixRedemptionRows, redemptionMarkWait,  unpaidAfterSale, beforeDeed, beforeWhat, clarkWinnerPast, nvLienDueLikelyPassed, nvLienDueToday, paidAtWin, sealedBid, fillSealedDay, decideAnswered, recordParts, asksHome, voidByLaw, forCalendar, liveIn, setDealHome, sidState, trackerAsksHome, prettyDay, redeemingNow, wayOf, DEED_AFTER_WAIT, dealNextTask, finishedDeal, REDEEMED_ROW, setDealStage, soldOf, stageHint, stageOf, NO_SID_ROW, SID_STANDS_ROW, SID_VOID_ROW } from '../lib/dealStage';
+import { redeemedDeal, redeemedRowShown, redeemedRowEdit, redeemedWhoShown, rentWaitsForDeed, LIVE_IN_ASK, LIVE_IN_NOTE, LIVE_IN_YES, LIVE_IN_NO, eventFor, sidNextDayLaw, sidClosedNote, sidRowClosedNote, usualExact, nvLienDue, washoeOpenDay, lienPayLater, irsPastMonth, irsPayLater, irsPaidLate, irsMonthEnd, paidIn, lawWindowEnd, dayOf, windowTickWait, saleDayOdd, certificateFirst, lawRedemptionEnd, redeemedIn, fixRedemptionRows, redemptionMarkWait,  unpaidAfterSale, beforeDeed, beforeWhat, clarkWinnerPast, nvLienDueLikelyPassed, nvLienDueToday, paidAtWin, sealedBid, fillSealedDay, decideAnswered, recordParts, asksHome, voidByLaw, forCalendar, liveIn, setDealHome, sidState, trackerAsksHome, prettyDay, redeemingNow, wayOf, DEED_AFTER_WAIT, dealNextTask, finishedDeal, REDEEMED_ROW, setDealStage, soldOf, stageHint, stageOf, NO_SID_ROW, SID_STANDS_ROW, SID_VOID_ROW } from '../lib/dealStage';
 import { PROGRESS_EVENT } from '../lib/roadmapState';
 import { planNow } from '../lib/planNext';
 import TaskActions from './TaskActions';
@@ -295,10 +295,11 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
 
       <section className="deal-setup packet-section" aria-labelledby="packet-cash">
         {Head({ k: 'cash' })}
-        <label className="field">
+        {/* (xs1, CL35-5: a redeemed deal's note takes the amount's place, so no empty deposit field above it; a saved amount still shows) */}
+        {!(redeemedDeal(deal) && deal.kind !== 'lien' && !p.earnest) && <label className="field">
           <span>{deal.kind === 'listing' || deal.kind === 'reo' || deal.kind === 'short' ? 'Earnest money deposit' : (deal.kind === 'lien' ? (paidAtWin(deal) || ['closed', 'owned'].includes(stageOf(deal)) ? 'Certificate payment you made' : 'Certificate payment, due by the Treasurer’s deadline') : sealedBid(deal) && (['contract', 'closed', 'owned'].includes(stageOf(deal)) || (stageOf(deal) === 'passed' && paidAtWin(deal))) ? 'Full payment you sent with your sealed bid' : sealedBid(deal) && stageOf(deal) === 'passed' ? 'Full payment you planned to send with a sealed bid' : sealedBid(deal) ? 'Full payment, enclosed with your sealed bid (due by the notice’s deadline, usually 4 p.m. the day before the sale; the office is open Monday to Thursday except holidays, so if it’s closed that day the deadline may be earlier*)' : ['contract', 'closed', 'owned'].includes(stageOf(deal)) ? 'Bidder deposit you paid, if the sale required one' : 'Bidder deposit, if the sale requires one')}</span>
           <NumInput blank value={p.earnest} onValue={(n) => update({ earnest: n ?? 0 })} />
-        </label>
+        </label>}
         {(deal.kind === 'listing' || deal.kind === 'reo' || deal.kind === 'short') && <details><summary>{deal.state === 'TX' ? 'Separate fees and confirmed deposit credits' : 'Confirmed deposit credits'}</summary>
           {deal.state === 'TX' ? <p className="muted small">If your saved amount combined earnest money and an option fee, split them here. Enter only credits your title or escrow professional has confirmed. Include any uncredited fee once in your calculator’s acquisition costs; this field does not add it automatically.</p> : <p className="muted small">Enter only credits your title or escrow professional has confirmed toward closing.</p>}
           {deal.state === 'TX' && <label className="field"><span>Option fee, if applicable</span><NumInput blank max={1e9} value={p.optionFee} onValue={(n) => update({ optionFee: n ?? 0 })} /></label>}

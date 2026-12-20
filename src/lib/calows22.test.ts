@@ -130,7 +130,7 @@ describe('T30-F2: a CA HOA sold step on a weekend 90th day runs to the next cour
     expect(m8.t.label).toContain('so someone may still redeem until the next court day, Mar 8, 2027, today. The period’s last day, Mar 6, 2027, was a Saturday (CCP 12a*).'); // (calows25, CL34-2: no chain of colons)
     const m9 = read('h1', '2027-03-09T19:00:00Z');
     expect(m9.t.key).not.toBe('ca-hoa-sold');
-    expect(m9.t.label).toMatch(/^The redemption period ended 3 days ago \(Mar 6, 2027\)/);
+    expect(m9.t.label).toMatch(/^The redemption period ended yesterday \(Mar 8, 2027, to be safe\*; its last day was Mar 6, 2027\)/ /* (xs1, CL35-1) */);
   });
   it('sold on the Sunday after: inside the extended period; a weekday end is unchanged', () => {
     const r = seed({ id: 'h2', kind: 'hoa', stage: 'owned' }, sale('2026-12-06'), '2027-03-08', soldOwned('h2', '2026-12-07', '2027-03-07'));

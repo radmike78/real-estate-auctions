@@ -2709,7 +2709,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       label: "Freddie Mac (HomeSteps)",
-      value: "First Look: during a home’s first 30 days in the MLS, it is reserved for owner-occupants, some nonprofits and public entities. Investors can offer after that"
+      value: "First Look: during a home’s first 30 days in the MLS, it is reserved for owner-occupants, some nonprofits and public entities. Investors can offer after that. First Look doesn’t cover multi-family homes, vacant land or homes with known extreme environmental conditions, so investors can offer on those as soon as they’re listed. Freddie Mac’s First Look page doesn’t say whether a 2-to-4-unit home counts as multi-family*: the MLS listing shows whether a home is in First Look, and your agent can ask the HomeSteps listing agent."
     },
     {
       label: "Condition",
@@ -3535,7 +3535,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       label: "Freddie Mac (HomeSteps)",
-      value: "First Look: for the first 30 days a home is listed in the MLS, only owner-occupants, public entities and certain non-profits can buy. Investors can offer after that."
+      value: "First Look: for the first 30 days a home is listed in the MLS, only owner-occupants, public entities and certain non-profits can buy. Investors can offer after that. First Look doesn’t cover multi-family homes, vacant land or homes with known extreme environmental conditions, so investors can offer on those as soon as they’re listed. Freddie Mac’s First Look page doesn’t say whether a 2-to-4-unit home counts as multi-family*: the MLS listing shows whether a home is in First Look, and your agent can ask the HomeSteps listing agent."
     },
     {
       label: "HUD homes",

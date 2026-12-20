@@ -78,7 +78,8 @@ describe('T22-F1: Deed recorded on California sales with no redemption', () => {
     expect(stageHint('closed', h.d)).toMatch(/^You have the recorded deed/);
     for (const [state, county] of [['AZ', 'Maricopa'], ['UT', 'Salt Lake'], ['TX', 'Harris']] as const) {
       const o = seed({ id: `t${state}`, kind: 'trustee', stage: 'closed', plan: 'rent', state, county }, [row('Sale day', '2026-06-01', true)], '2026-12-05');
-      expect(stageHint('closed', o.d)).toBe('The deed is yours: check redemption, possession and title before you remodel.');
+      // (xs1, E5: no owner redemption after these trustee sales either, under the "No redemption" rule they start with.)
+      expect(stageHint('closed', o.d)).toBe('The deed is yours: check possession and title before you remodel.');
     }
   });
 });

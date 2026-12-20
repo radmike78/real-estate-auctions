@@ -1,5 +1,5 @@
 import { clearsOnPostpone, loadPacket, RECORDED_ROWS, renameMerged, sameDate, sidPayee, sidSamePayee, sidTail, SID_NOTE, sidUntidy, type PacketData } from '../lib/dealPacket';
-import { dayOf, DEED_AFTER_WAIT, DEED_ROWS, prettyDay, setDealStage, type PlanTask, withRow } from '../lib/dealStage';
+import { dayOf, DEED_AFTER_WAIT, DEED_ROWS, prettyDay, REDEEMED_ROW, savedStageOf, setDealStage, type PlanTask, withRow } from '../lib/dealStage';
 import { loadDeals } from '../lib/analyze';
 import { markDealStepDone } from '../lib/roadmapState';
 import { pressGuard } from '../lib/pressGuard';
@@ -97,7 +97,8 @@ export default function TaskActions({ task, dealId, edit, after, big = false }: 
       {task.advance2 && (
         <button type="button" className="btn btn-secondary" onClick={(e) => { if (!press(step)) return;
           const el = e.currentTarget;
-          if (add) edit((p) => ({ ...p, dates: withRow(p.dates, add) }));
+          // (xs1, T35-F2: the redemption row remembers the stage the deal had, so its Undo can put it back there.)
+          if (add) { const from = add.what === REDEEMED_ROW ? savedStageOf(dealId) : ''; edit((p) => ({ ...p, dates: withRow(p.dates, add).map((x) => (from && !x.own && x.what === add.what && !x.from ? { ...x, from } : x)) })); }
           setDealStage(dealId, task.advance2!.stage);
           after(el, task.advance2!.stage === 'passed');
         }}>{task.advance2.label}</button>
