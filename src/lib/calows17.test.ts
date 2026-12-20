@@ -112,7 +112,7 @@ describe('T25-F1 and CL25-3: a sold deal after its answer keeps a sold step', ()
     const r = seed({ id: 'n1', kind: 'court', stage: 'owned', plan: 'flip' }, nocert('2026-10-01'), '2026-12-10', soldOwned('n1', '2026-10-02', '2026-12-01'));
     const no = press(r, NO_LABEL);
     expect(no.t.key).toBe('ca-court-sold-no');
-    expect(no.t.label).toBe('Get your deed of sale for 7 Elm St from the levying officer (usually the sheriff) if you don’t have it (CCP 701.660), then ask your attorney whether your buyer needs anything more from you*');
+    expect(no.t.label).toBe('Get your deed of sale for 7 Elm St from the levying officer (usually the sheriff) if you don’t have it (CCP 701.660). Then ask your attorney whether your buyer needs anything more from you*');
     expect(labels(no)).toEqual(['I have the deed of sale: mark it handled']);
     expect(stageHint('owned', no.d)).toBe('You sold it on Dec 1, 2026, and the sale had no redemption period: get your deed of sale if you don’t have it. See the next step, below.');
     expect(surfaces(no)).not.toMatch(/Find your next property|Renting or holding/);
