@@ -79,7 +79,8 @@ describe('T22-F1: Deed recorded on California sales with no redemption', () => {
     for (const [state, county] of [['AZ', 'Maricopa'], ['UT', 'Salt Lake'], ['TX', 'Harris']] as const) {
       const o = seed({ id: `t${state}`, kind: 'trustee', stage: 'closed', plan: 'rent', state, county }, [row('Sale day', '2026-06-01', true)], '2026-12-05');
       // (xs1, E5: no owner redemption after these trustee sales either, under the "No redemption" rule they start with.)
-      expect(stageHint('closed', o.d)).toBe('The deed is yours: check possession and title before you remodel.');
+      // (X1c, CX3-F6: the United States' 120-day right after a junior federal tax lien was wiped out, 26 U.S.C. 7425(d).)
+      expect(stageHint('closed', o.d)).toBe('The deed is yours: check possession and title before you remodel. If the sale wiped out a junior federal tax lien, the United States can still redeem for 120 days (26 U.S.C. 7425(d)): ask your title company.');
     }
   });
 });

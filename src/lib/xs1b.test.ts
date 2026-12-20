@@ -70,7 +70,8 @@ describe('X1b TX1-F2: an Arizona or Utah court redemption end on a closed day te
     expect(wait(r)).toBe('Wait out 7 Elm St’s redemption period until Dec 5, 2026, a Saturday, or the next business day, Dec 7, 2026, if Utah Code 68-3-7(2) applies*');
     expect(dealPacketText(r.d, r.p, r.now)).toContain('Next: Redemption period ends, tomorrow: someone may still redeem until Dec 5, 2026, a Saturday, or the next business day, Dec 7, 2026, if Utah Code 68-3-7(2) applies*.');
     r = ut('2026-12-07');
-    expect(r.t.label).toBe('The redemption period’s last day, Dec 5, 2026, was a Saturday, so it may run to the next business day, Dec 7, 2026, today (Utah Code 68-3-7(2); whether it applies to a redemption is a legal question*). After that day, ask the sheriff’s civil office in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed.');
+    // (X1c, CLX3-4: led by what to do and when; CX3-F2: the accounting extension, URCP 69C(i)(2).)
+    expect(r.t.label).toBe('Wait until after today, Dec 7, 2026, to ask whether anyone redeemed 7 Elm St: the redemption period’s last day, Dec 5, 2026, was a Saturday, so it may run to the next business day, Dec 7, 2026, today (Utah Code 68-3-7(2); whether it applies to a redemption is a legal question*). After that day, ask the sheriff’s civil office in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed. If someone served you a written request for an accounting of rents before the period ended, it runs until 7 days after you serve the accounting (URCP 69C(i)(2)).');
     expect(r.t.wait).toBe(true);
     expect(wait(r)).toBe('Wait out 7 Elm St’s redemption period until the next business day, Dec 7, 2026, today. The period’s last day, Dec 5, 2026, was a Saturday (Utah Code 68-3-7(2)*).');
     expect(stageHint(stageOf(r.d), r.d)).toBe('The redemption period’s last day, Dec 5, 2026, was a Saturday, so it may run to Dec 7, 2026, today*: after that day, find out whether anyone redeemed, then get the deed.');
@@ -88,7 +89,7 @@ describe('X1b TX1-F2: an Arizona or Utah court redemption end on a closed day te
   });
   it('Arizona: a Sunday end', () => {
     const r = az('2026-12-07');
-    expect(r.t.label.startsWith('The redemption period’s last day, Dec 6, 2026, was a Sunday, a holiday under Arizona law, so it may run to the next day that isn’t a holiday, Dec 7, 2026, today (A.R.S. 1-243(A), 1-301; whether it applies to a redemption is a legal question*). After that day,')).toBe(true);
+    expect(r.t.label.startsWith('Wait until after today, Dec 7, 2026, to ask whether anyone redeemed 7 Elm St: the redemption period’s last day, Dec 6, 2026, was a Sunday, a holiday under Arizona law, so it may run to the next day that isn’t a holiday, Dec 7, 2026, today (A.R.S. 1-243(A), 1-301; whether it applies to a redemption is a legal question*). After that day,')).toBe(true); // (X1c, CLX3-4)
     expect(r.t.wait).toBe(true);
     expect(wait(az('2026-12-05'))).toBe('Wait out 7 Elm St’s redemption period until Dec 6, 2026, a Sunday (a holiday under Arizona law), or the next day that isn’t a holiday, Dec 7, 2026, if A.R.S. 1-243(A) applies*');
     expect(az('2026-12-08').t.label.startsWith('The redemption period ended yesterday (Dec 7, 2026, to be safe*; its last day was Dec 6, 2026)')).toBe(true);
@@ -101,7 +102,8 @@ describe('X1b TX1-F3 and TX1-F4: a deal sold while its redemption period runs', 
     ['NV', 'hoa', 'a Nevada HOA foreclosure sale is subject to redemption for 60 days (NRS 116.31166(3)), so someone may still redeem until Jul 31, 2026.'],
     ['NV', 'irs', 'an IRS sale is subject to redemption for 180 days (26 U.S.C. 6337(b)), so someone may still redeem until Nov 28, 2026.'],
     ['CA', 'irs', '(26 U.S.C. 6337(b))'], ['AZ', 'irs', '(26 U.S.C. 6337(b))'], ['UT', 'irs', '(26 U.S.C. 6337(b))'], ['TX', 'irs', '(26 U.S.C. 6337(b))'],
-    ['AZ', 'court', 'an Arizona sheriff’s sale is subject to redemption (A.R.S. 12-1282), so someone may still redeem until Dec 1, 2026.'],
+    // (X1c, TX2-F3: the owner's period, then the junior lien creditors' 5-day turns, A.R.S. 12-1282(C).)
+    ['AZ', 'court', 'an Arizona sheriff’s sale is subject to redemption (A.R.S. 12-1282), so the former owner may still redeem until Dec 1, 2026, then each junior lien creditor in turn, 5 days each (A.R.S. 12-1282(C)).'],
     ['UT', 'court', 'a Utah sheriff’s sale is subject to redemption for 180 days (URCP 69C(d)), so someone may still redeem until Nov 28, 2026, a Saturday, or the next business day, Nov 30, 2026, if Utah Code 68-3-7(2) applies*.'],
     ['TX', 'taxSale', '(Tax Code 34.21(a)), so the former owner may still redeem until Jun 5, 2028.'],
     ['TX', 'hoa', '(Property Code 209.011(b)), so someone may still redeem until Dec 28, 2026. Texas law bars a transfer during the redemption period to anyone but a redeeming owner (Property Code 209.011(c)).'],

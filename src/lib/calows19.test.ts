@@ -82,17 +82,17 @@ describe('C27-F1: Farmworkers Day as the Judicial Council observes it', () => {
   });
   it('the CCP 12a note: an HOA end on Fri Apr 9, 2027 runs to Mon Apr 12; one on Wed Mar 31, 2027 (calows20) to Thu Apr 1', () => {
     const a = seed({ id: 'f1', kind: 'hoa', stage: 'closed' }, sale('2027-01-09'), '2027-04-10');
-    expect(a.t.label).toBe('The redemption period’s last day, Apr 9, 2027, was a court holiday, so it may run to the next court day, Apr 12, 2027 (CCP 12a; whether it applies is a legal question*). DeedOwl doesn’t work out Lunar New Year, Diwali, the two Eids or days the Governor or President appoints: if the end, or the day it would move to, falls on one, it may move later, so confirm it with whoever ran the sale*. After that day, ask the HOA’s foreclosure agent in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed.'); // (calows24, C32-F2; calows25, CL34-4: before what to mark)
+    expect(a.t.label).toBe('The redemption period for 7 Elm St may run to Apr 12, 2027: wait until after that day before you mark that no one redeemed. Its last day, Apr 9, 2027, was a court holiday, so it may run to the next court day, Apr 12, 2027 (CCP 12a; whether it applies is a legal question*). DeedOwl doesn’t work out Lunar New Year, Diwali, the two Eids or days the Governor or President appoints: if the end, or the day it would move to, falls on one, it may move later, so confirm it with whoever ran the sale*. After that day, ask the HOA’s foreclosure agent in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed.'); // (calows24, C32-F2; calows25, CL34-4: before what to mark)
     expect(read('f1', '2027-04-13T19:00:00Z').t.label).toMatch(/^The redemption period ended yesterday \(Apr 12, 2027, to be safe\*; its last day was Apr 9, 2027\)/ /* (xs1, CL35-1) */);
     const b = seed({ id: 'f2', kind: 'hoa', stage: 'closed' }, sale('2026-12-31'), '2027-04-01');
-    expect(b.t.label).toBe('The redemption period’s last day, Mar 31, 2027, was Farmworkers Day (Gov. Code 6700), so it may run to the next court day, Apr 1, 2027, today (CCP 12a; the courts close for it on Apr 9, 2027, so whether it applies is a legal question*). DeedOwl doesn’t work out Lunar New Year, Diwali, the two Eids or days the Governor or President appoints: if the end, or the day it would move to, falls on one, it may move later, so confirm it with whoever ran the sale*. After that day, ask the HOA’s foreclosure agent in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed.'); // (calows24, C32-F2)
+    expect(b.t.label).toBe('The redemption period for 7 Elm St may still run today, Apr 1, 2027: wait until after today before you mark that no one redeemed. Its last day, Mar 31, 2027, was Farmworkers Day (Gov. Code 6700), so it may run to the next court day, Apr 1, 2027, today (CCP 12a; the courts close for it on Apr 9, 2027, so whether it applies is a legal question*). DeedOwl doesn’t work out Lunar New Year, Diwali, the two Eids or days the Governor or President appoints: if the end, or the day it would move to, falls on one, it may move later, so confirm it with whoever ran the sale*. After that day, ask the HOA’s foreclosure agent in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed.'); // (calows24, C32-F2)
   });
 });
 
 describe('C27-F2 and CL27-2: the pick window’s words', () => {
   it('“with interest and costs”, and the pick named as earlier, on every surface', () => {
     const r = seed({ id: 'w1', kind: 'court', stage: 'owned' }, [...nocert('2026-06-01'), YES('2026-06-07'), ASKED('2026-12-10')], '2026-12-19', { ...pick('w1'), ...soldOwned('w1', '2026-06-02', '2026-11-01') });
-    expect(r.t.label).toBe(`The redemption period ended on Sep 1, 2026 (3 months) ${PICK}, or runs until Jun 1, 2027 (1 year) if not: ask the sheriff’s civil office in writing which applies and whether anyone redeemed, then press the answer that fits once they answer.`);
+    expect(r.t.label).toBe(`Ask the sheriff’s civil office in writing which period applies to 7 Elm St and whether anyone redeemed: the redemption period ended on Sep 1, 2026 (3 months) ${PICK}, or runs until Jun 1, 2027 (1 year) if not. Then press the answer that fits once they answer.`); // (X1c, item 20)
     expect(datesLines(r)).toContain(`Sep 1, 2026: Redemption period ends ${PICK}; if not, Jun 1, 2027 — see Your next action`);
     expect(surfaces(r)).not.toMatch(/in Fix and sell\)|pick in Fix and sell|judgment \(your/);
   });
@@ -148,7 +148,7 @@ describe('T27-F4 and CL27-3: Key dates gives both ends', () => {
   it('after the 1-year end: “has ended”, with both dates, on the step, stage line, row and (unsold) Next line', () => {
     const r = seed({ id: 'k2', kind: 'court', stage: 'owned' }, [...nocert('2026-10-01'), YES('2026-10-07'), ASKED('2026-12-10')], '2027-10-05', { ...pick('k2'), ...soldOwned('k2', '2026-10-02', '2026-12-01') });
     const both = `on Jan 1, 2027 ${PICK}, or on Oct 1, 2027 if not`;
-    expect(r.t.label).toBe(`The redemption period has ended, ${both}: ask the sheriff’s civil office in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed.`);
+    expect(r.t.label).toBe(`Ask the sheriff’s civil office in writing whether anyone redeemed 7 Elm St: the redemption period has ended, ${both}. If no one did, mark it handled and ask for the deed.`); // (X1c, item 20)
     expect(stageHint('owned', r.d)).toBe(`The redemption period has ended, ${both}: find out whether anyone redeemed, then get the deed.`);
     expect(datesLines(r)).toContain(`Jan 1, 2027: Redemption period ends ${PICK}; if not, Oct 1, 2027 — ended`);
     expect(surfaces(r)).not.toMatch(/ended \d+ days? ago/);
@@ -168,7 +168,7 @@ describe('T27-F4 and CL27-3: Key dates gives both ends', () => {
 describe('T27-F5 and CL27-1: the CCP 12a note', () => {
   it('pick window, answered: named as the 3-month end, before what to ask and press', () => {
     const r = seed({ id: 'n1', kind: 'court', stage: 'owned' }, [...nocert('2026-06-05'), YES('2026-06-08'), ASKED('2026-09-08')], '2026-09-08', { ...pick('n1'), ...soldOwned('n1', '2026-06-06', '2026-08-01') });
-    expect(r.t.label).toBe(`The redemption period’s last day fell on Sep 5, 2026 (3 months) ${PICK}, or falls on Jun 5, 2027 (1 year) if not. If it was 3 months, its last day, Sep 5, 2026, was a Saturday, so it may run to the next court day, Sep 8, 2026, today (CCP 12a; whether it applies is a legal question*). After that day, ask the sheriff’s civil office in writing which applies and whether anyone redeemed, then press the answer that fits once they answer.`);
+    expect(r.t.label).toBe(`Wait until after today, Sep 8, 2026, to ask which period applies to 7 Elm St: the redemption period’s last day fell on Sep 5, 2026 (3 months) ${PICK}, or falls on Jun 5, 2027 (1 year) if not. If it was 3 months, its last day, Sep 5, 2026, was a Saturday, so it may run to the next court day, Sep 8, 2026, today (CCP 12a; whether it applies is a legal question*). After that day, ask the sheriff’s civil office in writing which applies and whether anyone redeemed, then press the answer that fits once they answer.`);
   });
   it('the sold question-open step: well under its old length', () => {
     const r = seed({ id: 'n2', kind: 'court', stage: 'owned' }, nocert('2026-03-06'), '2027-03-08', soldOwned('n2', '2026-03-07', '2026-11-01'));

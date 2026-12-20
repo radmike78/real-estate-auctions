@@ -139,7 +139,7 @@ describe('CL25-6, CL25-1, C25-F2, C25-F3 and CL25-4: the sold step', () => {
   it('the question first, each outcome in its button’s order, no comparison while the period runs', () => {
     const r = seed({ id: 's1', kind: 'court', stage: 'owned' }, nocert('2026-06-01'), '2026-12-10', soldOwned('s1', '2026-06-02', '2026-11-01'));
     expect(r.t.label).toBe(`Check the notice of sale for 7 Elm St: does it say the sale was subject to redemption? If it doesn’t, the sale had no redemption period: get your deed of sale from the levying officer if you don’t have it (CCP 701.660). If it does, someone may still redeem until the period ends (${WORDS}): ask your attorney what that means for your buyer’s title*.`);
-    expect(labels(r)).toEqual([NO_LABEL, 'It says the sale was subject to redemption: mark it']);
+    expect(labels(r)).toEqual([NO_LABEL, 'It says the sale was subject to redemption: mark it', /* (X1c, TX2-F2) */ 'Someone redeemed it after I sold it: settle the money']);
     const c = seed({ id: 's2', kind: 'court', stage: 'owned' }, cert('2026-10-01', '2026-10-06'), '2026-12-10', soldOwned('s2', '2026-10-02', '2026-12-01'));
     expect(c.t.label).toBe(`Ask your attorney what your sale of 7 Elm St on Dec 1, 2026 means for your buyer’s title*. ${CERT}: someone may still redeem until the period ends (${WORDS}; your certificate of sale states which, CCP 729.040(c)(3)).`);
   });

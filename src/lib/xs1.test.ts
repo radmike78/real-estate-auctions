@@ -79,7 +79,8 @@ describe('E1: Arizona and Utah court sales give a certificate of sale first', ()
     expect(wait.produces).toContain('credited against the redemption price, 69C(i)');
     // (Utah gives the purchaser the rents from the sale, so the rent record doesn't wait for the deed.)
     expect(rentWaitsForDeed(r.d)).toBe(false);
-    expect(rentWaitsForDeed({ ...r.d, state: 'AZ' })).toBe(true);
+    // (X1c, CX3-F1: nor an Arizona one: A.R.S. 12-1288(A) gives the purchaser the rents too, credited against the redemption money.)
+    expect(rentWaitsForDeed({ ...r.d, state: 'AZ' })).toBe(false);
     expect(dateGuide(r.d).find((g) => g.what === 'Certificate of sale recorded')?.why).toBe('Utah Rule of Civil Procedure 69B(i)');
   });
   it('a saved “Deed or certificate recorded” row counts as the certificate row (no row renamed)', () => {
@@ -174,7 +175,7 @@ describe('E5, E10, E11: no-redemption wording, the Texas rescission window, offi
   it('trustee sales with no owner redemption, and a Utah tax sale', () => {
     for (const st of ['AZ', 'UT', 'TX'] as const) {
       const r = seed({ id: `n${st}`, kind: 'trustee', state: st, stage: 'closed' }, [row('Sale day', '2026-06-01', true), row('Payment deadline', '2026-06-01', true), row('Deed recorded', '2026-06-03', true)], '2026-12-05');
-      expect(stageHint('closed', r.d), st).toBe('The deed is yours: check possession and title before you remodel.');
+      expect(stageHint('closed', r.d), st).toBe('The deed is yours: check possession and title before you remodel. If the sale wiped out a junior federal tax lien, the United States can still redeem for 120 days (26 U.S.C. 7425(d)): ask your title company.'); // (X1c, CX3-F6)
       expect(labels(r, 'closed'), st).toContain('Check possession and title insurance for 7 Elm St before you remodel');
     }
     const ut = seed({ id: 'nt', kind: 'taxSale', state: 'UT', stage: 'closed' }, [...sale('2026-05-20'), row('Deed or certificate recorded', '2026-08-01', true)], '2026-12-05');

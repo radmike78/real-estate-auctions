@@ -192,7 +192,7 @@ export default function PlanNext({ variant, helper }: { variant: 'plan' | 'home'
         {owedAfterPass().filter((x) => x.id !== deal?.id).map((x) => <p key={x.id} className="caution" role="note">You passed {x.name || 'a property'} after winning it, and the payment isn’t marked paid: ask {sellerName(x.kind, x.state)} and an attorney what you may owe. <a href={`#/deals/packet/${x.id}`}>Open its deal packet&nbsp;→</a></p>)}
         <div className={`plan-now-task${task.urgent ? ' urgent' : ''}`}>
           <p className="plan-now-k">{nextLabel}</p>
-          {(() => { const [head, rest] = taskHeadParts(task.label, deal?.name, deal?.state); return <><h3>{head}</h3>{rest && <p className="plan-now-detail">{rest}</p>}</>; })()}
+          {(() => { const [head, rest] = taskHeadParts(task.label, deal?.name, deal?.state, task.headSplit); return <><h3>{head}</h3>{rest && <p className="plan-now-detail">{rest}</p>}</>; })()}
           <p className="plan-now-produces"><strong>You’ll have:</strong> {task.produces}.</p>
           <div className="plan-now-actions">
             {!(task.answer && deal) && <ContinueButton task={task} dealId={deal?.id} onPlan={onPlan} label={planStarted(now) ? undefined : 'Start'} />}

@@ -163,7 +163,7 @@ const TX_DOCS: Partial<Record<SaleKindKey, SaleDoc[]>> = {
     { name: 'The recorded declaration', check: 'It decides which law applies: a subdivision (Chapter 209) or a condominium (Chapter 82). A townhome can be either, and the name or look of the building doesn’t tell you.' },
     TITLE_SEARCH,
     FUNDS,
-    { name: 'The foreclosure deed, and the redemption deadline', check: 'Subdivision: the owner, or a lender after 90 days, can redeem until 180 days after the HOA mails notice of the sale, and you can’t sell to anyone else until then (209.011). Condominium: the owner can redeem until 90 days after the sale and repays your bid plus 6% a year (82.113). Hold off on remodeling until it ends.' },
+    { name: 'The foreclosure deed, and the redemption deadline', check: 'Subdivision: the owner, or a lender after 90 days, can redeem until 180 days after the HOA mails notice of the sale, and you can’t sell to anyone else until then (209.011). Condominium: the owner can redeem until 90 days after the sale and repays your bid plus 6% a year, and you can’t sell to anyone else until then either (82.113(g)). Hold off on remodeling until it ends.' },
   ],
   sheriff: [
     NOTICE,

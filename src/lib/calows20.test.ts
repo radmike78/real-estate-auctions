@@ -77,7 +77,7 @@ describe('CL28-1: the pick window’s answers, side by side', () => {
     expect(labels(r)).toEqual([THREE, ONE_YEAR('Jun 1, 2027'), 'Someone redeemed it after I sold it: settle the money']);
     expect(classes(r)).toEqual(['btn btn-secondary', 'btn btn-secondary', 'btn btn-secondary']);
     // (the text names them in the same order: which period applies, then whether anyone redeemed)
-    expect(r.t.label).toMatch(/ended on Sep 1, 2026 \(3 months\) if .*, or runs until Jun 1, 2027 \(1 year\) if not: .*which applies and whether anyone redeemed/);
+    expect(r.t.label).toMatch(/which period applies to 7 Elm St and whether anyone redeemed: the redemption period ended on Sep 1, 2026 \(3 months\) if .*, or runs until Jun 1, 2027 \(1 year\) if not\./); // (X1c, item 20)
   });
   it('question open: “The notice doesn’t say so” stays last', () => {
     const r = seed({ id: 'a2', kind: 'court', stage: 'owned' }, nocert('2026-06-01'), '2026-12-19', { ...pick('a2'), ...soldOwned('a2', '2026-06-02', '2026-11-01') });
@@ -101,12 +101,12 @@ describe('C28-F1: Mar 31, 2027 and Apr 9, 2027 both count', () => {
   });
   it('a court 1-year end on Wed Mar 31, 2027: the asterisked note, naming both days', () => {
     const r = seed({ id: 'h1', kind: 'court', stage: 'owned' }, [...nocert('2026-03-31'), YES('2026-04-01'), row(PAID_NO, '2026-04-02', true, 'The sheriff’s civil office')], '2027-04-01', owned('h1', '2026-04-01'));
-    expect(r.t.label).toBe('The redemption period’s last day, Mar 31, 2027, was Farmworkers Day (Gov. Code 6700), so it may run to the next court day, Apr 1, 2027, today (CCP 12a; the courts close for it on Apr 9, 2027, so whether it applies is a legal question*). After that day, ask the sheriff’s civil office in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed.');
+    expect(r.t.label).toBe('The redemption period for 7 Elm St may still run today, Apr 1, 2027: wait until after today before you mark that no one redeemed. Its last day, Mar 31, 2027, was Farmworkers Day (Gov. Code 6700), so it may run to the next court day, Apr 1, 2027, today (CCP 12a; the courts close for it on Apr 9, 2027, so whether it applies is a legal question*). After that day, ask the sheriff’s civil office in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed.');
     expect(read('h1', '2027-04-02T19:00:00Z').t.label).toMatch(/^The redemption period ended 2 days ago \(Mar 31, 2027\)/);
   });
   it('an end on Fri Apr 9, 2027 still runs to Mon Apr 12', () => {
     const a = seed({ id: 'h2', kind: 'hoa', stage: 'closed' }, sale('2027-01-09'), '2027-04-10');
-    expect(a.t.label).toMatch(/^The redemption period’s last day, Apr 9, 2027, was a court holiday, so it may run to the next court day, Apr 12, 2027 \(CCP 12a/);
+    expect(a.t.label).toMatch(/^The redemption period for 7 Elm St may run to Apr 12, 2027: wait until after that day before you mark that no one redeemed\. Its last day, Apr 9, 2027, was a court holiday, so it may run to the next court day, Apr 12, 2027 \(CCP 12a/);
   });
 });
 

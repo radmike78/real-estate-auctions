@@ -254,7 +254,7 @@ describe('the deal packet', () => {
     expect(shortestRedemptionWords({ state: 'CA', kind: 'court' })).toBe('');
     // When the owner's period starts: Utah's sheriff's sale from the sale (URCP 69C), a Texas tax sale from the deed.
     localStorage.removeItem('fsf.bid.analyzed-d1.v1');
-    expect(dateGuide({ ...deal, state: 'UT', kind: 'court' }).find((g) => g.what === 'Redemption period ends')).toMatchObject({ when: '180 days after the sale (a Saturday, Sunday or legal holiday end moves to the next business day, Utah Code 68-3-7).', why: 'Utah Rule of Civil Procedure 69C(d), (e), (h), (i)' }); // (xs1, E1)
+    expect(dateGuide({ ...deal, state: 'UT', kind: 'court' }).find((g) => g.what === 'Redemption period ends')).toMatchObject({ when: '180 days after the sale (a Saturday, Sunday or legal holiday end moves to the next business day, Utah Code 68-3-7), or later after a written request for an accounting of rents (69C(i)(2)).', why: 'Utah Rule of Civil Procedure 69C(d), (e), (h), (i)' }); // (xs1, E1)
     expect(dateGuide({ ...deal, state: 'TX', kind: 'taxSale' }).find((g) => g.what === 'Redemption period ends')?.when).toMatch(/counted from the day your deed is recorded/);
     expect(dateGuide({ ...deal, state: 'CA', kind: 'trustee' }).map((g) => g.what)).toEqual(expect.arrayContaining(['Intent-to-bid window ends', 'Eligible bid deadline (45 days)']));
     // A Nevada SID lien: when you may act, and when the certificate expires (NRS 271.595).
