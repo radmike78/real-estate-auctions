@@ -131,6 +131,10 @@ describe('E2: Texas tax and HOA sales: the deed first, then the owner’s redemp
     expect(w.produces).toContain('you can’t sell it to anyone but a redeeming owner (209.011(c))');
     const c = seed({ id: 't5', kind: 'hoa', state: 'TX', stage: 'closed', plan: 'flip' }, [...sale(), row('Deed or certificate recorded', '2026-06-05', true)], '2026-06-10', pick('t5', 'TX', 'hoa', 'txHoaCondo', { redemptionMonths: 3, redemptionRatePct: 6 }));
     expect(txRedemptionEnd(c.d, c.p).end).toBe('2026-08-31');
+    // (A condominium sale: Property Code 82.113(g) has no transfer bar, so none is claimed.)
+    const cw = stageTasks(c.d, 'closed', c.p, c.now).find((t) => t.key === 'redemption-wait')!;
+    expect(cw.produces).not.toContain('anyone but a redeeming owner');
+    expect(cw.produces).toContain('remodeling puts that money at risk if the owner redeems*');
   });
 });
 
