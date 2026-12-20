@@ -65,6 +65,7 @@ const ASKED = (on: string) => row('Asked my attorney about my buyer’s title', 
 const datesLines = (r: R) => packetSections(r.d, r.p, r.now).find((s) => s.key === 'dates')!.lines;
 const surfaces = (r: R) => [stageHint(r.d.stage ?? 'owned', r.d), r.t.label, datesLines(r).join('\n'), dealPacketText(r.d, r.p, r.now), nextAction(r.d, r.p, r.now).text].join('\n');
 const REDEEMED = 'Someone redeemed it: collect the payoff';
+const REDEEMED_SOLD = 'Someone redeemed it after I sold it: settle the money'; // (calows24, T32-F2: a sold California court or HOA deal)
 
 afterEach(() => { delete (globalThis as unknown as { window?: unknown }).window; });
 
@@ -164,10 +165,10 @@ describe('T30-F3 and CL30-4: a deal sold before its deed, with no deed date yet'
 describe('C30-F2 and CL30-3: a sold deal that was redeemed', () => {
   it('court: the money goes to the purchaser; whether that is the reader or the buyer is the attorney’s question', () => {
     const r = seed({ id: 'r1', kind: 'court', stage: 'owned' }, nocert('2026-06-01'), '2026-12-19', { ...pick('r1'), ...soldOwned('r1', '2026-06-02', '2026-11-01') });
-    const a = press(r, REDEEMED);
+    const a = press(r, REDEEMED_SOLD);
     expect(a.t.label).toBe('Settle the redemption money for 7 Elm St. Someone redeemed it after you sold it on Nov 1, 2026, which ends your buyer’s ownership: ask your attorney now whether the redemption money is yours or your buyer’s, and what you owe your buyer*');
     expect(a.t.produces).toMatch(/^the redemption money settled as your attorney advises, with a receipt\. /);
-    expect(a.t.produces).toContain('The person who redeemed deposits it with the levying officer (usually the sheriff), who pays it to the purchaser, and a certificate of redemption is recorded (CCP 729.060, 729.080(b)). Ask the sheriff’s civil office when it will be paid.');
+    expect(a.t.produces).toContain('The person who redeemed deposits it with the levying officer (usually the sheriff), who pays it to the purchaser at the sheriff’s sale (you, on its records), and a certificate of redemption is recorded (CCP 729.060, 729.080(b)). Ask the sheriff’s civil office when it will be paid.');
     expect(a.t.produces).not.toMatch(/your price|passes it on to you/);
     expect(labels(a)[0]).toBe('The redemption money for 7 Elm St is settled: mark it finished');
     expect(a.p.dates.find((x) => x.what === 'Redemption money collected')!.who).toBe('The levying officer (usually the sheriff), who holds the redemption money');
@@ -180,7 +181,7 @@ describe('C30-F2 and CL30-3: a sold deal that was redeemed', () => {
   });
   it('HOA: the trustee who ran the sale; unsold deals keep “your price” and “I was repaid”', () => {
     const h = seed({ id: 'r2', kind: 'hoa', stage: 'owned' }, sale('2026-11-01'), '2027-02-02', soldOwned('r2', '2026-11-02', '2026-12-01'));
-    const a = press(h, REDEEMED);
+    const a = press(h, REDEEMED_SOLD);
     expect(a.t.produces).toContain('deposits it with the trustee who ran the sale*, who pays it to the purchaser');
     const u = seed({ id: 'r3', kind: 'court', stage: 'closed' }, [...nocert('2025-06-01'), YES('2025-06-07'), row('Sale proceeds: not confirmed to cover the debt (1-year redemption)', '2025-06-08', true, 'Me')], '2026-12-10');
     const ua = press(u, REDEEMED);

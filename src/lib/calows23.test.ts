@@ -65,6 +65,7 @@ const ASKED = (on: string) => row('Asked my attorney about my buyer’s title', 
 const datesLines = (r: R) => packetSections(r.d, r.p, r.now).find((s) => s.key === 'dates')!.lines;
 const surfaces = (r: R) => [stageHint(r.d.stage ?? 'owned', r.d), r.t.label, datesLines(r).join('\n'), dealPacketText(r.d, r.p, r.now), nextAction(r.d, r.p, r.now).text].join('\n');
 const REDEEMED = 'Someone redeemed it: collect the payoff';
+const REDEEMED_SOLD = 'Someone redeemed it after I sold it: settle the money'; // (calows24, T32-F2: a sold California court or HOA deal)
 
 afterEach(() => { delete (globalThis as unknown as { window?: unknown }).window; });
 
@@ -104,22 +105,22 @@ describe('C31-F1: an HOA’s 90 days on a Civil Code-only holiday', () => {
   it('Columbus Day: the sold step runs through the next business day, named and hedged', () => {
     const a = seed({ id: 'h', kind: 'hoa', stage: 'owned' }, sale('2027-07-13'), '2027-09-05', HOA_SOLD('2027-09-01'));
     expect(a.t.key).toBe('ca-hoa-sold');
-    expect(a.t.label).toContain('so someone may still redeem until Oct 11, 2027, Columbus Day, a state holiday, or until the next business day, Oct 12, 2027, if Civ. Code 10 or CCP 12a applies*.');
+    expect(a.t.label).toContain('so someone may still redeem until Oct 11, 2027, Columbus Day, a state holiday, or until the next business day, Oct 12, 2027, if Civ. Code 10 applies*.' /* (calows24, C32-F1) */);
     const b = read('h', '2027-10-12T19:00:00Z');
     expect(b.t.key).toBe('ca-hoa-sold');
-    expect(b.t.label).toContain('until the next business day, Oct 12, 2027, today: the period’s last day, Oct 11, 2027, was Columbus Day, a state holiday (Civ. Code 10 or CCP 12a*)');
+    expect(b.t.label).toContain('until the next business day, Oct 12, 2027, today: the period’s last day, Oct 11, 2027, was Columbus Day, a state holiday (Civ. Code 10*)');
     expect(stageHint('owned', b.d)).toContain('someone may still redeem until the next business day, Oct 12, 2027, today');
   });
   it('a Saturday with Columbus Day after it names both', () => {
     const a = seed({ id: 'h', kind: 'hoa', stage: 'owned' }, sale('2027-07-11'), '2027-10-08', soldOwned('h', '2027-07-11', '2027-08-01'));
-    expect(a.t.label).toContain('until Oct 9, 2027, a Saturday, or until the next business day, Oct 12, 2027 (Oct 11, 2027, is Columbus Day, a state holiday), if Civ. Code 10 or CCP 12a applies*');
+    expect(a.t.label).toContain('until Oct 9, 2027, a Saturday, or later: CCP 12a would run it to Oct 11, 2027, Columbus Day, a state holiday, and DeedOwl counts to the next business day, Oct 12, 2027, to be safe*' /* (calows24, C32-F1) */);
   });
   it('the ended step (not sold) doesn’t call it over without the hedge on that day', () => {
     const a = seed({ id: 'h', kind: 'hoa', stage: 'owned' }, sale('2027-07-13'), '2027-10-12', owned('h', '2027-07-13'));
-    expect(a.t.label).toBe('The redemption period’s last day, Oct 11, 2027, was Columbus Day, a state holiday. It may run to the next business day, Oct 12, 2027, today (Civ. Code 10 or CCP 12a; whether it applies is a legal question*). After that day, ask the HOA’s foreclosure agent in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed.');
+    expect(a.t.label).toBe('The redemption period for 7 Elm St may still run today, Oct 12, 2027: wait until after today before you mark that no one redeemed. Its last day, Oct 11, 2027, was Columbus Day, a state holiday, so it may run to the next business day (Civ. Code 10; whether it applies is a legal question*). After today, ask the HOA’s foreclosure agent in writing whether anyone redeemed. If no one did, mark it handled and ask for the deed. DeedOwl doesn’t work out Lunar New Year, Diwali, the two Eids or days the Governor or President appoints, which may also move the end, so confirm it with whoever ran the sale*.' /* (calows24, CL32-1, C32-F1, C32-F2) */);
     expect(read('h', '2027-10-13T19:00:00Z').t.label).toMatch(/^The redemption period ended 2 days ago \(Oct 11, 2027\): /);
     const g = seed({ id: 'g', kind: 'hoa', stage: 'owned' }, sale('2026-01-24'), '2026-04-27', owned('g', '2026-01-24'));
-    expect(g.t.label).toMatch(/^The redemption period’s last day, Apr 24, 2026, was Genocide Remembrance Day, a state holiday\. It may run to the next business day, Apr 27, 2026, today /);
+    expect(g.t.label).toMatch(/^The redemption period for 7 Elm St may still run today, Apr 27, 2026: wait until after today before you mark that no one redeemed\. Its last day, Apr 24, 2026, was Genocide Remembrance Day, a state holiday, and Civ\. Code 10 would run it to Apr 25, 2026, a Saturday, so DeedOwl counts to the next business day to be safe\*\. /); // (calows24, CL32-1, C32-F1: a Friday, so only a mix of rules reaches Monday)
   });
   it('a sale on the next business day counts as inside', () => {
     const a = seed({ id: 'h', kind: 'hoa', stage: 'owned' }, sale('2027-07-13'), '2027-10-12', HOA_SOLD('2027-10-12'));
@@ -135,14 +136,14 @@ describe('C31-F1: an HOA’s 90 days on a Civil Code-only holiday', () => {
 describe('T31-F2, CL31-2, C31-F2 and CL31-3: redeemed after the reader sold', () => {
   it('“You’ll have” is short, promises no payoff to the reader, and the money is settled as the attorney advises', () => {
     const r = seed({ id: 'r1', kind: 'court', stage: 'owned' }, nocert('2026-06-01'), '2026-12-19', { ...pick('r1'), ...soldOwned('r1', '2026-06-02', '2026-11-01') });
-    const a = press(r, REDEEMED);
-    expect(a.t.produces).toBe('the redemption money settled as your attorney advises, with a receipt. The person who redeemed deposits it with the levying officer (usually the sheriff), who pays it to the purchaser, and a certificate of redemption is recorded (CCP 729.060, 729.080(b)). Ask the sheriff’s civil office when it will be paid. Then mark it finished');
-    expect(words(a.t.produces)).toBeLessThan(60);
+    const a = press(r, REDEEMED_SOLD);
+    expect(a.t.produces).toBe('the redemption money settled as your attorney advises, with a receipt. The person who redeemed deposits it with the levying officer (usually the sheriff), who pays it to the purchaser at the sheriff’s sale (you, on its records), and a certificate of redemption is recorded (CCP 729.060, 729.080(b)). Ask the sheriff’s civil office when it will be paid. Then mark it finished');
+    expect(words(a.t.produces)).toBeLessThan(65); // (calows24, CL32-3: the purchaser named, 62 words)
     expect(a.t.produces).not.toMatch(/payoff|you paid|you received|receipts ready/);
     expect(caRedeemedAfterSale(a.d)).toBe(true);
     const h = seed({ id: 'r2', kind: 'hoa', stage: 'owned' }, sale('2026-11-01'), '2027-02-02', soldOwned('r2', '2026-11-02', '2026-12-01'));
-    const ha = press(h, REDEEMED);
-    expect(ha.t.produces).toContain('deposits it with the trustee who ran the sale*, who pays it to the purchaser, and a certificate of redemption is recorded (CCP 729.060, 729.080(b), which CCP 729.035 applies to an HOA sale*)');
+    const ha = press(h, REDEEMED_SOLD);
+    expect(ha.t.produces).toContain('deposits it with the trustee who ran the sale*, who pays it to the purchaser at the trustee’s sale (you, on its records*), and a certificate of redemption is recorded (CCP 729.060, 729.080(b), which CCP 729.035 applies to an HOA sale*)');
   });
   it('unsold and Nevada deals keep their payoff words', () => {
     const u = seed({ id: 'r3', kind: 'court', stage: 'closed' }, [...nocert('2025-06-01'), YES('2025-06-07'), row('Sale proceeds: not confirmed to cover the debt (1-year redemption)', '2025-06-08', true, 'Me')], '2026-12-10');

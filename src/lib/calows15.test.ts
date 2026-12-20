@@ -102,7 +102,7 @@ describe('T23-F2, CL23-1 and C23-F1: a sold court deal with the question never a
     const step = `Check the notice of sale for 7 Elm St: does it say the sale was subject to redemption? If it does, the redemption period has ended (${WORDS}): ask the sheriff’s civil office in writing whether anyone redeemed, then press “No one redeemed” or “Someone redeemed it” once they answer. If it doesn’t, the sale had no redemption period: get your deed of sale from the levying officer if you don’t have it (CCP 701.660).`;
     expect(r.t.label).toBe(step);
     expect(r.t.text).toBe(step);
-    expect(buttonsOf(r).map((b) => b.props.children)).toEqual(['No one redeemed: mark it handled', 'Someone redeemed it: collect the payoff', 'The notice doesn’t say so: mark it']); // (calows16, T24-F2; calows18, C26-F2 and CL26-1: the notice's own label, last, with its outcome)
+    expect(buttonsOf(r).map((b) => b.props.children)).toEqual(['No one redeemed: mark it handled', 'Someone redeemed it after I sold it: settle the money', 'The notice doesn’t say so: mark it']); // (calows16, T24-F2; calows18, C26-F2 and CL26-1: the notice's own label, last, with its outcome)
     expect(datesLines(r).find((l) => /Redemption period ends/.test(l))).toMatch(/if the notice of sale says the sale is subject to redemption; confirm it\) — ended$/); // (calows16, CL24-6)
     const dl = dealPacketText(r.d, r.p, r.now);
     expect(dl).toContain(step);
@@ -135,7 +135,7 @@ describe('T23-F2, CL23-1 and C23-F1: a sold court deal with the question never a
   it('a “debt paid” pick in Fix and sell: 3 months, said so', () => {
     const fs = (id: string) => ({ [`fsf.bid.analyzed-${id}.v1`]: { redemptionMonths: 3, redemptionRatePct: 10 }, [`fsf.bid.analyzed-${id}.v1.typed.v1`]: ['rulePick_CA_court_caJudicialPaid'] });
     const r = seed({ id: 's8', kind: 'court', stage: 'owned', plan: 'flip' }, [...sale('2026-08-01'), row('Certificate of sale recorded', '2026-08-06', true)], '2026-12-10', { ...owned('s8', '2026-08-02', { on: '2026-12-01', price: 300000 }), ...fs('s8') });
-    expect(r.t.label).toMatch(/^You marked the certificate of sale recorded, so the sale was subject to redemption \(CCP 729\.040\), and the redemption period has ended \(3 months after the sale, since you picked “debt paid”; your certificate of sale states the period, CCP 729\.040\(c\)\(3\)\): /); // (calows16, C24-F2; calows17, C25-F3)
+    expect(r.t.label).toMatch(/^Ask the sheriff’s civil office in writing whether anyone redeemed 7 Elm St\. You marked the certificate of sale recorded, so the sale was subject to redemption \(CCP 729\.040\), and the redemption period has ended \(3 months after the sale, since you picked “debt paid”; your certificate of sale states the period, CCP 729\.040\(c\)\(3\)\)\. Once they answer, /); // (calows16, C24-F2; calows17, C25-F3; calows24, CL32-6: the question first)
     expect(r.t.label).not.toMatch(/attorney/); // (sold after the 3 months: no attorney step)
   });
   it('answered “Yes”, and Nevada: unchanged', () => {

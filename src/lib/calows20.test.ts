@@ -74,14 +74,14 @@ const DEED_OF_SALE = 'I have the deed of sale: mark it handled';
 describe('CL28-1: the pick window’s answers, side by side', () => {
   it('“Yes” answered: 3 months, 1 year, then someone redeemed, all with the same weight', () => {
     const r = seed({ id: 'a1', kind: 'court', stage: 'owned' }, [...nocert('2026-06-01'), YES('2026-06-07'), ASKED('2026-12-10')], '2026-12-19', { ...pick('a1'), ...soldOwned('a1', '2026-06-02', '2026-11-01') });
-    expect(labels(r)).toEqual([THREE, ONE_YEAR('Jun 1, 2027'), 'Someone redeemed it: collect the payoff']);
+    expect(labels(r)).toEqual([THREE, ONE_YEAR('Jun 1, 2027'), 'Someone redeemed it after I sold it: settle the money']);
     expect(classes(r)).toEqual(['btn btn-secondary', 'btn btn-secondary', 'btn btn-secondary']);
     // (the text names them in the same order: which period applies, then whether anyone redeemed)
     expect(r.t.label).toMatch(/ended on Sep 1, 2026 \(3 months\) if .*, or runs until Jun 1, 2027 \(1 year\) if not: .*which applies and whether anyone redeemed/);
   });
   it('question open: “The notice doesn’t say so” stays last', () => {
     const r = seed({ id: 'a2', kind: 'court', stage: 'owned' }, nocert('2026-06-01'), '2026-12-19', { ...pick('a2'), ...soldOwned('a2', '2026-06-02', '2026-11-01') });
-    expect(labels(r)).toEqual([THREE, ONE_YEAR('Jun 1, 2027'), 'Someone redeemed it: collect the payoff', 'The notice doesn’t say so: mark it']);
+    expect(labels(r)).toEqual([THREE, ONE_YEAR('Jun 1, 2027'), 'Someone redeemed it after I sold it: settle the money', 'The notice doesn’t say so: mark it']);
     expect(new Set(classes(r))).toEqual(new Set(['btn btn-secondary']));
   });
   it('other ended steps keep their filled main button', () => {
