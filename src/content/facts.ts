@@ -109,6 +109,13 @@ export const FACTS: Fact[] = [
 
   // ---------------- SID lien certificates ----------------
   {
+    id: 'sid-schedule-2027',
+    claim: 'Clark County plans sales on January 28, March 25, July 29 and September 23, 2027. Henderson plans a sale on April 27, 2027.',
+    sources: ['amg-sid-notice'],
+    checked: '2026-12-21',
+    where: [{ file: PB, text: 'Clark County plans sales on January 28, March 25, July 29 and September 23, 2027. Henderson plans a sale on April 27, 2027.' }],
+  },
+  {
     id: 'sid-interest',
     claim: 'SID lien certificates earn 1% a month simple interest on the original amount paid (NRS 271.610); NRS 271.595 caps the redemption interest at 1% a month.',
     sources: ['nrs-271', 'treasurer-faq'],
@@ -203,6 +210,13 @@ export const FACTS: Fact[] = [
   },
 
   // ---------------- Sheriff / execution sales (NRS 21) ----------------
+  {
+    id: 'sheriff-schedule-2027',
+    claim: 'Clark County schedules real-property sheriff sales on Wednesdays only in 2027. The 2026 schedule allowed Tuesday through Thursday.',
+    sources: ['sheriff-sales'],
+    checked: '2026-12-21',
+    where: [{ file: PB, text: 'Clark County schedules real-property sheriff sales on Wednesdays only in 2027. The 2026 schedule allowed Tuesday through Thursday.' }, { file: PB, text: 'North entrance steps of the Regional Justice Center, 200 Lewis Ave., Las Vegas, NV 89101' }],
+  },
   {
     id: 'sheriff-redemption',
     claim: 'After an execution sale the debtor can redeem for 1 year at the price plus 1% a month; rents collected are subtracted.',

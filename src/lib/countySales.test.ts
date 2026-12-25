@@ -42,6 +42,13 @@ describe('upcoming county tax sales', () => {
     expect(upcomingCountySales(before, { state: 'CA', county: 'Los Angeles' })).toHaveLength(2);
   });
 
+  it('excludes the cancelled Fort Bend sale even before its date and drops Cochise at closing', () => {
+    const ids = (at: string) => upcomingCountySales(new Date(at)).map((s) => s.id);
+    expect(ids('2026-11-01T12:00:00Z')).not.toContain('tx-fort-bend-2026-11');
+    expect(ids('2026-12-18T23:58:59-07:00')).toContain('az-cochise-2026-otc');
+    expect(ids('2026-12-18T23:59:00-07:00')).not.toContain('az-cochise-2026-otc');
+  });
+
   it('lists Texas sales soonest first and drops each once it ends', () => {
     const now = new Date('2026-10-06T17:00:00Z');
     const tx = upcomingCountySales(now, { state: 'TX' }).filter((s) => s.state === 'TX');
