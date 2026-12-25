@@ -226,26 +226,6 @@ export const COUNTY_SALES: CountySale[] = [
     checkedOn: '2026-11-01',
   },
   {
-    // https://www.fortbendcountytx.gov/your-county/county-calendar/november-tax-sales, checked 2026-10-06: "Nov. 03, 2026,
-    // 10:00 AM - 4:00 PM Location Gus George Academy-Patton Hall 1521 Eugene Heimann Cir Richmond, TX 77469", with the
-    // Constable Precinct 1 list.
-    id: 'tx-fort-bend-2026-11',
-    state: 'TX',
-    county: 'Fort Bend',
-    agency: 'Fort Bend County Constable, Precinct 1',
-    name: 'November tax sales',
-    format: 'In-person auction',
-    place: 'Gus George Academy, Patton Hall, 1521 Eugene Heimann Circle, Richmond',
-    startsAt: '2026-11-03T10:00:00-06:00',
-    endsAt: '2026-11-03T16:00:00-06:00',
-    redeemBy: null,
-    registerBy: null,
-    // Checked 2026-11-01: the calendar page now links a notice for each property instead of one list.
-    saleUrl: 'https://www.fortbendcountytx.gov/your-county/county-calendar/november-tax-sales',
-    listUrl: 'https://www.fortbendcountytx.gov/your-county/county-calendar/november-tax-sales',
-    checkedOn: '2026-11-01',
-  },
-  {
     // https://tax-office.traviscountytx.gov/properties/foreclosed, checked 2026-10-06: online sales; the bidder registration
     // and $10 fee go to the tax office at least five business days before the sale ("November 3, 2026 / October 27, 2026",
     // "December 1, 2026 / November 24, 2026"); the list goes up on the auction site about 15 days before.

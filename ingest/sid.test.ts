@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
-import { htmlTables, parseCertificateTable, parseSaleNotices, parseSidPage, parseSidSnapshot, SchemaDriftError } from './connectors/sidCertificateSale';
+import { htmlTables, parseCertificateTable, parseSaleNotices, parseSidPage, parseSidSnapshot, saleStillAhead, SchemaDriftError } from './connectors/sidCertificateSale';
 import { applySidSnapshot, detectSidAnomalies } from './lib/sidReconcile';
 import { emptyState } from './lib/reconcile';
 import { buildFeed } from './lib/publish';
@@ -50,6 +50,32 @@ describe('SID notice-of-sale page (real page, 2026-09-26)', () => {
       { jurisdiction: 'Clark County', saleDate: '2027-01-28' },
     ]);
   });
+});
+
+it('keeps AMG’s two January 2026 dates as published and rejects a list shared by five upcoming sales', () => {
+  const calendar = `
+    <p>City of Las Vegas - January 26, 2026</p>
+    <p>City of North Las Vegas - January 26, 2026</p>
+    <p>Clark County - January 28, 2027</p>
+    <p>Clark County - March 25, 2027</p>
+    <p>City of Henderson - April 27, 2027</p>
+    <p>Clark County - July 29, 2027</p>
+    <p>Clark County - September 23, 2027</p>`;
+  const now = new Date('2026-12-21T17:00:00Z');
+  const { notices, sale } = parseSidPage(calendar, now);
+  expect(sale).toBeNull();
+  expect(notices.slice(0, 2)).toEqual([
+    { jurisdiction: 'City of Las Vegas', saleDate: '2026-01-26' },
+    { jurisdiction: 'City of North Las Vegas', saleDate: '2026-01-26' },
+  ]);
+  expect(notices.filter((n) => saleStillAhead(n.saleDate, now))).toEqual([
+    { jurisdiction: 'Clark County', saleDate: '2027-01-28' },
+    { jurisdiction: 'Clark County', saleDate: '2027-03-25' },
+    { jurisdiction: 'City of Henderson', saleDate: '2027-04-27' },
+    { jurisdiction: 'Clark County', saleDate: '2027-07-29' },
+    { jurisdiction: 'Clark County', saleDate: '2027-09-23' },
+  ]);
+  expect(() => parseSidPage(calendar + LIST, now)).toThrow(/5 upcoming sales/);
 });
 
 describe('SID certificate list (made-up list)', () => {

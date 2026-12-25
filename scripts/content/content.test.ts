@@ -6,6 +6,7 @@ import { guideDocs } from '../../src/components/guideIndex';
 import { FACTS } from '../../src/content/facts';
 import { LISTING_HOSTS, SOURCES, sourceById, sourceForUrl } from '../../src/content/sources';
 import { PLAYBOOKS } from '../../src/lib/playbooks';
+import { REO_SOURCES } from '../../src/lib/reoSources';
 import { SITE_PAGES } from '../../src/lib/siteStats';
 import { loadReviews, pageHash, ROOT } from './ledger';
 
@@ -28,6 +29,24 @@ function siteLinks(): Map<string, string> {
   for (const p of PLAYBOOKS) for (const s of p.sources) if (s.url.startsWith('https://')) links.set(s.url, `playbook ${p.key}`);
   return links;
 }
+
+describe('December 2026 source review', () => {
+  it('distinguishes Clark County sheriff schedules and leaves timing to each case notice', () => {
+    const sheriff = PLAYBOOKS.find((p) => p.key === 'sheriff')!;
+    for (const text of [sourceById('sheriff-sales')!.note, JSON.stringify(sheriff)]) {
+      expect(text).toContain('Wednesdays only in 2027');
+      expect(text).toContain('2026 schedule allowed Tuesday through Thursday');
+      expect(text).toContain('date, time and current status');
+      expect(text).not.toMatch(/every Wednesday|\b\d{1,2}(:\d{2})?\s*[ap]\.?m/i);
+    }
+  });
+
+  it('preserves IRS redemption and Fannie Mae First Look terms', () => {
+    expect(FACTS.find((f) => f.id === 'irs-redemption')?.claim).toContain('180 days at the price plus 20% a year, compounded daily');
+    expect(FACTS.find((f) => f.id === 'fannie-first-look')?.claim).toContain('30 days');
+    expect(REO_SOURCES.find((s) => s.url.includes('homepath'))?.firstLook).toContain('first 30 days');
+  });
+});
 
 describe('source inventory (src/content/sources.ts)', () => {
   const links = siteLinks();
