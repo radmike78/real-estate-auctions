@@ -94,8 +94,9 @@ describe('items 4, 10, 13: the “didn’t arrive” note', () => {
   });
   it('the Key dates edit settles the open note when the TDS row gets a new date (DealPacketPage)', () => {
     const src = dealPacketPageSource;
-    expect(src).toContain("deal.state === 'CA' && !x.own && sameDate(x, CA_TDS_ROW) && /^\\d{4}-\\d{2}-\\d{2}$/.test(x.when) && x.when <= dayOf(deal, new Date()) && was !== null && x.when !== was"); // (X1h, TX7-F2: a day that has come)
-    expect(src).toContain('{ ...y, resolved: true, when: x.when }');
+    // (X1i, TX8-F5: settled as each change is typed, from the packet at focus; the rule itself is tested in xs1i.test.ts)
+    expect(src).toContain("(deal.state === 'CA' ? caTdsCameOn(base, v) : azCameOn(base, v)).dates");
+    expect(src).toContain("deal.state === 'CA' && sameDate(x, CA_TDS_ROW) && q.dates.some((y) => !y.own && !y.resolved && sameDate(y, CA_TDS_MISSING_ROW))");
   });
   it('CLX6-6: with closing 3 days away or less the note is dated today and leads', () => {
     const r = listing('2027-01-26', '2027-01-28');

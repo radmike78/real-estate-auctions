@@ -64,7 +64,7 @@ describe('items 1-3: California’s TDS step (Civil Code 1102.3(c), 1102.13, 110
   it('CLX5-3, TX5-F2: “It hasn’t come” keeps the note open, dated 3 days before closing; the TDS row reads “not received”', () => {
     const r = listing('2026-12-17', '2026-12-18');
     expect(r.t.label).toContain('If you entered this date before it came and it hasn’t come yet, press “It hasn’t come”');
-    expect(r.t.record).toEqual({ label: 'It hasn’t come: note it, then ask my agent', row: { when: '2027-01-27', what: CA_TDS_MISSING_ROW, who: 'Me' }, closes: CA_TDS_ROW });
+    expect(r.t.record).toEqual({ label: 'It hasn’t come: note it, then ask my agent', row: { when: '2027-01-27', what: CA_TDS_MISSING_ROW, who: 'Me' }, closes: CA_TDS_ROW, reopen: true }); // (X1i, TX8-F4: a settled note opens again)
     const after = seed({ id: 'c', state: 'CA', kind: 'listing', stage: 'contract' }, offerDates([row(CA_TDS_ROW, '2026-12-17', true, 'Seller'), row(CA_TDS_MISSING_ROW, '2027-01-27', false, 'Me')]), '2027-01-24');
     expect(after.t.label).toBe('7 Elm St’s Transfer Disclosure Statement hasn’t come: before closing on Jan 30, 2027, ask your agent or attorney whether to cancel or close without it*. The time to cancel starts only once it’s delivered (Civil Code 1102.3(c)), and the sale stays valid without it, but a seller who willfully or negligently fails to give it is liable for your actual damages (Civil Code 1102.13). If it comes, press “It came today” to see your deadline to cancel (if it came on an earlier day, then change that day on its row in Key dates).');
     expect(after.t.tick?.label).toBe('I asked my agent or attorney: mark it handled');
@@ -191,8 +191,8 @@ describe('items 8-9, CX5-F4, CLX5-4: the United States’ 120 days (26 U.S.C. 74
 describe('item 10, CLX5-5: the Arizona affidavit step', () => {
   it('which day to add, and the “hasn’t come” answer and its own step', () => {
     const r = seed({ id: 'a', state: 'AZ', kind: 'listing', stage: 'contract' }, offerDates([row(AZ_LAND_ROW, '2026-12-12', false, 'The seller')]), '2026-12-18');
-    expect(r.t.label).toContain('press “It came today” to add that deadline (if it came on an earlier day, then change that row’s date in Key dates to the 5th day after that day).'); // (X1h, CLX7-4)
-    expect(r.t.record).toEqual({ label: 'It hasn’t come, and my sale needs one: note it, then ask my agent', row: { when: '2027-01-27', what: AZ_LAND_MISSING_ROW, who: 'Me' }, closes: AZ_LAND_ROW });
+    expect(r.t.label).toContain('if it came today, press “It came today”; if it came on an earlier day, enter that day under “It came on” on its row in Key dates. Either way, DeedOwl adds that deadline.'); // (X1h, CLX7-4; X1i, CX8-F2: one method, no counting)
+    expect(r.t.record).toEqual({ label: 'It hasn’t come, and my sale needs one: note it, then ask my agent', row: { when: '2027-01-27', what: AZ_LAND_MISSING_ROW, who: 'Me' }, closes: AZ_LAND_ROW, reopen: true }); // (X1i)
     const m = seed({ id: 'a', state: 'AZ', kind: 'listing', stage: 'contract' }, offerDates([row(AZ_LAND_ROW, '2026-12-12', true, 'The seller'), row(AZ_LAND_MISSING_ROW, '2027-01-27', false, 'Me')]), '2027-01-25');
     expect(m.t.label).toMatch(/^7 Elm St’s affidavit of disclosure hasn’t come: before closing on Jan 30, 2027, ask your agent or attorney what that means for your right to cancel\*\. A seller the law covers must give it to you at least 7 days before the transfer \(A\.R\.S\. 33-422\(A\)\)/);
     expect(m.t.tick?.label).toBe('I asked my agent or attorney: mark it handled');
