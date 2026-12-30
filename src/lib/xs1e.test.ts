@@ -95,15 +95,15 @@ describe('items 4, 8, 11: California’s TDS step (Civil Code 1102.3(c), 1102.13
   it('the cancel end worked out from the day received, past tense once over, and the “It hasn’t come” answer', () => {
     const r = seed({ id: 'c', state: 'CA', kind: 'listing', stage: 'contract' }, offerDates([row(CA_TDS_ROW, '2026-12-17', false, 'Seller')]), '2026-12-18');
     // (X1f, CX5-F1: mail counts from the day it was mailed; CLX5-3: the decision and its day lead)
-    expect(r.t.label).toContain('received on Dec 17, 2026. If it came after you signed your offer, your right to cancel by written notice to the seller or the seller’s agent runs until Dec 20, 2026 if it was handed to you, runs until Dec 22, 2026 if it was sent electronically where you and the seller agreed to handle the sale electronically, or, if it was mailed, runs until 5 days after the day it was mailed (the postmark date, not the day you got it), Dec 22, 2026 at the latest (Civil Code 1102.3(c); how weekends and holidays count is a legal question*).');
+    expect(r.t.label).toContain('You recorded it as received on Dec 17, 2026. If it came after you signed your offer, you can cancel by written notice to the seller or the seller’s agent (Civil Code 1102.3(c)). Handed to you: your right runs until Dec 20, 2026. Sent electronically, where you and the seller agreed to handle the sale electronically: it runs until Dec 22, 2026. Mailed: it runs until 5 days after the postmark, the day it was mailed, not the day you got it, so Dec 22, 2026 at the latest. How weekends and holidays count is a legal question*.'); // (X1g, CLX6-4: one sentence per way it came)
     expect(r.t.label).toContain('liable for your actual damages (Civil Code 1102.13)');
     expect(r.t.tick?.label).toBe('Going ahead: mark it handled');
     expect(r.t.record?.label).toBe('It hasn’t come: note it, then ask my agent');
     expect(r.t.record?.row.what).toBe(CA_TDS_MISSING_ROW);
     expect(JSON.stringify(r.t)).not.toContain('NRS');
     const old = seed({ id: 'c', state: 'CA', kind: 'listing', stage: 'contract' }, offerDates([row(CA_TDS_ROW, '2026-12-10', false, 'Seller')]), '2026-12-18');
-    expect(old.t.label).toContain('ran until Dec 13, 2026 if it was handed to you, ran until Dec 15, 2026');
-    expect(old.t.label).toContain(', so it has ended.');
+    expect(old.t.label).toContain('Handed to you: your right ran until Dec 13, 2026. Sent electronically, where you and the seller agreed to handle the sale electronically: it ran until Dec 15, 2026.');
+    expect(old.t.label).toContain(' All of these have ended.');
   });
   it('the electronic 5 days only where both agreed to deal electronically, in every TDS text', () => {
     const g = JSON.stringify(dateGuide({ state: 'CA', kind: 'listing' })) + JSON.stringify(dateGuide({ state: 'CA', kind: 'reo' }));
@@ -137,7 +137,8 @@ describe('item 6, CX4-F1: Texas subdivision HOA 209.011(m), whoever receives the
     const r = seed({ id: 'h', state: 'TX', kind: 'hoa', stage: 'closed' }, deed('2026-03-01', '2026-03-05'), '2026-07-01');
     expect(task(r, 'redemption-wait').produces).toContain('(if the owner or a lienholder sends a written request to redeem, by certified mail, by then, to you or the HOA*, it runs until');
     const e = seed({ id: 'h', state: 'TX', kind: 'hoa', stage: 'closed' }, deed('2026-03-01', '2026-03-05'), '2026-10-05');
-    expect(task(e, 'redemption-wait').label).toContain('It may have gone to you or to the HOA (the law doesn’t say who receives it*), so ask the HOA’s attorney or trustee in writing whether it got one.');
+    expect(task(e, 'redemption-wait').label).toContain('Ask the HOA’s attorney or trustee in writing whether a written request to redeem 7 Elm St was sent'); // (X1g, CLX6-3)
+    expect(task(e, 'redemption-wait').label).toContain('It may have gone to you or to the HOA (the law doesn’t say who receives it*).');
     expect(JSON.stringify(dateGuide(r.d))).toContain('sends a written request to redeem (to you or the HOA*) by certified mail');
   });
 });

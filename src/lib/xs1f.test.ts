@@ -45,14 +45,14 @@ describe('items 1-3: California’s TDS step (Civil Code 1102.3(c), 1102.13, 110
   const listing = (rcv: string, day: string, extra: Row[] = []) => seed({ id: 'c', state: 'CA', kind: 'listing', stage: 'contract' }, offerDates([row(CA_TDS_ROW, rcv, false, 'Seller'), ...extra]), day);
   it('CX5-F1: mail counts from the day it was mailed; the received-day date only as the latest', () => {
     const r = listing('2026-12-17', '2026-12-18');
-    expect(r.t.label).toContain('runs until Dec 20, 2026 if it was handed to you, runs until Dec 22, 2026 if it was sent electronically where you and the seller agreed to handle the sale electronically, or, if it was mailed, runs until 5 days after the day it was mailed (the postmark date, not the day you got it), Dec 22, 2026 at the latest (Civil Code 1102.3(c);');
+    expect(r.t.label).toContain('Handed to you: your right runs until Dec 20, 2026. Sent electronically, where you and the seller agreed to handle the sale electronically: it runs until Dec 22, 2026. Mailed: it runs until 5 days after the postmark, the day it was mailed, not the day you got it, so Dec 22, 2026 at the latest.'); // (X1g, CLX6-4)
     expect(r.t.label).not.toContain('if it was mailed, or sent electronically');
   });
   it('CLX5-3: the decision and its day lead, on the received day itself too; then the 5-day end; then ended', () => {
     const d0 = listing('2026-12-17', '2026-12-17');
-    expect(d0.t.label).toMatch(/^Decide by Dec 20, 2026 whether to cancel 7 Elm St over its Transfer Disclosure Statement, received today, Dec 17, 2026\. /);
+    expect(d0.t.label).toMatch(/^Decide whether to cancel 7 Elm St over its Transfer Disclosure Statement by Dec 20, 2026 if handed to you, or 5 days after the postmark if mailed\. You recorded it as received today, Dec 17, 2026\. /); // (X1g, CX6-F1)
     expect(d0.t.tick?.label).toBe('Going ahead: mark it handled');
-    expect(listing('2026-12-17', '2026-12-21').t.label).toMatch(/^Decide by Dec 22, 2026 at the latest whether to cancel 7 Elm St over its Transfer Disclosure Statement, if it was mailed or sent electronically\. If it came after/);
+    expect(listing('2026-12-17', '2026-12-21').t.label).toMatch(/^Decide by Dec 22, 2026 at the latest whether to cancel 7 Elm St over its Transfer Disclosure Statement, if it was mailed or sent electronically\. You recorded it as received on Dec 17, 2026\. If it came after/);
     const done = listing('2026-12-17', '2026-12-23');
     expect(done.t.label).toMatch(/^The time to cancel 7 Elm St over its Transfer Disclosure Statement, received on Dec 17, 2026, has ended: if you’re going ahead, mark it handled\. /);
     expect(done.t.advance2).toBeUndefined();
@@ -82,7 +82,7 @@ describe('items 1-3: California’s TDS step (Civil Code 1102.3(c), 1102.13, 110
     expect(dealPacketText(cameT.d, cameT.p, cameT.now)).toContain('Transfer Disclosure Statement didn’t arrive (ask your agent or attorney before closing, Civil Code 1102.3(c), 1102.13)* (Me) — it came after all (see “Transfer Disclosure Statement (TDS) received”)');
     expect(dealPacketText(cameT.d, cameT.p, cameT.now)).toContain('Transfer Disclosure Statement (TDS) received (Seller) — handled');
     const back = listing('2027-01-24', '2027-01-24', [row(CA_TDS_MISSING_ROW, '2027-01-27', false, 'Me')]);
-    expect(back.t.label).toMatch(/^Decide by Jan 27, 2027 whether to cancel 7 Elm St/);
+    expect(back.t.label).toMatch(/^Decide whether to cancel 7 Elm St over its Transfer Disclosure Statement by Jan 27, 2027 /);
     expect(back.t.tick).toMatchObject({ label: 'Going ahead: mark it handled', closes: CA_TDS_MISSING_ROW, closesWhen: '2027-01-24' });
   });
   it('the note’s date stays after the TDS row’s date, and is today with no closing date', () => {
@@ -93,7 +93,7 @@ describe('items 1-3: California’s TDS step (Civil Code 1102.3(c), 1102.13, 110
   });
   it('TX5-F1: a lender’s or agency’s resale leads with its exemption, no seller liability and no “It hasn’t come”', () => {
     const r = seed({ id: 'r', state: 'CA', kind: 'reo', stage: 'contract' }, offerDates([row(CA_TDS_REO_ROW, '2026-12-14', false, 'Seller')]), '2026-12-15');
-    expect(r.t.label).toMatch(/^7 Elm St’s seller may not have to give a Transfer Disclosure Statement, so you may have no right to cancel over it: a lender reselling a home it took back at a foreclosure sale or by a deed in lieu, and a government agency such as HUD or the VA, don’t have to give one \(Civil Code 1102\.2\(c\), \(j\)\), and whether a Fannie Mae or Freddie Mac resale is exempt is a legal question\*\. If the seller is exempt, there’s no TDS cancel right: rely on your inspection period\. If it isn’t, and the one you recorded as received on Dec 14, 2026 came after you signed your offer, your right to cancel/);
+    expect(r.t.label).toMatch(/^If 7 Elm St’s seller isn’t exempt, decide whether to cancel over its TDS by Dec 17, 2026 if handed to you, or 5 days after the postmark if mailed\. You recorded it as received on Dec 14, 2026\. Its seller may not have to give one: a lender reselling a home it took back at a foreclosure sale or by a deed in lieu, and a government agency such as HUD or the VA, don’t have to give one \(Civil Code 1102\.2\(c\), \(j\)\), and whether a Fannie Mae or Freddie Mac resale is exempt is a legal question\*\. If the seller is exempt, there’s no TDS cancel right: rely on your inspection period\. If it isn’t, and it came after you signed your offer, you can cancel by written notice/);
     expect(r.t.label).not.toContain('liable');
     expect(r.t.label).not.toContain('hasn’t come');
     expect(r.t.record).toBeUndefined();
@@ -125,19 +125,21 @@ describe('item 5, CLX5-2: Texas subdivision HOA, a written request to redeem (Pr
   it('the ended step: “No request was sent” first, and the answer that keeps it open', () => {
     const t = tx([], '2026-10-05');
     expect(t.tick?.label).toBe('No request was sent, and no one redeemed: mark it handled');
-    expect(t.record).toEqual({ label: 'A request to redeem was sent: keep the period open', row: { when: '2026-10-05', what: TX_REQUEST_ROW, who: 'Me', resolved: true } });
+    expect(t.record).toEqual({ label: 'A request to redeem was sent: keep the period open', row: { when: '2026-09-28', what: TX_REQUEST_ROW, who: 'The owner or a lienholder', resolved: true } }); // (X1g, CLX6-2: dated the period's last day, sent by the owner or a lienholder)
   });
   it('then the notice of the amounts, then 10 days after it, then the affidavit', () => {
     const q = tx([row(TX_REQUEST_ROW, '2026-10-05', true, 'Me')], '2026-10-06');
-    expect(q.label).toBe('Give written notice of the amounts to pay to redeem 7 Elm St: a written request to redeem was sent by Sep 28, 2026, so the redemption period runs until the 10th day after the HOA and you give the redeeming party that notice (Property Code 209.011(m)). Have the HOA’s attorney or trustee, or your own attorney, work it out and send it, keep proof of the day it was given, and record that day here.');
+    expect(q.label).toBe('Give written notice of the amounts to pay to redeem 7 Elm St: a written request to redeem was sent by Sep 28, 2026, so the redemption period runs until the 10th day after the HOA and you give the redeeming party that notice (Property Code 209.011(m)). Have the HOA’s attorney or trustee, or your own attorney, work it out and send it, keep proof of the day it was given, and record that day here (if it was given on an earlier day, record it, then change that day on its row in Key dates).');
     expect(q.tick).toBeUndefined();
     expect(q.record?.row).toEqual({ when: '2026-10-06', what: TX_NOTICE_ROW, who: 'Me', resolved: true });
     const w = tx([row(TX_REQUEST_ROW, '2026-10-05', true, 'Me'), row(TX_NOTICE_ROW, '2026-10-07', true, 'Me')], '2026-10-17');
-    expect(w.label).toBe('You own 7 Elm St, but under Property Code 209.011(m) the owner or lienholder who asked to redeem it can redeem until Oct 17, 2026, the 10th day after the written notice of the amounts to pay was given on Oct 7, 2026*');
+    expect(w.label).toBe('You own 7 Elm St, but whoever asked to redeem it can redeem until Oct 19, 2026, to be safe*'); // (X1g, CX6-F2: the 10th day, Sat Oct 17, moved; CLX6-3: short)
+    expect(w.produces).toContain('under Property Code 209.011(m) it runs until the 10th day after the written notice of the amounts to pay was given, counted from the day you recorded, Oct 7, 2026*: Oct 17, 2026. Oct 17, 2026 is a Saturday, and Texas law moves the end of a period that falls on a Saturday, Sunday or legal holiday to the next day that isn’t one (Gov. Code 311.014(b)), so DeedOwl counts to Oct 19, 2026.');
+    expect(tx([row(TX_REQUEST_ROW, '2026-10-05', true, 'Me'), row(TX_NOTICE_ROW, '2026-10-07', true, 'Me')], '2026-10-19').label).toBe(w.label);
     expect(w.tick).toBeUndefined();
-    const e = tx([row(TX_REQUEST_ROW, '2026-10-05', true, 'Me'), row(TX_NOTICE_ROW, '2026-10-07', true, 'Me')], '2026-10-18');
-    expect(e.label).toMatch(/^7 Elm St’s redemption period under Property Code 209\.011\(m\) ended Oct 17, 2026, the 10th day after the written notice of the amounts to pay was given on Oct 7, 2026\*: ask .*record an affidavit that no one redeemed \(209\.011\(n\)\)/);
-    expect(e.tick).toMatchObject({ label: 'No one redeemed: mark it handled', row: 'Redemption period ends', when: '2026-10-17' });
+    const e = tx([row(TX_REQUEST_ROW, '2026-10-05', true, 'Me'), row(TX_NOTICE_ROW, '2026-10-07', true, 'Me')], '2026-10-20');
+    expect(e.label).toMatch(/^Ask your title company whether anyone redeemed 7 Elm St: its redemption period under Property Code 209\.011\(m\) ended Oct 19, 2026, to be safe\*; its last day was Oct 17, 2026, the 10th day after the written notice of the amounts to pay was given on Oct 7, 2026\*\. Ask .*record an affidavit that no one redeemed \(209\.011\(n\)\)/);
+    expect(e.tick).toMatchObject({ label: 'No one redeemed: mark it handled', row: 'Redemption period ends', when: '2026-10-19' });
   });
   it('a condominium sale keeps its own step', () => {
     const r = seed({ id: 'h', state: 'TX', kind: 'hoa', stage: 'closed' }, base, '2026-06-10', pick('h', 'TX', 'hoa', 'txHoaCondo', { redemptionMonths: 3, redemptionRatePct: 6 }));
@@ -204,7 +206,7 @@ describe('item 11, CLX5-6: Texas “Its last day”', () => {
     const w = seed({ id: 't', state: 'TX', kind: 'taxSale', stage: 'closed' }, deed('2026-06-20', '2026-06-27'), '2026-12-10', P);
     expect(task(w, 'redemption-wait').produces).toContain('Its last day, Dec 24, 2026, is a Texas state holiday (Gov. Code 662.003(b)(7))');
     const e = seed({ id: 't', state: 'TX', kind: 'taxSale', stage: 'closed' }, deed('2026-06-20', '2026-06-27'), '2026-12-30', P);
-    expect(task(e, 'redemption-wait').label).toMatch(/^7 Elm St’s redemption period ended Dec 28, 2026, to be safe\*; its last day was Dec 24, 2026: ask the county tax assessor-collector/);
+    expect(task(e, 'redemption-wait').label).toMatch(/^Ask whether anyone redeemed 7 Elm St: its redemption period ended Dec 28, 2026, to be safe\*; its last day was Dec 24, 2026\. Ask the county tax assessor-collector/); // (X1g, CLX6-3)
   });
 });
 

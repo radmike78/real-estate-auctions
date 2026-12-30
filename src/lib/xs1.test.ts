@@ -113,7 +113,7 @@ describe('E2: Texas tax and HOA sales: the deed first, then the owner’s redemp
   it('tax sale: a weekend end moves to the next business day, asterisked (Gov. Code 311.014(b))', () => {
     const r = seed({ id: 't2', kind: 'taxSale', state: 'TX', stage: 'owned' }, [row('Sale day', '2024-06-01', true), row('Payment deadline', '2024-06-01', true), row('Deed or certificate recorded', '2024-06-20', true), row('Redemption period ends')], '2026-09-10');
     expect(txRedemptionEnd(r.d, r.p)).toMatchObject({ last: '2026-06-20', end: '2026-06-22' });
-    expect(r.t.label).toMatch(/^7 Elm St’s redemption period ended Jun 22, 2026, to be safe\*; its last day was Jun 20, 2026: ask the county tax assessor-collector/); // (X1f, CLX5-6)
+    expect(r.t.label).toMatch(/^Ask whether anyone redeemed 7 Elm St: its redemption period ended Jun 22, 2026, to be safe\*; its last day was Jun 20, 2026\. Ask the county tax assessor-collector/); // (X1f, CLX5-6; X1g, CLX6-3: action first)
     expect(buttons(r)).toEqual(['Someone redeemed it: collect the payoff', 'No one redeemed: mark it handled']);
     expect(txHoliday(new Date('2026-03-02T12:00:00'))).toBe(true); // Texas Independence Day
   });

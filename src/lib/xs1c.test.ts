@@ -75,7 +75,7 @@ describe('item 2, CX3-F2: a written request extends the period (Texas subdivisio
     expect(guideRow(r.d).missed).toContain('record an affidavit saying so in the county records (209.011(n))');
     r = tx('2026-10-05');
     const e = task(r, 'redemption-wait');
-    expect(e.label).toBe('7 Elm St’s redemption period ended Sep 28, 2026: did the owner or a lienholder send a written request to redeem, by certified mail, by then? It may have gone to you or to the HOA (the law doesn’t say who receives it*), so ask the HOA’s attorney or trustee in writing whether it got one. If one was sent, it runs until 10 days after the HOA and you give the redeeming party written notice of the amounts to pay (Property Code 209.011(m)). If not, ask your title company whether a deed or affidavit of redemption was recorded in the county records (Property Code 209.011(h)); if none was, record an affidavit that no one redeemed (209.011(n)) and mark “Redemption period ends” handled.');
+    expect(e.label).toBe('Ask the HOA’s attorney or trustee in writing whether a written request to redeem 7 Elm St was sent: its redemption period ended Sep 28, 2026, to be safe*; its last day was Sep 27, 2026, and a request the owner or a lienholder sent by certified mail by then extends it (Property Code 209.011(m)). It may have gone to you or to the HOA (the law doesn’t say who receives it*). If one was sent, the period runs until 10 days after the HOA and you give the redeeming party written notice of the amounts to pay (209.011(m)). If not, ask your title company whether a deed or affidavit of redemption was recorded in the county records (Property Code 209.011(h)); if none was, record an affidavit that no one redeemed (209.011(n)) and mark “Redemption period ends” handled.'); // (X1g, CLX6-3 action first; CX6-F3 the moved end's hedge)
     expect(e.produces).toContain('(Property Code 209.011(n))');
     expect(e.headSplit).toBe(true);
     r = tx('2026-07-01', [redeemed]);
@@ -84,7 +84,7 @@ describe('item 2, CX3-F2: a written request extends the period (Texas subdivisio
   it('Texas condominium: no extension or affidavit (82.113(g) has none)', () => {
     const r = seed({ id: 'h', state: 'TX', kind: 'hoa', stage: 'closed' }, deed('2026-03-01', '2026-03-05'), '2026-06-10', pick('h', 'TX', 'hoa', 'txHoaCondo', { redemptionMonths: 3, redemptionRatePct: 6 }));
     const e = task(r, 'redemption-wait');
-    expect(e.label).toBe('7 Elm St’s redemption period ended Jun 1, 2026, to be safe*; its last day was May 30, 2026: ask your title company whether a deed or affidavit of redemption was recorded in the county records (Property Code 82.113(g)). If no one redeemed, mark “Redemption period ends” handled.');
+    expect(e.label).toBe('Ask whether anyone redeemed 7 Elm St: its redemption period ended Jun 1, 2026, to be safe*; its last day was May 30, 2026. Ask your title company whether a deed or affidavit of redemption was recorded in the county records (Property Code 82.113(g)). If no one redeemed, mark “Redemption period ends” handled.');
     expect(JSON.stringify(stageTasks(r.d, 'closed', r.p, r.now))).not.toMatch(/209\.011\((m|n|j)\)/);
   });
   it('Utah court: the accounting extension in the wait, Key dates, Analyze-facing guide and the ended step', () => {
@@ -182,9 +182,9 @@ describe('items 6, 7, 14: sold during the period', () => {
     // (A Texas ended step.)
     const t = seed({ id: 't', state: 'TX', kind: 'taxSale', stage: 'closed' }, deed('2024-03-01', '2024-03-05'), '2026-07-01');
     const e = task(t, 'redemption-wait');
-    expect(taskHeadParts(e.label, t.d.name, 'TX', e.headSplit)[0]).toBe('7 Elm St’s redemption period ended Mar 5, 2026');
+    expect(taskHeadParts(e.label, t.d.name, 'TX', e.headSplit)[0]).toBe('Ask whether anyone redeemed 7 Elm St: its redemption period ended Mar 5, 2026.'); // (X1g, CLX6-3: action first, short enough to stay whole)
     // (Without the flag a long heading keeps its old split: Nevada's older steps are unchanged.)
-    expect(taskHeadParts(e.label, t.d.name, 'TX')[0]).toMatch(/^7 Elm St’s redemption period ended Mar 5, 2026: ask the county tax assessor-collector/);
+    expect(taskHeadParts(e.label, t.d.name, 'TX')[0]).toBe('Ask whether anyone redeemed 7 Elm St: its redemption period ended Mar 5, 2026.');
   });
 });
 

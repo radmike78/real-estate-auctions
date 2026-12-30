@@ -132,7 +132,7 @@ describe('X1b TX1-F3 and TX1-F4: a deal sold while its redemption period runs', 
       expect(r.t.tick?.label).toBe(st === 'TX' && kind === 'hoa' ? 'No request was sent, and no one redeemed: mark it handled' : 'No one redeemed: mark it handled'); // (X1f, CLX5-2)
     }
     const tx = seed({ id: 'a', state: 'TX', kind: 'taxSale', stage: 'owned' }, soldDates('TX', 'taxSale'), '2028-07-20', sold());
-    expect(tx.t.label.startsWith('7 Elm St’s redemption period ended Jun 5, 2028: ask the county tax assessor-collector')).toBe(true);
+    expect(tx.t.label.startsWith('Ask whether anyone redeemed 7 Elm St: its redemption period ended Jun 5, 2028. Ask the county tax assessor-collector')).toBe(true); // (X1g, CLX6-3)
     expect(stageHint('owned', tx.d)).toBe('You sold it on Jul 10, 2026. Its redemption period ended Jun 5, 2028: find out whether anyone redeemed (see the next step, below).');
   });
   it('a Texas condominium sale sold in its period names the 82.113(g) transfer bar', () => {
