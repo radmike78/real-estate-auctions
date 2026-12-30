@@ -51,7 +51,7 @@ describe('items 1, 8, 9: California’s TDS heading and body (Civil Code 1102.3(
   it('CX6-F1: days 0-3 give the in-person day and the mail rule, never a later mailed date; days 4-5 “at the latest”; then ended', () => {
     for (const day of ['2026-12-15', '2026-12-16', '2026-12-18']) {
       const h = taskHeadParts(listing('2026-12-15', day).t.label, '7 Elm St', 'CA')[0];
-      expect(h, day).toBe('Decide whether to cancel 7 Elm St over its Transfer Disclosure Statement by Dec 18, 2026 if handed to you, or 5 days after the postmark if mailed.');
+      expect(h, day).toBe('Decide whether to cancel 7 Elm St over its Transfer Disclosure Statement by Dec 18, 2026 if handed to you, or 5 days after mailing or electronic delivery.'); // (X1h, CLX7-5)
       expect(words(h)).toBeLessThanOrEqual(30);
     }
     expect(taskHeadParts(listing('2026-12-15', '2026-12-19').t.label, '7 Elm St', 'CA')[0]).toBe('Decide by Dec 20, 2026 at the latest whether to cancel 7 Elm St over its Transfer Disclosure Statement, if it was mailed or sent electronically.');
@@ -68,7 +68,7 @@ describe('items 1, 8, 9: California’s TDS heading and body (Civil Code 1102.3(
     for (const s of t.split(/(?<=[.?]) (?=[A-Z])/)) expect(words(s), s).toBeLessThanOrEqual(40);
   });
   it('CLX6-5: a lender’s or agency’s resale: the decision and its day, if its seller isn’t exempt; ended once over', () => {
-    expect(taskHeadParts(listing('2026-12-14', '2026-12-14', [], 'reo').t.label, '7 Elm St', 'CA')[0]).toBe('If 7 Elm St’s seller isn’t exempt, decide whether to cancel over its TDS by Dec 17, 2026 if handed to you, or 5 days after the postmark if mailed.');
+    expect(taskHeadParts(listing('2026-12-14', '2026-12-14', [], 'reo').t.label, '7 Elm St', 'CA')[0]).toBe('If 7 Elm St’s seller isn’t exempt, decide whether to cancel over its TDS by Dec 17, 2026 if handed to you, or 5 days after mailing or electronic delivery.'); // (X1h, CLX7-5)
     expect(taskHeadParts(listing('2026-12-14', '2026-12-18', [], 'reo').t.label, '7 Elm St', 'CA')[0]).toBe('If 7 Elm St’s seller isn’t exempt, decide by Dec 19, 2026 at the latest whether to cancel over its TDS, if it was mailed or sent electronically.');
     const done = listing('2026-12-14', '2026-12-21', [], 'reo').t;
     expect(taskHeadParts(done.label, '7 Elm St', 'CA')[0]).toBe('If 7 Elm St’s seller wasn’t exempt, the time to cancel over its TDS, received on Dec 14, 2026, has ended: if you’re going ahead, mark it handled.');
@@ -94,7 +94,7 @@ describe('items 4, 10, 13: the “didn’t arrive” note', () => {
   });
   it('the Key dates edit settles the open note when the TDS row gets a new date (DealPacketPage)', () => {
     const src = dealPacketPageSource;
-    expect(src).toContain("deal.state === 'CA' && !x.own && sameDate(x, CA_TDS_ROW) && /^\\d{4}-\\d{2}-\\d{2}$/.test(x.when) && was !== null && x.when !== was");
+    expect(src).toContain("deal.state === 'CA' && !x.own && sameDate(x, CA_TDS_ROW) && /^\\d{4}-\\d{2}-\\d{2}$/.test(x.when) && x.when <= dayOf(deal, new Date()) && was !== null && x.when !== was"); // (X1h, TX7-F2: a day that has come)
     expect(src).toContain('{ ...y, resolved: true, when: x.when }');
   });
   it('CLX6-6: with closing 3 days away or less the note is dated today and leads', () => {
@@ -115,13 +115,13 @@ describe('item 11: Arizona’s affidavit (A.R.S. 33-422(D))', () => {
   it('CLX6-7: “not received” on the due row, and “It came today” adds the 5-day cancel row', () => {
     const r = seed({ id: 'a', state: 'AZ', kind: 'listing', stage: 'contract' }, offerDates([row(AZ_LAND_ROW, '2026-12-12', true, 'The seller'), row(AZ_LAND_MISSING_ROW, '2027-01-27', false, 'Me')]), '2027-01-27');
     expect(kd(r)).toContain('Dec 12, 2026: Affidavit of disclosure due (if buying unsubdivided land outside city or town limits) (The seller) — not received (see “Affidavit of disclosure didn’t arrive”)');
-    expect(r.t.record).toEqual({ label: 'It came today: record it', row: { when: '2027-02-01', what: AZ_LAND_CAME_ROW, who: 'Me' }, closes: AZ_LAND_MISSING_ROW });
+    expect(r.t.record).toEqual({ label: 'It came today: record it', row: { when: '2027-02-01', what: AZ_LAND_CAME_ROW, who: 'Me' }, closes: AZ_LAND_MISSING_ROW, closesAt: '2027-01-27' }); // (X1h: the note settled on the day it came)
     expect(r.t.label).toContain('If it comes, press “It came today” to add your deadline to cancel, the 5th day after it came');
     const c = seed({ id: 'a', state: 'AZ', kind: 'listing', stage: 'contract' }, offerDates([row(AZ_LAND_ROW, '2026-12-12', true, 'The seller'), row(AZ_LAND_MISSING_ROW, '2027-01-27', true, 'Me'), row(AZ_LAND_CAME_ROW, '2027-01-20', false, 'Me')]), '2027-01-22');
     expect(kd(c)).toContain('— it came after all');
     expect(windowEnded(AZ_LAND_CAME_ROW, 2, 'listing', 'AZ')?.cancel).toBe(true);
     expect(c.t.label).toMatch(/^Your right to cancel over the affidavit of disclosure ended 2 days ago/);
-    expect(c.t.advance2?.label).toBe('I cancelled in writing: mark it passed');
+    expect(c.t.advance2?.label).toBe('I cancelled: mark it passed'); // (X1h, CX7-F2: 33-422(D) has no writing rule)
   });
 });
 

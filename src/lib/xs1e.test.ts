@@ -177,7 +177,7 @@ describe('items 12, 13: the disclosure document guide and the Arizona land affid
     expect(g.when).toContain('unincorporated area of the county (outside city or town limits)');
     const r = seed({ id: 'a', state: 'AZ', kind: 'listing', stage: 'contract' }, offerDates([row(AZ_LAND_ROW, '2026-12-12', false, 'The seller')]), '2026-12-18');
     expect(r.t.label).toMatch(/^The affidavit of disclosure was due 6 days ago: did the seller give you the affidavit of disclosure\?/);
-    expect(r.t.tick?.label).toBe('It arrived, or my sale doesn’t need one: mark it handled');
+    expect(r.t.tick?.label).toBe('Going ahead, or my sale doesn’t need one: mark it handled'); // (X1h, CLX7-4: “It came today” records an arrival)
     expect(JSON.stringify(checklistFor({ county: 'Maricopa', state: 'AZ', kind: 'listing', plan: 'flip' } as never))).toContain('unincorporated area of the county (outside city or town limits)');
   });
 });
