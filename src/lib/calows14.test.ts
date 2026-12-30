@@ -65,7 +65,8 @@ describe('T22-F1: Deed recorded on California sales with no redemption', () => {
   it('trustee and tax sales, and a court sale answered “No”, don’t send the reader to check redemption', () => {
     for (const kind of ['trustee', 'taxSale'] as const) for (const plan of ['flip', 'rent'] as const) {
       const r = seed({ id: `t${kind}${plan}`, kind, stage: 'closed', plan }, [row('Sale day', '2026-06-01', true), row('Payment deadline', '2026-06-02', true)], '2026-12-05');
-      expect(stageHint('closed', r.d)).toBe(NO_LINE);
+      // (X1e, TX4-F2: a California trustee sale's line carries the federal 120-day note; a tax sale's doesn't)
+      expect(stageHint('closed', r.d)).toBe(kind === 'trustee' ? `${NO_LINE} If the sale wiped out a junior federal tax lien, the United States can still redeem for 120 days (26 U.S.C. 7425(d)): ask your title company.` : NO_LINE);
     }
     let r = seed({ id: 'tc', kind: 'court', stage: 'closed', plan: 'flip' }, [row('Sale day', '2026-06-01', true), row('Payment deadline', '2026-06-02', true), row('Certificate of sale recorded', '2026-06-10', true), row('Redemption period ends', '2026-12-04')], '2026-12-05');
     r = press(r, NO);

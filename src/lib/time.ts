@@ -59,12 +59,15 @@ export const azHoliday = (t: Date): boolean => {
 /** Easter Sunday (Gregorian), as [month0, day]. */
 const easter = (y: number): [number, number] => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), dd = ((h + l - 7 * m + 114) % 31) + 1; return [mo - 1, dd]; };
 /** A Utah legal holiday (Utah Code 63G-1-301(1), (2)): the fixed days (a Saturday one observed the Friday before, a Sunday
- *  one the Monday after), the Monday and Thursday holidays, Good Friday, Juneteenth as observed, and every Sunday. */
+ *  one the Monday after), the Monday and Thursday holidays, Good Friday, Juneteenth as observed, and every Sunday.
+ *  (X1e, TX4-F4: through 2026, Juneteenth on a Tuesday to Friday is observed the Monday before and on a weekend the Monday
+ *  after (former 63G-1-301(2)(c), (d)); the version effective Jan 1, 2027 makes June 19 a fixed (1)(a) day, observed as the
+ *  others: a Saturday on the Friday before, a Sunday on the Monday after.) */
 export const utHoliday = (t: Date): boolean => {
   if (t.getDay() === 0) return true;
   const y = t.getFullYear(); const m = t.getMonth(); const day = t.getDate();
-  const fixed = [[y, 0, 1], [y + 1, 0, 1], [y, 6, 4], [y, 6, 24], [y, 10, 11], [y, 11, 25]].some(([yy, mo, dd]) => { const h = new Date(yy, mo, dd); const o = h.getDay() === 0 ? new Date(yy, mo, dd + 1) : h.getDay() === 6 ? new Date(yy, mo, dd - 1) : h; return sameDay(t, o.getFullYear(), o.getMonth(), o.getDate()); });
-  const j = new Date(y, 5, 19); const jw = j.getDay(); const june = jw === 1 ? 19 : jw >= 2 && jw <= 5 ? 19 - (jw - 1) : jw === 6 ? 21 : 20;
+  const fixed = [[y, 0, 1], [y + 1, 0, 1], ...(y >= 2027 ? [[y, 5, 19]] : []), [y, 6, 4], [y, 6, 24], [y, 10, 11], [y, 11, 25]].some(([yy, mo, dd]) => { const h = new Date(yy, mo, dd); const o = h.getDay() === 0 ? new Date(yy, mo, dd + 1) : h.getDay() === 6 ? new Date(yy, mo, dd - 1) : h; return sameDay(t, o.getFullYear(), o.getMonth(), o.getDate()); });
+  const j = new Date(y, 5, 19); const jw = j.getDay(); const june = y >= 2027 ? 0 : jw === 1 ? 19 : jw >= 2 && jw <= 5 ? 19 - (jw - 1) : jw === 6 ? 21 : 20;
   const [em, ed] = easter(y); const gf = new Date(y, em, ed - 2);
   return fixed || (m === 5 && day === june) || sameDay(t, gf.getFullYear(), gf.getMonth(), gf.getDate()) || (m === 0 && day === nthDay(y, 0, 1, 3)) || (m === 1 && day === nthDay(y, 1, 1, 3)) || (m === 4 && day === lastDay(y, 4, 1)) || (m === 8 && day === nthDay(y, 8, 1, 1)) || (m === 9 && day === nthDay(y, 9, 1, 2)) || (m === 10 && day === nthDay(y, 10, 4, 4));
 };

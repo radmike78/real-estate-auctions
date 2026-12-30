@@ -31,7 +31,7 @@ export default function DocGuideView({ g, label }: { g: DocGuide; label?: string
           </tbody>
         </table>
       </div>
-      <p><strong>What changes a deadline or your decision:</strong> {forStateText(state, g.changes)}</p>
+      {/* (X1e, CLX4-2: no label when a state's text is empty) */ forStateText(state, g.changes).trim() && <p><strong>What changes a deadline or your decision:</strong> {forStateText(state, g.changes)}</p>}
       <p><strong>Checking a corrected version:</strong> {g.corrected}</p>
       <p className="muted">A general guide to common forms, not your state’s required form. Have a professional review any form that commits you.</p>
     </details>

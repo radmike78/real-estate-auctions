@@ -58,7 +58,7 @@ describe('item 1, CX3-F1: Arizona court sale, the rents (A.R.S. 12-1288)', () =>
     expect(task(r, 'owned').produces).toContain('credited against the redemption price if someone redeems (A.R.S. 12-1288(A))');
     // (The ended step: a written demand made before the end runs the period on.)
     r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'closed' }, court('2026-06-01'), '2026-12-20');
-    expect(r.t.label).toContain('If the owner or a creditor demanded in writing, before the period ended, a sworn statement of the rents you received, it runs until 5 days after you gave it (A.R.S. 12-1288(B)).');
+    expect(r.t.label).toContain('If the owner or a creditor demanded in writing, before the period ended, a sworn statement of the rents you received, the redemption period instead runs until 5 days after you gave it (A.R.S. 12-1288(B))');
     // (Nevada and IRS sales still wait for the deed; Utah's line names its own rule.)
     expect(rentWaitsForDeed({ ...r.d, state: 'NV' })).toBe(true);
     expect(courtRentCredit({ ...r.d, state: 'UT' })).toContain('(URCP 69C(i))');
@@ -70,12 +70,12 @@ describe('item 2, CX3-F2: a written request extends the period (Texas subdivisio
   const tx = (day: string, extra: Row[] = []) => seed({ id: 'h', state: 'TX', kind: 'hoa', stage: 'closed' }, [...deed('2026-03-01', '2026-03-05'), ...extra], day);
   it('Texas subdivision: the wait names the extension, the ended step asks the reader and the affidavit, the payoff the HOA’s affidavit', () => {
     let r = tx('2026-07-01');
-    expect(task(r, 'redemption-wait').produces).toContain('the end date on its calendar (if the owner or a lienholder sends you a written request to redeem, by certified mail, by then, it runs until 10 days after the HOA and you give them written notice of the amounts to pay, Property Code 209.011(m))');
+    expect(task(r, 'redemption-wait').produces).toContain('the end date on its calendar (if the owner or a lienholder sends a written request to redeem, by certified mail, by then, to you or the HOA*, it runs until 10 days after the HOA and you give them written notice of the amounts to pay, Property Code 209.011(m))');
     expect(guideRow(r.d).when).toContain('then until 10 days after the HOA and you give them written notice of the amounts to pay (209.011(m))');
     expect(guideRow(r.d).missed).toContain('record an affidavit saying so in the county records (209.011(n))');
     r = tx('2026-10-05');
     const e = task(r, 'redemption-wait');
-    expect(e.label).toBe('7 Elm St’s redemption period ended Sep 28, 2026: did the owner or a lienholder send you a written request to redeem, by certified mail, by then? If so, it runs until 10 days after the HOA and you give them written notice of the amounts to pay (Property Code 209.011(m)). If not, ask your title company whether a deed or affidavit of redemption was recorded in the county records (Property Code 209.011(h)); if none was, record an affidavit that no one redeemed (209.011(n)) and mark “Redemption period ends” handled.');
+    expect(e.label).toBe('7 Elm St’s redemption period ended Sep 28, 2026: did the owner or a lienholder send a written request to redeem, by certified mail, by then? It may have gone to you or to the HOA (the law doesn’t say who receives it*), so ask the HOA’s attorney or trustee in writing whether it got one. If one was sent, it runs until 10 days after the HOA and you give the redeeming party written notice of the amounts to pay (Property Code 209.011(m)). If not, ask your title company whether a deed or affidavit of redemption was recorded in the county records (Property Code 209.011(h)); if none was, record an affidavit that no one redeemed (209.011(n)) and mark “Redemption period ends” handled.');
     expect(e.produces).toContain('(Property Code 209.011(n))');
     expect(e.headSplit).toBe(true);
     r = tx('2026-07-01', [redeemed]);
@@ -92,7 +92,7 @@ describe('item 2, CX3-F2: a written request extends the period (Texas subdivisio
     expect(task(r, 'redemption-wait').produces).toContain('If someone serves you a written request for an accounting of those rents before the period ends, serve a sworn one: the period then runs until 7 days after you serve it (69C(i)(2))');
     expect(guideRow(r.d).todo).toContain('the period then runs until 7 days after you serve it (69C(i)(2))');
     r = seed({ id: 'u', state: 'UT', kind: 'court', stage: 'closed' }, court('2026-06-01'), '2026-12-20');
-    expect(r.t.label).toContain('If someone served you a written request for an accounting of rents before the period ended, it runs until 7 days after you serve the accounting (URCP 69C(i)(2)).');
+    expect(r.t.label).toContain('If someone served you a written request for an accounting of rents before the period ended, the redemption period instead runs until 7 days after you serve the accounting (URCP 69C(i)(2)).');
   });
 });
 
@@ -213,7 +213,8 @@ describe('items 9, 10, 11, 15: Texas tax sales', () => {
     expect(txRedemptionEnd(r.d, r.p)).toEqual({ end: '2026-12-28', last: '2026-12-24', base: '2026-06-27' });
     const w = task(r, 'redemption-wait');
     expect(w.label).toBe('You own 7 Elm St, but the former owner can redeem it until Dec 28, 2026 (180 days after your deed was recorded, moved past a closed day*)');
-    expect(w.produces).toContain('Dec 24, 2026 is a Texas legal holiday, and Texas tax law makes an act due on a Saturday, Sunday or legal state or national holiday on time on the next regular business day (Tax Code 1.06), so DeedOwl counts to Dec 28, 2026. Whether that covers a redemption is a legal question*');
+    // (X1e, TX4-F1: Dec 24 is a state holiday, not a legal one, Gov. Code 662.003(b)(7), 662.021)
+    expect(w.produces).toContain('Dec 24, 2026 is a Texas state holiday (Gov. Code 662.003(b)(7)), though not a legal holiday (662.021). Texas tax law makes an act due on a Saturday, Sunday or legal state or national holiday on time on the next regular business day (Tax Code 1.06); whether that reaches a state holiday is unclear, so DeedOwl counts to the next business day, Dec 28, 2026, to be safe*. Whether that covers a redemption is a legal question*');
     const h = seed({ id: 'h', state: 'TX', kind: 'hoa', stage: 'closed' }, deed('2026-03-01', '2026-03-05'), '2026-07-01');
     expect(task(h, 'redemption-wait').produces).toContain('(Gov. Code 311.014(b))');
   });
@@ -225,7 +226,7 @@ describe('items 9, 10, 11, 15: Texas tax sales', () => {
 });
 
 describe('items 12, 13, 16', () => {
-  it('item 12, CX3-F6: the United States’ 120-day right on no-redemption sales (AZ/UT/TX trustee, UT tax); California unchanged', () => {
+  it('item 12, CX3-F6: the United States’ 120-day right on no-redemption sales (AZ/UT/TX trustee, UT tax); California trustee sales too (X1e, TX4-F2)', () => {
     const none = { redemptionChecked: 1 };
     for (const st of ['AZ', 'UT', 'TX'] as const) {
       const r = seed({ id: 'n', state: st, kind: 'trustee', stage: 'closed', plan: 'flip' }, deed('2026-06-01', '2026-06-10'), '2026-07-20', pick('n', st, 'trustee', 'none', none));
@@ -235,7 +236,7 @@ describe('items 12, 13, 16', () => {
     const u = seed({ id: 'n', state: 'UT', kind: 'taxSale', stage: 'closed', plan: 'flip' }, deed('2026-06-01', '2026-06-10'), '2026-07-20');
     expect(task(u, 'before-remodel').produces).toBe('a written answer on lawful possession and when title insurance is available (no owner buy-back after a Utah tax sale: the owner can redeem only before it, Utah Code 59-2-1346(1); if the sale wiped out a junior federal tax lien, the United States can still redeem for 120 days, 26 U.S.C. 7425(d))');
     const c = seed({ id: 'n', state: 'CA', kind: 'trustee', stage: 'closed', plan: 'flip' }, deed('2026-06-01', '2026-06-10'), '2026-07-20');
-    expect(stageHint('closed', c.d)).toBe('The deed is yours: check possession and title before you remodel.');
+    expect(stageHint('closed', c.d)).toBe('The deed is yours: check possession and title before you remodel. If the sale wiped out a junior federal tax lien, the United States can still redeem for 120 days (26 U.S.C. 7425(d)): ask your title company.');
   });
   it('item 13, CX3-F7: the confirmed 51.016(a) coverage has no asterisk', () => {
     const r = seed({ id: 'r', state: 'TX', kind: 'trustee', stage: 'closed', plan: 'flip' }, deed('2026-06-01', '2026-06-03'), '2026-06-05');

@@ -55,7 +55,7 @@ describe('item 2: California’s Transfer Disclosure Statement (Civil Code 1102,
     expect(suggestedDates({ state: 'CA', kind: 'listing' })).toEqual(['Offer accepted (Day 0)', 'Earnest money due', 'Inspection period ends', CA_TDS_ROW, 'Appraisal deadline', 'Loan approval deadline', 'Closing']);
     expect(suggestedDates({ state: 'CA', kind: 'short' })).toEqual(['Contract signed', 'Earnest money due', 'Lienholder approval deadline (from the short sale addendum)', 'Approval notice received (dates count from here)', 'Inspection period ends', CA_TDS_ROW, 'Loan approval deadline', 'Closing']);
     const g = dateGuide({ state: 'CA', kind: 'listing' }).find((x) => x.what === CA_TDS_ROW)!;
-    expect(g.when).toContain('within 3 days after it’s handed to you, or 5 days after it’s mailed or sent electronically (Civil Code 1102.3(c))');
+    expect(g.when).toContain('within 3 days after it’s handed to you, or 5 days after it’s mailed, or after it’s sent electronically if you and the seller agreed to handle the sale electronically (Civil Code 1102.3(c))');
     expect(g.missed).toContain('liable for your actual damages (Civil Code 1102.13)');
     expect(JSON.stringify(dateGuide({ state: 'CA', kind: 'listing' }))).not.toContain('NRS');
   });
@@ -71,14 +71,14 @@ describe('item 2: California’s Transfer Disclosure Statement (Civil Code 1102,
     expect(item({ state: 'CA', kind: 'listing', plan: 'commercial' }, 'ca-commercial-tds')!.text).toContain('A building of 5 or more units isn’t covered');
     expect(item({ state: 'CA', kind: 'listing', plan: 'flip' }, 'ca-commercial-tds')).toBeUndefined();
   });
-  it('its WINDOWS entry: California only; the date passed, then the question', () => {
+  it('its WINDOWS entry: California only; the cancel right worked out from the day received (X1e, CLX4-1, TX4-F3)', () => {
     expect(windowEnded(CA_TDS_ROW, 2, 'listing', 'NV')).toBeNull();
     const e = windowEnded(CA_TDS_REO_ROW, 1, 'reo', 'CA')!;
-    expect(e.text).toBe('the TDS date you set passed 1 day ago');
+    expect(e.text).toBe('you recorded the Transfer Disclosure Statement as received 1 day ago');
     const r = seed({ id: 'c', state: 'CA', kind: 'listing', stage: 'contract' }, offerDates([row('Inspection period ends', '2026-12-12', true), row(CA_TDS_ROW, '2026-12-15', false, 'Seller')]), '2026-12-18');
-    expect(r.t.label).toContain('The TDS date you set passed 3 days ago: did the Transfer Disclosure Statement arrive?');
-    expect(r.t.tick?.label).toBe('It arrived and I’m going ahead: mark it handled');
-    expect(r.t.record).toBeUndefined();
+    expect(r.t.label).toContain('You recorded the Transfer Disclosure Statement for 7 Elm St as received on Dec 15, 2026. If it came after you signed your offer, your right to cancel by written notice to the seller or the seller’s agent runs until Dec 18, 2026 if it was handed to you, or runs until Dec 20, 2026 if it was mailed');
+    expect(r.t.tick?.label).toBe('Going ahead: mark it handled');
+    expect(r.t.record?.label).toBe('It hasn’t come: note it, then ask my agent');
   });
   it('the Analyze checklist: ca-tds, ca-short-tds, ca-reo-disclosure', () => {
     expect(item({ state: 'CA', kind: 'listing', plan: 'flip' }, 'ca-tds')!.text).toContain('It can’t be waived, even in an as-is sale (Civil Code 1102(c), 1102.1(a)).');
