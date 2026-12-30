@@ -38,7 +38,7 @@ const task = (r: ReturnType<typeof seed>, key: string) => stageTasks(r.d, r.d.st
 const deed = (sale: string, rec: string): Row[] => [row('Sale day', sale, true), row('Payment deadline', sale, true), row('Deed recorded', rec, true)];
 const pick = (id: string, st: string, kind: string, rule: string, nums: Record<string, number> = {}) => ({ [`fsf.bid.analyzed-${id}.v1`]: { minimumBid: 200000, exitValue: 300000, ...nums }, [`fsf.bid.analyzed-${id}.v1.typed.v1`]: [`rulePick_${st}_${kind}_${rule}`] });
 const offerDates = (tail: Row[]): Row[] => [row('Offer accepted (Day 0)', '2026-12-01', true, 'Me'), row('Earnest money due', '2026-12-04', true, 'Me'), row('Inspection period ends', '2026-12-12', true), ...tail, row('Closing', '2027-01-30', false, 'Escrow')];
-const FED = 'If the sale wiped out a junior federal tax lien, the United States can still redeem for 120 days (26 U.S.C. 7425(d)): ask your title company.';
+const FED = 'If the sale wiped out a junior federal tax lien, the United States can still redeem until Sep 29, 2026 (120 days after the sale, 26 U.S.C. 7425(d)): ask your title company.';
 const caHoa = (end: string): Row[] => [row('Sale day', '2026-11-15', true), row('Payment deadline', '2026-11-15', true), row('Certificate of sale recorded', '2026-11-18', true), row('Redemption period ends', end, false, 'HOA agent'), row('Deed delivered (if no one redeemed)')];
 
 describe('item 1, TX4-F5: a saved California “Redemption period ends” row on the law’s closed-day end tells the computed end’s story', () => {
@@ -70,7 +70,7 @@ describe('item 2, TX4-F1: Dec 24 and 26 are Texas state holidays, not legal holi
     const r = seed({ id: 't', state: 'TX', kind: 'taxSale', stage: 'closed' }, deed('2026-06-20', '2026-06-27'), '2026-12-10', pick('t', 'TX', 'taxSale', 'txTaxOther', { redemptionMonths: 6, redemptionRatePct: 25, redemptionFlat: 1 }));
     const w = task(r, 'redemption-wait');
     expect(w.label).toContain('until Dec 28, 2026');
-    expect(w.produces).toContain('Dec 24, 2026 is a Texas state holiday (Gov. Code 662.003(b)(7)), though not a legal holiday (662.021).');
+    expect(w.produces).toContain('Its last day, Dec 24, 2026, is a Texas state holiday (Gov. Code 662.003(b)(7)), though not a legal holiday (662.021).');
     expect(w.produces).toContain('so DeedOwl counts to the next business day, Dec 28, 2026, to be safe*');
     expect(w.produces).not.toContain('Texas legal holiday');
   });
@@ -79,8 +79,8 @@ describe('item 2, TX4-F1: Dec 24 and 26 are Texas state holidays, not legal holi
 describe('item 3, TX4-F2: the federal 120-day note on Nevada and California trustee sales', () => {
   it('Nevada: the stage line and the before-remodel step', () => {
     const r = seed({ id: 'n', state: 'NV', kind: 'trustee', stage: 'closed', plan: 'flip' }, deed('2026-06-01', '2026-06-10'), '2026-07-20');
-    expect(stageHint('closed', r.d)).toMatch(/check possession and title before you remodel\. If the sale wiped out a junior federal tax lien, the United States can still redeem for 120 days \(26 U\.S\.C\. 7425\(d\)\): ask your title company\.$/);
-    expect(task(r, 'before-remodel').produces).toBe('a written answer on lawful possession and when title insurance is available (there’s no owner buy-back after a Nevada trustee’s sale; if the sale wiped out a junior federal tax lien, the United States can still redeem for 120 days, 26 U.S.C. 7425(d))');
+    expect(stageHint('closed', r.d)).toMatch(/check possession and title before you remodel\. If the sale wiped out a junior federal tax lien, the United States can still redeem until Sep 29, 2026 \(120 days after the sale, 26 U\.S\.C\. 7425\(d\)\): ask your title company\.$/); // (X1f, CLX5-4)
+    expect(task(r, 'before-remodel').produces).toBe('a written answer on lawful possession and when title insurance is available (there’s no owner buy-back after a Nevada trustee’s sale; if the sale wiped out a junior federal tax lien, the United States can still redeem until Sep 29, 2026, 120 days after the sale, 26 U.S.C. 7425(d))');
   });
   it('California: the stage line and the before-remodel step; a California tax sale stays as it was', () => {
     const c = seed({ id: 'c', state: 'CA', kind: 'trustee', stage: 'closed', plan: 'flip' }, deed('2026-06-01', '2026-06-10'), '2026-07-20');
@@ -94,14 +94,15 @@ describe('item 3, TX4-F2: the federal 120-day note on Nevada and California trus
 describe('items 4, 8, 11: California’s TDS step (Civil Code 1102.3(c), 1102.13)', () => {
   it('the cancel end worked out from the day received, past tense once over, and the “It hasn’t come” answer', () => {
     const r = seed({ id: 'c', state: 'CA', kind: 'listing', stage: 'contract' }, offerDates([row(CA_TDS_ROW, '2026-12-17', false, 'Seller')]), '2026-12-18');
-    expect(r.t.label).toContain('as received on Dec 17, 2026. If it came after you signed your offer, your right to cancel by written notice to the seller or the seller’s agent runs until Dec 20, 2026 if it was handed to you, or runs until Dec 22, 2026 if it was mailed, or sent electronically where you and the seller agreed to handle the sale electronically (Civil Code 1102.3(c); how weekends and holidays count is a legal question*).');
+    // (X1f, CX5-F1: mail counts from the day it was mailed; CLX5-3: the decision and its day lead)
+    expect(r.t.label).toContain('received on Dec 17, 2026. If it came after you signed your offer, your right to cancel by written notice to the seller or the seller’s agent runs until Dec 20, 2026 if it was handed to you, runs until Dec 22, 2026 if it was sent electronically where you and the seller agreed to handle the sale electronically, or, if it was mailed, runs until 5 days after the day it was mailed (the postmark date, not the day you got it), Dec 22, 2026 at the latest (Civil Code 1102.3(c); how weekends and holidays count is a legal question*).');
     expect(r.t.label).toContain('liable for your actual damages (Civil Code 1102.13)');
     expect(r.t.tick?.label).toBe('Going ahead: mark it handled');
     expect(r.t.record?.label).toBe('It hasn’t come: note it, then ask my agent');
     expect(r.t.record?.row.what).toBe(CA_TDS_MISSING_ROW);
     expect(JSON.stringify(r.t)).not.toContain('NRS');
     const old = seed({ id: 'c', state: 'CA', kind: 'listing', stage: 'contract' }, offerDates([row(CA_TDS_ROW, '2026-12-10', false, 'Seller')]), '2026-12-18');
-    expect(old.t.label).toContain('ran until Dec 13, 2026 if it was handed to you, or ran until Dec 15, 2026');
+    expect(old.t.label).toContain('ran until Dec 13, 2026 if it was handed to you, ran until Dec 15, 2026');
     expect(old.t.label).toContain(', so it has ended.');
   });
   it('the electronic 5 days only where both agreed to deal electronically, in every TDS text', () => {
@@ -154,7 +155,7 @@ describe('items 7, 9, 14: Utah 68-3-7 asterisk; Arizona 12-1288(C); the extensio
       const r = seed({ id: 'x', state: st, kind: 'court', stage: 'closed' }, [row('Sale day', '2026-05-01', true), row('Payment deadline', '2026-05-01', true), row('Certificate of sale recorded', '2026-05-05', true), row('Redemption period ends')], '2026-12-18');
       const l = r.t.label;
       expect(l.indexOf('the redemption period instead runs until'), st).toBeGreaterThan(0);
-      expect(l.indexOf('the redemption period instead runs until'), st).toBeLessThan(l.indexOf('If no one did, mark it handled'));
+      expect(l.indexOf('the redemption period instead runs until'), st).toBeLessThan(l.indexOf('If no one redeemed, mark it handled')); // (X1f, CLX5-1)
     }
   });
 });

@@ -113,7 +113,7 @@ describe('E2: Texas tax and HOA sales: the deed first, then the owner’s redemp
   it('tax sale: a weekend end moves to the next business day, asterisked (Gov. Code 311.014(b))', () => {
     const r = seed({ id: 't2', kind: 'taxSale', state: 'TX', stage: 'owned' }, [row('Sale day', '2024-06-01', true), row('Payment deadline', '2024-06-01', true), row('Deed or certificate recorded', '2024-06-20', true), row('Redemption period ends')], '2026-09-10');
     expect(txRedemptionEnd(r.d, r.p)).toMatchObject({ last: '2026-06-20', end: '2026-06-22' });
-    expect(r.t.label).toMatch(/^7 Elm St’s redemption period ended Jun 22, 2026: ask the county tax assessor-collector/);
+    expect(r.t.label).toMatch(/^7 Elm St’s redemption period ended Jun 22, 2026, to be safe\*; its last day was Jun 20, 2026: ask the county tax assessor-collector/); // (X1f, CLX5-6)
     expect(buttons(r)).toEqual(['Someone redeemed it: collect the payoff', 'No one redeemed: mark it handled']);
     expect(txHoliday(new Date('2026-03-02T12:00:00'))).toBe(true); // Texas Independence Day
   });
@@ -175,7 +175,7 @@ describe('E5, E10, E11: no-redemption wording, the Texas rescission window, offi
   it('trustee sales with no owner redemption, and a Utah tax sale', () => {
     for (const st of ['AZ', 'UT', 'TX'] as const) {
       const r = seed({ id: `n${st}`, kind: 'trustee', state: st, stage: 'closed' }, [row('Sale day', '2026-06-01', true), row('Payment deadline', '2026-06-01', true), row('Deed recorded', '2026-06-03', true)], '2026-12-05');
-      expect(stageHint('closed', r.d), st).toBe('The deed is yours: check possession and title before you remodel. If the sale wiped out a junior federal tax lien, the United States can still redeem for 120 days (26 U.S.C. 7425(d)): ask your title company.'); // (X1c, CX3-F6)
+      expect(stageHint('closed', r.d), st).toBe('The deed is yours: check possession and title before you remodel. If the sale wiped out a junior federal tax lien, the United States could redeem until Sep 29, 2026 (120 days after the sale, 26 U.S.C. 7425(d)), and that time has passed.'); // (X1c, CX3-F6)
       expect(labels(r, 'closed'), st).toContain('Check possession and title insurance for 7 Elm St before you remodel');
     }
     const ut = seed({ id: 'nt', kind: 'taxSale', state: 'UT', stage: 'closed' }, [...sale('2026-05-20'), row('Deed or certificate recorded', '2026-08-01', true)], '2026-12-05');

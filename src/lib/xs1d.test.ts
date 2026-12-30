@@ -76,7 +76,7 @@ describe('item 2: California’s Transfer Disclosure Statement (Civil Code 1102,
     const e = windowEnded(CA_TDS_REO_ROW, 1, 'reo', 'CA')!;
     expect(e.text).toBe('you recorded the Transfer Disclosure Statement as received 1 day ago');
     const r = seed({ id: 'c', state: 'CA', kind: 'listing', stage: 'contract' }, offerDates([row('Inspection period ends', '2026-12-12', true), row(CA_TDS_ROW, '2026-12-15', false, 'Seller')]), '2026-12-18');
-    expect(r.t.label).toContain('You recorded the Transfer Disclosure Statement for 7 Elm St as received on Dec 15, 2026. If it came after you signed your offer, your right to cancel by written notice to the seller or the seller’s agent runs until Dec 18, 2026 if it was handed to you, or runs until Dec 20, 2026 if it was mailed');
+    expect(r.t.label).toContain('Decide by Dec 18, 2026 whether to cancel 7 Elm St over its Transfer Disclosure Statement, received on Dec 15, 2026. If it came after you signed your offer, your right to cancel by written notice to the seller or the seller’s agent runs until Dec 18, 2026 if it was handed to you, runs until Dec 20, 2026 if it was sent electronically'); // (X1f, CLX5-3, CX5-F1)
     expect(r.t.tick?.label).toBe('Going ahead: mark it handled');
     expect(r.t.record?.label).toBe('It hasn’t come: note it, then ask my agent');
   });

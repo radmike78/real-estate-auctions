@@ -71,7 +71,7 @@ describe('X1b TX1-F2: an Arizona or Utah court redemption end on a closed day te
     expect(dealPacketText(r.d, r.p, r.now)).toContain('Next: Redemption period ends, tomorrow: someone may still redeem until Dec 5, 2026, a Saturday, or the next business day, Dec 7, 2026, if Utah Code 68-3-7(2) applies*.');
     r = ut('2026-12-07');
     // (X1c, CLX3-4: led by what to do and when; CX3-F2: the accounting extension, URCP 69C(i)(2).)
-    expect(r.t.label).toBe('Wait until after today, Dec 7, 2026, to ask whether anyone redeemed 7 Elm St: the redemption period’s last day, Dec 5, 2026, was a Saturday, so it may run to the next business day, Dec 7, 2026, today (Utah Code 68-3-7(2); whether it applies to a redemption is a legal question*). After that day, ask the sheriff’s civil office in writing whether anyone redeemed. If someone served you a written request for an accounting of rents before the period ended, the redemption period instead runs until 7 days after you serve the accounting (URCP 69C(i)(2)). If no one did, mark it handled and ask for the deed.');
+    expect(r.t.label).toBe('Wait until after today, Dec 7, 2026, to ask whether anyone redeemed 7 Elm St: the redemption period’s last day, Dec 5, 2026, was a Saturday, so it may run to the next business day, Dec 7, 2026, today (Utah Code 68-3-7(2); whether it applies to a redemption is a legal question*). After that day, ask the sheriff’s civil office in writing whether anyone redeemed. If someone served you a written request for an accounting of rents before the period ended, the redemption period instead runs until 7 days after you serve the accounting; if you didn’t serve it within 30 days after the request, they can sue within 60 days after the request to compel one, and the period then runs until 21 days after the court’s order (URCP 69C(i)(2)). If no one redeemed, mark it handled and ask for the deed.');
     expect(r.t.wait).toBe(true);
     expect(wait(r)).toBe('Wait out 7 Elm St’s redemption period until the next business day, Dec 7, 2026, today. The period’s last day, Dec 5, 2026, was a Saturday (Utah Code 68-3-7(2)*).');
     expect(stageHint(stageOf(r.d), r.d)).toBe('The redemption period’s last day, Dec 5, 2026, was a Saturday, so it may run to Dec 7, 2026, today*: after that day, find out whether anyone redeemed, then get the deed.');
@@ -129,7 +129,7 @@ describe('X1b TX1-F3 and TX1-F4: a deal sold while its redemption period runs', 
       const r = seed({ id: 'a', state: st, kind, stage: 'owned' }, soldDates(st, kind), '2028-07-20', sold());
       expect(r.t.key === 'date' || r.t.key === 'redemption-wait').toBe(true);
       expect(r.t.advance2?.label).toBe(SETTLE);
-      expect(r.t.tick?.label).toBe('No one redeemed: mark it handled');
+      expect(r.t.tick?.label).toBe(st === 'TX' && kind === 'hoa' ? 'No request was sent, and no one redeemed: mark it handled' : 'No one redeemed: mark it handled'); // (X1f, CLX5-2)
     }
     const tx = seed({ id: 'a', state: 'TX', kind: 'taxSale', stage: 'owned' }, soldDates('TX', 'taxSale'), '2028-07-20', sold());
     expect(tx.t.label.startsWith('7 Elm St’s redemption period ended Jun 5, 2028: ask the county tax assessor-collector')).toBe(true);

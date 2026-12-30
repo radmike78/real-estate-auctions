@@ -84,15 +84,15 @@ describe('item 2, CX3-F2: a written request extends the period (Texas subdivisio
   it('Texas condominium: no extension or affidavit (82.113(g) has none)', () => {
     const r = seed({ id: 'h', state: 'TX', kind: 'hoa', stage: 'closed' }, deed('2026-03-01', '2026-03-05'), '2026-06-10', pick('h', 'TX', 'hoa', 'txHoaCondo', { redemptionMonths: 3, redemptionRatePct: 6 }));
     const e = task(r, 'redemption-wait');
-    expect(e.label).toBe('7 Elm St’s redemption period ended Jun 1, 2026: ask your title company whether a deed or affidavit of redemption was recorded in the county records (Property Code 82.113(g)). If no one redeemed, mark “Redemption period ends” handled.');
+    expect(e.label).toBe('7 Elm St’s redemption period ended Jun 1, 2026, to be safe*; its last day was May 30, 2026: ask your title company whether a deed or affidavit of redemption was recorded in the county records (Property Code 82.113(g)). If no one redeemed, mark “Redemption period ends” handled.');
     expect(JSON.stringify(stageTasks(r.d, 'closed', r.p, r.now))).not.toMatch(/209\.011\((m|n|j)\)/);
   });
   it('Utah court: the accounting extension in the wait, Key dates, Analyze-facing guide and the ended step', () => {
     let r = seed({ id: 'u', state: 'UT', kind: 'court', stage: 'closed' }, court('2026-06-08'), '2026-08-01');
-    expect(task(r, 'redemption-wait').produces).toContain('If someone serves you a written request for an accounting of those rents before the period ends, serve a sworn one: the period then runs until 7 days after you serve it (69C(i)(2))');
-    expect(guideRow(r.d).todo).toContain('the period then runs until 7 days after you serve it (69C(i)(2))');
+    expect(task(r, 'redemption-wait').produces).toContain('If someone serves you a written request for an accounting of those rents before the period ends, serve a sworn one: the period then runs until 7 days after you serve it; if you don’t serve it within 30 days after the request, they can sue within 60 days after the request to compel one, and the period then runs until 21 days after the court’s order (69C(i)(2))');
+    expect(guideRow(r.d).todo).toContain('the period then runs until 7 days after you serve it; if you don’t serve it within 30 days after the request, they can sue within 60 days after the request to compel one, and the period then runs until 21 days after the court’s order (69C(i)(2))');
     r = seed({ id: 'u', state: 'UT', kind: 'court', stage: 'closed' }, court('2026-06-01'), '2026-12-20');
-    expect(r.t.label).toContain('If someone served you a written request for an accounting of rents before the period ended, the redemption period instead runs until 7 days after you serve the accounting (URCP 69C(i)(2)).');
+    expect(r.t.label).toContain('If someone served you a written request for an accounting of rents before the period ended, the redemption period instead runs until 7 days after you serve the accounting; if you didn’t serve it within 30 days after the request, they can sue within 60 days after the request to compel one, and the period then runs until 21 days after the court’s order (URCP 69C(i)(2)).');
   });
 });
 
@@ -214,7 +214,7 @@ describe('items 9, 10, 11, 15: Texas tax sales', () => {
     const w = task(r, 'redemption-wait');
     expect(w.label).toBe('You own 7 Elm St, but the former owner can redeem it until Dec 28, 2026 (180 days after your deed was recorded, moved past a closed day*)');
     // (X1e, TX4-F1: Dec 24 is a state holiday, not a legal one, Gov. Code 662.003(b)(7), 662.021)
-    expect(w.produces).toContain('Dec 24, 2026 is a Texas state holiday (Gov. Code 662.003(b)(7)), though not a legal holiday (662.021). Texas tax law makes an act due on a Saturday, Sunday or legal state or national holiday on time on the next regular business day (Tax Code 1.06); whether that reaches a state holiday is unclear, so DeedOwl counts to the next business day, Dec 28, 2026, to be safe*. Whether that covers a redemption is a legal question*');
+    expect(w.produces).toContain('Its last day, Dec 24, 2026, is a Texas state holiday (Gov. Code 662.003(b)(7)), though not a legal holiday (662.021). Texas tax law makes an act due on a Saturday, Sunday or legal state or national holiday on time on the next regular business day (Tax Code 1.06); whether that reaches a state holiday is unclear, so DeedOwl counts to the next business day, Dec 28, 2026, to be safe*. Whether that covers a redemption is a legal question*');
     const h = seed({ id: 'h', state: 'TX', kind: 'hoa', stage: 'closed' }, deed('2026-03-01', '2026-03-05'), '2026-07-01');
     expect(task(h, 'redemption-wait').produces).toContain('(Gov. Code 311.014(b))');
   });
@@ -230,13 +230,13 @@ describe('items 12, 13, 16', () => {
     const none = { redemptionChecked: 1 };
     for (const st of ['AZ', 'UT', 'TX'] as const) {
       const r = seed({ id: 'n', state: st, kind: 'trustee', stage: 'closed', plan: 'flip' }, deed('2026-06-01', '2026-06-10'), '2026-07-20', pick('n', st, 'trustee', 'none', none));
-      expect(stageHint('closed', r.d), st).toBe('The deed is yours: check possession and title before you remodel. If the sale wiped out a junior federal tax lien, the United States can still redeem for 120 days (26 U.S.C. 7425(d)): ask your title company.');
-      expect(task(r, 'before-remodel').produces, st).toContain('; if the sale wiped out a junior federal tax lien, the United States can still redeem for 120 days, 26 U.S.C. 7425(d))');
+      expect(stageHint('closed', r.d), st).toBe('The deed is yours: check possession and title before you remodel. If the sale wiped out a junior federal tax lien, the United States can still redeem until Sep 29, 2026 (120 days after the sale, 26 U.S.C. 7425(d)): ask your title company.');
+      expect(task(r, 'before-remodel').produces, st).toContain('; if the sale wiped out a junior federal tax lien, the United States can still redeem until Sep 29, 2026, 120 days after the sale, 26 U.S.C. 7425(d))');
     }
     const u = seed({ id: 'n', state: 'UT', kind: 'taxSale', stage: 'closed', plan: 'flip' }, deed('2026-06-01', '2026-06-10'), '2026-07-20');
-    expect(task(u, 'before-remodel').produces).toBe('a written answer on lawful possession and when title insurance is available (no owner buy-back after a Utah tax sale: the owner can redeem only before it, Utah Code 59-2-1346(1); if the sale wiped out a junior federal tax lien, the United States can still redeem for 120 days, 26 U.S.C. 7425(d))');
+    expect(task(u, 'before-remodel').produces).toBe('a written answer on lawful possession and when title insurance is available (no owner buy-back after a Utah tax sale: the owner can redeem only before it, Utah Code 59-2-1346(1); if the sale wiped out a junior federal tax lien, the United States can still redeem until Sep 29, 2026, 120 days after the sale, 26 U.S.C. 7425(d))');
     const c = seed({ id: 'n', state: 'CA', kind: 'trustee', stage: 'closed', plan: 'flip' }, deed('2026-06-01', '2026-06-10'), '2026-07-20');
-    expect(stageHint('closed', c.d)).toBe('The deed is yours: check possession and title before you remodel. If the sale wiped out a junior federal tax lien, the United States can still redeem for 120 days (26 U.S.C. 7425(d)): ask your title company.');
+    expect(stageHint('closed', c.d)).toBe('The deed is yours: check possession and title before you remodel. If the sale wiped out a junior federal tax lien, the United States can still redeem until Sep 29, 2026 (120 days after the sale, 26 U.S.C. 7425(d)): ask your title company.');
   });
   it('item 13, CX3-F7: the confirmed 51.016(a) coverage has no asterisk', () => {
     const r = seed({ id: 'r', state: 'TX', kind: 'trustee', stage: 'closed', plan: 'flip' }, deed('2026-06-01', '2026-06-03'), '2026-06-05');
