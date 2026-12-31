@@ -6,7 +6,7 @@ import { workStorage as localStorage } from '../lib/workStorage';
 import { getMode } from '../lib/journey';
 import { PATH, type StepKey } from '../lib/path';
 import { planNow } from '../lib/planNext';
-import { taskHeadParts } from '../lib/dealStage';
+import { taskHeadParts, withoutAlso } from '../lib/dealStage';
 
 /** "Next step" link at the bottom of each step's page: My plan's next task when guided, else the next of the six steps. */
 export default function PathNext({ step }: { step: StepKey }) {
@@ -33,7 +33,7 @@ export default function PathNext({ step }: { step: StepKey }) {
     const openHere = (() => { try { return (JSON.parse(localStorage.getItem(CURRENT_KEY) ?? 'null') as { id?: string } | null)?.id === plan.deal?.id; } catch { return false; } })();
     if (here && plan.source === 'deal' && page(plan.task.href) === here && (step !== 'analyze' || openHere)) {
       if (step !== 'analyze') return null; // you're on it, and only Analyze ticks a property's task by itself
-      return <nav className="path-next" aria-label="Next step"><span className="muted">You’re on your next step: {plan.task.label.replace(/[.?!]$/, '')}. It’s marked done once you’ve entered it here.</span></nav>;
+      return <nav className="path-next" aria-label="Next step"><span className="muted">You’re on your next step: {/* (X1p, T15-2) */ withoutAlso(plan.task, plan.task.label).replace(/[.?!]$/, '')}. It’s marked done once you’ve entered it here.</span></nav>;
     }
     // Practice is rehearsal: a real task that links to it ("Register and bid") still happens at the real sale.
     // (A practice task itself, "Finish a practice auction", is done here.)
@@ -41,7 +41,7 @@ export default function PathNext({ step }: { step: StepKey }) {
       return (
         <nav className="path-next" aria-label="Next step">
           {/* A property's task is recorded in its deal packet (evidence log); a roadmap task is ticked in My plan. */}
-          <span className="muted">You’re on your next step: {plan.task.label.replace(/[.?!]$/, '')}. When you have {plan.task.produces}, {plan.source === 'deal' ? 'record it in its deal packet' : 'mark it done in My plan'}.</span>
+          <span className="muted">You’re on your next step: {/* (X1p, T15-2) */ withoutAlso(plan.task, plan.task.label).replace(/[.?!]$/, '')}. When you have {plan.task.produces}, {plan.source === 'deal' ? 'record it in its deal packet' : 'mark it done in My plan'}.</span>
           <a className="btn btn-secondary" href={plan.source !== 'deal' && plan.task.key.startsWith('roadmap-') ? `#/toolkit/roadmap?step=${encodeURIComponent(plan.task.key.slice('roadmap-'.length))}` : plan.task.href}>{plan.source === 'deal' ? 'Record it in the deal packet' : 'Mark it done in My plan'}&nbsp;→</a>
         </nav>
       );
@@ -50,7 +50,7 @@ export default function PathNext({ step }: { step: StepKey }) {
       <nav className="path-next" aria-label="Next step">
         <span className="muted">Next: {plan.context}</span>
         {/* A property's task opens that property in Analyze, not whichever analysis was open last. */}
-        <a className="btn" href={plan.task.href} onClick={(e) => { if (plan.task.openDeal && plan.deal) { e.preventDefault(); openDeal(plan.deal); } }}>{taskHeadParts(plan.task.label, plan.deal?.name, plan.deal?.state, plan.task.headSplit)[0]}&nbsp;→</a>
+        <a className="btn" href={plan.task.href} onClick={(e) => { if (plan.task.openDeal && plan.deal) { e.preventDefault(); openDeal(plan.deal); } }}>{taskHeadParts(withoutAlso(plan.task, plan.task.label), plan.deal?.name, plan.deal?.state, plan.task.headSplit)[0]}&nbsp;→</a>
       </nav>
     );
   }

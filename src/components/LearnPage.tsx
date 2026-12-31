@@ -1,5 +1,7 @@
 import { openDeal } from '../lib/analyze';
 import { planNow, planStarted } from '../lib/planNext';
+import { withoutAlso } from '../lib/dealStage';
+import AlsoNote from './AlsoNote';
 import { getMode } from '../lib/journey';
 import StatePicker from './StatePicker';
 import { LESSON_CHAPTER, journeyHref, lessonChapter } from '../practice/dealJourney';
@@ -82,8 +84,12 @@ export default function LearnPage() {
       {guidedPlan && !guidedPlan.task.href.startsWith('#/learn/') ? (
       <section className="learn-path" aria-labelledby="learn-next">
         {/* Guided readers past the Start-here lessons: the plan's next step leads, the next lesson stays one link away. */}
-        <h2 id="learn-next">Your next step: {guidedPlan.task.label}</h2>
-        <p>{guidedPlan.task.text && guidedPlan.task.text.replace(/\.$/, '') !== guidedPlan.task.label ? guidedPlan.task.text : `You’ll have ${guidedPlan.task.produces}.`}</p>
+        {/* (X1p, T15-2: the step without its “Also”; a question waiting behind it gets its own paragraph and link, as on My plan) */}
+        {(() => { const t = guidedPlan.task; const label = withoutAlso(t, t.label); const text = t.text ? withoutAlso(t, t.text, 'text') : ''; return <>
+        <h2 id="learn-next">Your next step: {label}</h2>
+        <p>{text && text.replace(/\.$/, '') !== label.replace(/\.$/, '') ? text : `You’ll have ${t.produces}.`}</p>
+        {guidedPlan.deal && t.also && <AlsoNote also={t.also} dealId={guidedPlan.deal.id} />}
+        </>; })()}
         <a className="btn" href={guidedPlan.task.href} onClick={(e) => { if (guidedPlan.task.openDeal && guidedPlan.deal) { e.preventDefault(); openDeal(guidedPlan.deal); } }}>{planStarted(guidedPlan) ? 'Continue' : 'Start'}&nbsp;→</a>
         <p className="muted">Or keep reading: <a href={`#/learn/${next.key}`}>{next.title}&nbsp;→</a></p>
       </section>

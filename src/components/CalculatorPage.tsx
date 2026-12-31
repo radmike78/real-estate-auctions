@@ -1,5 +1,5 @@
 import { azutRunsWords, fedSaleWords, txLoanBuyBack, txFedNoSaleDay, soldOf, payoffStepShown, REDEEMED_ROW, REDEEMED_SOLD_ROW, paidAtWin, redeemedDeal, caRedeemedAfterSale, caRedeemedSettled, redeemedFinished, savedStageOf, liveIn, prettyDay, redemptionEndedOn, redemptionOver, redemptionPast } from '../lib/dealStage';
-import type { Deal } from '../lib/analyze';
+import { loadDeals, type Deal } from '../lib/analyze';
 import { useEffect, useState } from 'react';
 import { CONFIRMED_EVENT } from '../lib/calcConfirmation';
 import { CA_COURT_PAID_NO, CA_COURT_PAID_YES, CA_COURT_RED_NO, CA_COURT_RED_YES, caAskBack, caCourtAnswer, caCourtAsksNow, caCourtPaidAnswer, caRedemption, courtRedemption, azCourtAbandoned, txRedemption, ruleFor, irsWithoutRedemption, undoCaCourtNoneConfirm } from '../lib/dealPacket';
@@ -60,6 +60,9 @@ export function BeforeYouCommit({ plan, state, saleKind, dealId }: { plan?: stri
   const soldRedeemed = !!dealId && !!state && !!saleKind && redeemedDeal({ id: dealId }) && caRedeemedAfterSale({ id: dealId, state, kind: saleKind as Deal['kind'] });
   const caRedeemed = (!!dealId && state === 'CA' && (saleKind === 'court' || saleKind === 'hoa') && redeemedDeal({ id: dealId })) || soldRedeemed || /* (xs1: an Arizona or Utah court sale, or a Texas tax or HOA sale, marked redeemed: past the sale, as in California) */ (!!dealId && redeemedDeal({ id: dealId }) && (azUtCourtRed0 || txRed0));
   const won = (!!dealId && ['contract', 'closed', 'owned'].includes(savedStageOf(dealId) ?? '')) || caRedeemed;
+  // (X1p, CL15-6: a deal passed after it was won (passedFrom is set only from Won or Owned): the sale is behind it, so the
+  //  box's heading and closing lines aren't "before you bid", matching the after-the-sale points in it.)
+  const wonPassed = !won && !!dealId && savedStageOf(dealId) === 'passed' && !!loadDeals().find((x) => x.id === dealId)?.passedFrom;
   // (A win whose redemption period is already behind it: no buy-back line to plan around.)
   // (xs1, E1, E2: an Arizona or Utah court sale with a redemption period, and a Texas tax or HOA sale.)
   const azUtCourt = !!state && saleKind === 'court' && courtRedemption({ state, kind: 'court', id: dealId });
@@ -77,7 +80,7 @@ export function BeforeYouCommit({ plan, state, saleKind, dealId }: { plan?: stri
   // A forced sale (auction): paid to the officer or trustee on the sale's terms, often with no inside look.
   if (saleKind && ['trustee', 'taxSale', 'court', 'hoa', 'irs'].includes(saleKind) && plan !== 'lien') return (
     <section className="before-commit" aria-labelledby="before-commit-head">
-      <h3 id="before-commit-head">{won ? 'Check these now that you won it' : 'Before you commit, check these'}</h3>
+      <h3 id="before-commit-head">{won ? 'Check these now that you won it' : wonPassed ? 'Check these for the record' : 'Before you commit, check these'}</h3>
       <ul>
         {!won && <li><strong>The sale’s payment rules:</strong> the form, amount and deadline, paid to {({ trustee: 'the trustee', taxSale: state === 'CA' ? 'the county tax collector' : state === 'UT' ? 'the county auditor' : state === 'TX' ? 'the sheriff or constable who runs the sale' : 'the Treasurer', court: state === 'TX' ? 'the sheriff’s or constable’s civil office' : 'the sheriff’s civil office', hoa: state === 'TX' ? 'the HOA’s attorney or trustee named on the notice' : 'the HOA’s foreclosure agent', irs: 'the IRS office named on the notice of sale' } as Record<string, string>)[saleKind ?? ''] ?? 'the official seller'}, from the official notice.</li>}
         <li><strong>Liens and taxes that survive this sale,</strong> from a title search.</li>
@@ -123,9 +126,9 @@ export function BeforeYouCommit({ plan, state, saleKind, dealId }: { plan?: stri
         <li><strong>Your tax bill, not the last owner’s.</strong> It can change when you buy or rent it out. <a href={`#/learn/analyze?section=your-tax-bill-after-you-buy${state ? `&state=${state}` : ''}`}>{name ? `${name} property tax rules` : 'Property tax rules by state'}</a></li>
         {renting && plan === 'commercial' && <li><strong>The rules for leasing it:</strong> zoning and permitted uses, the existing leases and their terms, and for apartments any local rent rules.</li>}
         {renting && plan !== 'commercial' && <li><strong>{living ? 'The rules for renting the other units:' : 'The rules for renting it:'}</strong> HOA limits, short-term rental rules and local rent rules.</li>}
-        <li><strong>Your deal, your decision.</strong> Verify with the official source, and get advice from your own attorney, tax advisor and financial advisor {won ? 'before you spend more on it' : 'before you bid'}.</li>
+        <li><strong>Your deal, your decision.</strong> Verify with the official source, and get advice from your own attorney, tax advisor and financial advisor {won || wonPassed ? 'before you spend more on it' : 'before you bid'}.</li>
       </ul>
-      <p className="muted small">Can’t check one yet? Get the answer {won ? 'before you rely on these numbers' : 'before you bid'}.</p>
+      <p className="muted small">Can’t check one yet? Get the answer {won || wonPassed ? 'before you rely on these numbers' : 'before you bid'}.</p>
     </section>
   );
   if (plan === 'lien') return (

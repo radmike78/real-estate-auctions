@@ -204,7 +204,7 @@ describe('item 7 (CL12-5): Texas trustee Analyze bullet in short parts', () => {
   it('before the sale, who can tell whether it’s a property tax loan foreclosure', () => {
     // (X1n, CL13-1: who can tell is in the first point now; the federal point refers back)
     const t = at('researching', '2026-12-10').querySelectorAll('li').map((x) => x.text).find((x) => x.startsWith('No owner buy-back')) ?? '';
-    expect(at('researching', '2026-12-10').querySelectorAll('li').map((x) => x.text).find((x) => x.startsWith('A federal tax lien'))).toContain('or possibly longer* if this sale turns out to be a property tax loan foreclosure, whose own period is above');
+    expect(at('researching', '2026-12-10').querySelectorAll('li').map((x) => x.text).find((x) => x.startsWith('A federal tax lien'))).toContain('or possibly longer* if this sale turns out to be a property tax loan foreclosure (26 U.S.C. 7425(d)(1)). The owner buy-back point above gives that foreclosure’s own period.'); // (X1o, CL14-3: the reference back as its own sentence)
     expect(t).toMatch(/Ask the trustee or your attorney whether this sale is one\.$/);
     const after = at('closed', '2026-12-20').querySelectorAll('li').map((x) => x.text).find((x) => x.startsWith('No owner buy-back')) ?? '';
     expect(after).toMatch(/Your title company or your attorney can tell you whether it was one\.$/);
@@ -222,7 +222,7 @@ describe('item 8 (CL12-6): the Arizona court button is short; the date note is i
     expect(kd(r)).toContain('if A.R.S. 1-303 applies*');
     // (An ordinary end keeps its short date in the button, as before.)
     const w = seed({ id: 'z', state: 'AZ', kind: 'court', stage: 'closed' }, ct('2026-06-01'), '2026-08-01');
-    expect(w.t.advance2?.label).toBe('Someone redeemed it: collect the payoff (the redemption period runs until Dec 1, 2026)');
+    expect(w.t.advance2?.label).toBe('Someone redeemed it: collect the payoff (the owner’s redemption period runs until Dec 1, 2026)'); // (X1p, CL15-5: Arizona's court sale, the owner's period)
   });
   it('Utah unchanged: its button keeps the dates', () => {
     const u = seed({ id: 'u', state: 'UT', kind: 'court', stage: 'closed' }, ct('2026-05-03'), '2026-08-01');

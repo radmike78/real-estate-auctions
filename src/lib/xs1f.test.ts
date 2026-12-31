@@ -111,7 +111,7 @@ describe('item 4, CLX5-1: AZ/UT “If no one redeemed” after the extension sen
   it('both states; Nevada and California keep “If no one did”', () => {
     for (const st of ['AZ', 'UT'] as const) {
       const r = seed({ id: 'x', state: st, kind: 'court', stage: 'closed' }, ct('2026-05-01'), '2026-12-18');
-      expect(r.t.label, st).toMatch(/\. If no one redeemed, mark it handled and ask for the deed\.$/);
+      expect(r.t.label, st).toMatch(st === 'AZ' ? /\. If no one redeemed and no creditor still can, mark it handled and ask for the deed: the sheriff gives it only once every redemption period has ended \(A\.R\.S\. 12-1286\(A\)\)\.$/ : /\. If no one redeemed, mark it handled and ask for the deed\.$/); // (X1p, CC15-1: Arizona's lien creditors and 12-1286(A))
       expect(r.t.label, st).not.toContain('If no one did');
     }
     const nv = seed({ id: 'x', state: 'NV', kind: 'court', stage: 'closed' }, ct('2025-05-01'), '2026-12-18');
@@ -216,6 +216,6 @@ describe('item 12, CLX5-7: the Arizona and Utah “Someone redeemed it” button
     expect(r.t.advance2?.label).toBe('Someone redeemed it: collect the payoff'); // (X1k, CC10-1: A.R.S. 1-303) // (X1l, CC11-3) // (X1m, CL12-6: a short button; the date note is in the step's text)
     expect(r.t.label).toContain('The owner’s redemption period runs until Nov 1, 2026, a Sunday (a holiday under Arizona law), or the next business day, Nov 2, 2026, if A.R.S. 1-303 applies*.'); // (X1m, CL12-6; X1n, CC13-1: the owner's period)
     const w = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'closed' }, ct('2026-06-01'), '2026-08-01');
-    expect(w.t.advance2?.label).toBe('Someone redeemed it: collect the payoff (the redemption period runs until Dec 1, 2026)');
+    expect(w.t.advance2?.label).toBe('Someone redeemed it: collect the payoff (the owner’s redemption period runs until Dec 1, 2026)'); // (X1p, CC15-1: the owner's period)
   });
 });

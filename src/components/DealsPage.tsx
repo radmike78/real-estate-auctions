@@ -1,4 +1,5 @@
 import { flipSaleLine } from '../lib/dealPacket';
+import AlsoNote from './AlsoNote';
 import { EVIDENCE_EVENT } from '../lib/evidence';
 import { analyzeAllowsAds } from '../lib/contextAds';
 import { useAccount } from '../lib/account';
@@ -22,7 +23,7 @@ import { projectedMonthly, useOwned } from './OwnedTracker';
 import { countyName } from '../lib/regions';
 import StatusBadge from './StatusBadge';
 import { dealNumbers } from '../lib/propertyPacket';
-import { loadPacket, cashShortAfter, noPriceAfter, owedWords, settledCtx, fixedPriceName, pricePhase, flipNeedsRepairs, nextAction, savedNumbers } from '../lib/dealPacket';
+import { loadPacket, cashShortAfter, noPriceAfter, owedWords, settledCtx, fixedPriceName, pricePhase, flipNeedsRepairs, nextActionShown, savedNumbers } from '../lib/dealPacket';
 import { investorProfile } from '../lib/myPlan';
 import { capMisses, capText, dscrText, refiValueWords, rentVerdict } from '../lib/holdCalc';
 import { holdMonths, dayOf, beforeDeed, needsAnswerNow, pressingWeight, redeemingNow, redeemedWin, sidState, redemptionPast, dealNextTask, finishedDeal, prettyDay, liveIn, soldOf, stageLabel, stageOf, setDealStage, caRedeemedAfterSale } from '../lib/dealStage';
@@ -310,7 +311,8 @@ export default function DealsPage() {
                       })()}
                       {!d.locationConfirmed && <p className="muted">Its location isn’t confirmed: open it in Analyze and confirm it, so its costs follow its state and county.</p>}
                       {madeReal === d.id && !d.practice && <p className="note" tabIndex={-1} id={`made-real-${d.id}`}>“{d.name}” is now a real deal, so My plan can follow it.</p>}
-                      <p><strong>Next action.</strong> <StepText text={nextAction(d).text} state={d.state} />{(() => { const t = dealNextTask(d); return t.tick || t.advance || (t.advance2 && !/^Find your next /.test(t.label)) || t.undo || t.redate || /* (an open question on a deal whose evidence log now lives in its packet: the link stays, with or without a button) */ (t.key === 'open' && (['closed', 'owned'].includes(stageOf(d)) || finishedDeal(d))) ? <> {/* (My plan shows one property: its link only when the link names this property or My plan is already on it, else My plan would open another property's step.) */ t.href.startsWith('#/toolkit') && !t.answer && (/[?&]deal=/.test(t.href) || focusDealId() === `analyzed:${d.id}`) ? <a href={t.href}>Open its step in My plan&nbsp;→</a> : <a href={`#/deals/packet/${d.id}`}>{t.answer && t.key !== 'sid-refund' ? 'Answer it in its deal packet' : 'Do it in its deal packet'}&nbsp;→</a>}</> : null; })()}</p>
+                      <p><strong>Next action.</strong> <StepText text={/* (X1p, CL15-4: My deals shows a link, not the step's buttons) */ nextActionShown(d).replace(/\bPress the button\b/g, 'Open its step')} state={d.state} />{(() => { const t = dealNextTask(d); return t.tick || t.advance || (t.advance2 && !/^Find your next /.test(t.label)) || t.undo || t.redate || /* (an open question on a deal whose evidence log now lives in its packet: the link stays, with or without a button) */ (t.key === 'open' && (['closed', 'owned'].includes(stageOf(d)) || finishedDeal(d))) ? <> {/* (My plan shows one property: its link only when the link names this property or My plan is already on it, else My plan would open another property's step.) */ t.href.startsWith('#/toolkit') && !t.answer && (/[?&]deal=/.test(t.href) || focusDealId() === `analyzed:${d.id}`) ? <a href={t.href}>Open its step in My plan&nbsp;→</a> : <a href={`#/deals/packet/${d.id}`}>{t.answer && t.key !== 'sid-refund' ? 'Answer it in its deal packet' : 'Do it in its deal packet'}&nbsp;→</a>}</> : null; })()}</p>
+                      {/* (X1o, CL14-1, CL14-2: a question that waits behind the step: its own paragraph, with its own link) */ ((t) => (t.also ? <AlsoNote also={t.also} dealId={d.id} className="deal-next-also" /> : null))(dealNextTask(d))}
                     </div>
                     <div className="deal-actions">
                       <a className="btn" href={`#/deals/packet/${d.id}`} aria-label={`Deal packet: ${d.name}`}>Deal packet&nbsp;→</a>

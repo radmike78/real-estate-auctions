@@ -18,7 +18,7 @@ import { PLAYBOOKS } from './playbooks';
 import { proGuideByKey, type ProKey } from './proGuide';
 import { countyName } from './regions';
 import { dealProgress } from './roadmapState';
-import { cancelLeadRow, rescindFollowUp, alsoDueRowsFor, stateNextDay, azCancelFirst, txTypedPast, txTypedAhead, txTypedRowWords, caHoaStillRuns, caHoaPastSafe, caHoaPastWords, caRedeemedSettled, redeemedWhoShown, caCourtAsking, caCourtCertIn, caPickBetween, caPickWindow, caPickAhead, caPickPast, caPastEnds, caPickRowName, caWindowEnds, CA_COURT_END_WORDS, holdMonths, deedDay, rentWaitsForDeed, withEffectiveWindows, sidClosedNote, sidLastOpen, lienPayLater, lienRowUnsure, washoeOpenDay, nvLienDue, irsPayLater, irsPaidLate, irsMonthEnd, lawWindowEnd, deedDateMissing, noDeedDate, windowBeforeDeed, deedRecordedOn, officialRow, officialFirst, alsoDueText, siteSidFirst, sidFutureOpen, sidUnasked, sidAnswered, DEED_ROWS, wayOf, NO_SID_ROW, soldOf, lawRedemptionEnd, withEffectiveEnd, redemptionEnd as redemptionEndFor, redeemedDeal, redemptionOver, dayOf, readerDay, SEALED_ROW, sidBeforePay, treasurerGave, taxPayState, sidFirst, saleOverFor, sealedDay, nvNow, dealNextTask, nvPayDays, paidAtWin, paymentPassed, sellerName, sellerShort, sealedBid, stageLabel, stageOf, afterSale, remindable, behindStage, finishedDeal, prettyDay, redemptionEndFrom, DEED_AFTER_WAIT, redemptionPast, beforeDeed, paidIn, saleOver, liveIn, sidState, forCalendar, notYet, earlyDeedEnd, EARNEST_BACK, recordParts, certificateFirst, REDEEMED_ROW, redeemedIn, contingencyFirst, beforeWhat, firstFullMonth, redeemingNow, TITLE_REVIEWED, INSURED_ROW, WALKTHROUGH_ROW, SID_AFFIDAVIT_SENT, redeemedRowShown, caRedeemedAfterSale, caHoaEndWords } from './dealStage';
+import { cancelLeadRow, rescindFollowUp, alsoDueRowsFor, stateNextDay, azCancelFirst, txTypedPast, txTypedAhead, txTypedRowWords, caHoaStillRuns, caHoaPastSafe, caHoaPastWords, caRedeemedSettled, redeemedWhoShown, caCourtAsking, caCourtCertIn, caPickBetween, caPickWindow, caPickAhead, caPickPast, caPastEnds, caPickRowName, caWindowEnds, CA_COURT_END_WORDS, holdMonths, deedDay, rentWaitsForDeed, withEffectiveWindows, sidClosedNote, sidLastOpen, lienPayLater, lienRowUnsure, washoeOpenDay, nvLienDue, irsPayLater, irsPaidLate, irsMonthEnd, lawWindowEnd, deedDateMissing, noDeedDate, windowBeforeDeed, deedRecordedOn, officialRow, officialFirst, alsoDueText, siteSidFirst, sidFutureOpen, sidUnasked, sidAnswered, DEED_ROWS, wayOf, NO_SID_ROW, soldOf, lawRedemptionEnd, withEffectiveEnd, redemptionEnd as redemptionEndFor, redeemedDeal, redemptionOver, dayOf, readerDay, SEALED_ROW, sidBeforePay, treasurerGave, taxPayState, sidFirst, saleOverFor, sealedDay, nvNow, dealNextTask, nvPayDays, paidAtWin, paymentPassed, sellerName, sellerShort, sealedBid, stageLabel, stageOf, afterSale, remindable, behindStage, finishedDeal, prettyDay, redemptionEndFrom, DEED_AFTER_WAIT, redemptionPast, beforeDeed, paidIn, saleOver, liveIn, sidState, forCalendar, notYet, earlyDeedEnd, EARNEST_BACK, recordParts, certificateFirst, REDEEMED_ROW, redeemedIn, contingencyFirst, beforeWhat, firstFullMonth, redeemingNow, TITLE_REVIEWED, INSURED_ROW, WALKTHROUGH_ROW, SID_AFFIDAVIT_SENT, redeemedRowShown, caRedeemedAfterSale, caHoaEndWords, recordLeads, recordLeadsPress, withoutAlso, azOwnerNext, type PlanTask } from './dealStage';
 
 export type Fit = '' | 'fits' | 'no' | 'more';
 export const FIT_LABEL: Record<Exclude<Fit, ''>, string> = { fits: 'Fits my buy box', no: 'Doesn’t fit', more: 'Need more evidence' };
@@ -2219,7 +2219,7 @@ export function packetSections(d: Deal, p: PacketData = loadPacket(`analyzed:${d
       { const tw = ['closed', 'owned'].includes(stageOf(d)) && !soldOf(d) ? txTypedRowWords(d as Deal, p, now) : undefined; if (tw) { const k = ln.findIndex((x) => /^Next:/.test(x)); /* (X1i: where the line is placed, the part still waits on the redemption period, as when it always pointed to Your next action) */ if (k >= 0 && !/overdue|today/.test(ln[k])) { ln[k] = tw.next; txTypedWait = true; } else if (k < 0) { txTypedWait = true; const j = ln.findIndex((x) => x === 'Nothing else is due now.'); if (j >= 0) ln[j] = tw.next; else ln.push(tw.next); } } }
       if (hoaPast) { const k = ln.findIndex((x) => /^Next: the redemption period ended /.test(x)); if (k >= 0) ln[k] = `Next: the redemption period ${caHoaPastWords(hoaPast, effEnd, todayHere, true)}: see Your next action.`; }
       if (hoaRuns) { const k = ln.findIndex((x) => /^Next: the redemption period ended /.test(x)); if (k >= 0) ln[k] = `Next: the redemption period may still run ${hoaRuns === todayHere ? `today, ${prettyDay(hoaRuns)}` : `to ${prettyDay(hoaRuns)}`}: see Your next action.`; }
-      { const w = caHoaEndWords(d, p, todayHere); const k = w ? ln.findIndex((x) => /^Next: Redemption period ends, (today|tomorrow|in \d+ days)$/.test(x)) : -1; if (k >= 0) ln[k] = `${ln[k]}: someone may still redeem until ${w}.`; }
+      { const w = caHoaEndWords(d, p, todayHere); const k = w ? ln.findIndex((x) => /^Next: Redemption period ends, (today|tomorrow|in \d+ days)$/.test(x)) : -1; if (k >= 0) ln[k] = d.state === 'AZ' ? /* (X1o, CC14-1, CL14-4: Arizona, as the step says it: the owner's period; then each later lien creditor in turn, A.R.S. 12-1282(C)) */ `${ln[k]}: the owner’s redemption period runs until ${w}. If the owner doesn’t redeem, each creditor with a lien later than the judgment may then redeem in turn, 5 days each (A.R.S. 12-1282(C)).` : `${ln[k]}: someone may still redeem until ${w}.`; }
       // (calows14, T22-F2: a California court sale's ended redemption period while the notice-of-sale question is open: the
       //  question comes first, and the period ended only if the sale is subject to redemption.)
       // (calows17, C25-F1: the debt-paid question open, a "debt paid" pick's 3-month end passed, a year not: both ends, conditionally.)
@@ -2231,6 +2231,9 @@ export function packetSections(d: Deal, p: PacketData = loadPacket(`analyzed:${d
       if (caCourtAsking(d) && !certSettled) { const k = ln.findIndex((x) => /^Next: the redemption period ended /.test(x)); const m = k >= 0 ? /^Next: the redemption period ended (.+?)(: see Your next action)?\.$/.exec(ln[k]) : null; if (m) ln[k] = caCourtAsksNow(d.id) ? `Next: the notice-of-sale question (see Your next action); if the sale is subject to redemption, the redemption period ended ${m[1]}.` : `Next: if the notice of sale says the sale is subject to redemption, the redemption period ended ${m[1]}${m[2] ?? ''}.`; }
       // (A won, unpaid California trustee sale: its 2924m windows aren't the Next line, so it names the payment, the usual unpaid line.)
       if (ca2924m(d) && stageOf(d) === 'contract' && !paidIn(p, d) && !ln.some((x) => /^Next:/.test(x))) { const line = 'Next: the payment, until you mark it paid (see Your next action).'; const k = ln.findIndex((x) => x === 'Nothing else is due now.' || /^(Later|Still to add|Usual dates|To finish)/.test(x)); if (k >= 0 && ln[k] === 'Nothing else is due now.') ln[k] = line; else ln.splice(k >= 0 ? k : ln.length, 0, line); }
+      // (X1o, owner note: a deed or certificate already marked recorded before the payment is marked paid: Your next action is
+      //  that row's step, so the Next line names it, not the payment.)
+      { const rl = recordLeads(d); const k = rl ? ln.findIndex((x) => /^Next: the payment\b.*\(see Your next action\)\.$/.test(x)) : -1; if (k >= 0) ln[k] = /* (X1p, CL15-4) */ `Next: ${rl.charAt(0).toLowerCase()}${rl.slice(1)}: ${recordLeadsPress(d)}.`; }
       // (A California court sale whose Fix and sell pick disagrees with the notice-of-sale answer: said plainly, on both pages.)
       { const c = caCourtConflict(d); if (c) ln.push(c); }
       const waiting = !!recovery || txTypedWait || keyDatesAsked(d) || /* (X1l, CL11-6: the attorney follow-up waits) */ !!rescindFollowUp(d, p, now, stageOf(d)) || ln.some((t) => /^Still to add/.test(t) || (/^Next:/.test(t) && /Your next action|until you mark|did anyone|ask the Treasurer|collect|enter the new/i.test(t)) || (d.state === 'CA' && /^Next: (settle|collect) the redemption money/.test(t)));
@@ -2269,6 +2272,7 @@ export function packetSections(d: Deal, p: PacketData = loadPacket(`analyzed:${d
         else if (f) { const j = ln.findIndex((x) => x === 'All dated items are marked handled.' || x === 'Nothing else is due now.'); if (j >= 0) ln[j] = line; else { const m = ln.findIndex((x) => /^(Later|Still to add|Usual dates|To finish|Every date entered)/.test(x)); ln.splice(m >= 0 ? m : ln.length, 0, line); } } }
       // (Under contract: the contract's other open deadlines due tomorrow, today or passed are named on the Next line too.)
       { const k = ln.findIndex((x) => /^Next:/.test(x)); if (k >= 0 && !leadAlso) { const add = alsoDueText(d, p, now, ln[k]); if (add) ln[k] = (/[.!?”)]$/.test(ln[k].trim()) ? ln[k] : `${ln[k]}.`) + add; } }
+      /* (X1p, CC15-1, T15-3, CL15-5: Arizona court: the owner's period, then the lien creditors' turns, A.R.S. 12-1282(C)) */ { const k = ln.findIndex((x) => /^Next:/.test(x)); if (k >= 0) ln[k] = azOwnerNext(d, ln[k], effEnd); }
       return tickShown && !waiting && p.calendarReviewedFor !== stageOf(d) && !keyDatesDone(p) && keyDatesDone({ ...p, calendarReviewedFor: stageOf(d) }) ? [...ln, `To finish this part, check the box “I checked every deadline for this stage” in Key dates once the dates match ${offer ? 'your signed contract' : 'the official notices'}.`] : ln; })();
   out.push({
     key: 'dates',
@@ -2558,10 +2562,19 @@ export function packetSections(d: Deal, p: PacketData = loadPacket(`analyzed:${d
  * researching gets research tasks, and the accepted-offer deadlines only come up once it's under contract.
  */
 export function nextAction(d: Deal, p: PacketData = loadPacket(`analyzed:${d.id}`), now = new Date()): { text: string; href?: string } {
+  /* (X1p, CL15-1: the step and its “You’ll have” first, then the “Also”, as the pages order them: what the step gives is
+   *  never read as the answer to the question riding on it. Still one line.) */
   const t = dealNextTask(d, p, now);
-  return { text: t.urgent ? t.text : `${t.label}${/[?.!]$/.test(t.label) ? '' : '.'} You’ll have ${t.produces}.`, href: t.openDeal ? '#/analyze' : undefined };
+  const shown = nextActionShown(d, p, now, t);
+  return { text: t.also ? `${/[.!?][”’)]*$/.test(shown) ? shown : `${shown}.`} ${t.also.text}` : shown, href: t.openDeal ? '#/analyze' : undefined };
 }
 
+/** X1o (CL14-1): My deals' Next action: nextAction's words without the step's “Also”, which the page shows as its own paragraph
+ *  (the download keeps nextAction's one line). */
+export function nextActionShown(d: Deal, p: PacketData = loadPacket(`analyzed:${d.id}`), now = new Date(), t: PlanTask = dealNextTask(d, p, now)): string {
+  const label = withoutAlso(t, t.label);
+  return t.urgent ? withoutAlso(t, t.text ?? t.label, 'text') : `${label}${/[?.!]$/.test(label) ? '' : '.'} You’ll have ${t.produces}.`;
+}
 /** The evidence log with a question still open in an unticked area: live work, not a record from before (the page and the download agree). */
 export const liveEvidence = (s: { key: string; lines: string[] }): boolean => s.key === 'evidence' && s.lines.some((l) => /^Open \(/.test(l));
 

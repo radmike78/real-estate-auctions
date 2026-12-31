@@ -1,9 +1,10 @@
 import { syncRoadmapCredits } from '../lib/journey';
+import AlsoNote from './AlsoNote';
 import { workStorage as localStorage } from '../lib/workStorage';
 import { useEffect, useState, type ReactNode } from 'react';
 import '../styles/r8-plan.css';
 import { loadDeals, openDeal, type Deal, type DealStage } from '../lib/analyze';
-import { taskHeadParts, sealedBid, nextOpenDeal, stageTasks, deadlinePassed, needsAnswerNow, pressingWeight, dealNextTask, finishedDeal, setDealStage, STAGE_STEPS, wayOf, stageHint, stageLabel, type PlanTask, stageOf, sellerName, owedAfterPass, handOffNote } from '../lib/dealStage';
+import { withoutAlso, taskHeadParts, sealedBid, nextOpenDeal, stageTasks, deadlinePassed, needsAnswerNow, pressingWeight, dealNextTask, finishedDeal, setDealStage, STAGE_STEPS, wayOf, stageHint, stageLabel, type PlanTask, stageOf, sellerName, owedAfterPass, handOffNote } from '../lib/dealStage';
 import { EVIDENCE_AREAS, EVIDENCE_EVENT, loadLog } from '../lib/evidence';
 import { PLAN_EVENT } from '../lib/myPlan';
 import { OWNED_EVENT } from '../lib/owned';
@@ -123,7 +124,7 @@ export default function PlanNext({ variant, helper }: { variant: 'plan' | 'home'
   const pressing = loadDeals().filter((x) => x.id !== deal?.id && !x.practice && stageOf(x) !== 'passed' && !finishedDeal(x) && needsAnswerNow(dealNextTask(x)));
   const weight = (x: Deal) => pressingWeight(dealNextTask(x));
   const other = [...pressing].sort((a, b) => weight(a) - weight(b) || (dealNextTask(a).days ?? 99) - (dealNextTask(b).days ?? 99))[0];
-  const otherWhat = (x: Deal) => { const l = dealNextTask(x).label; /* (A sealed-bid deadline's own warnings stay whole.) */ if (sealedBid(x)) return l.replace(/([^.?!])$/, '$1.'); const at = l.indexOf(x.name); const from = at >= 0 ? at + x.name.length : 0; const m = (x.state === 'CA' ? /(?<![ap]\.m|\bCiv|\bGov|\bProc|\bJr)\. / : /(?<![ap]\.m)\. /).exec(l.slice(from)); /* (calows22, CL30-1: not inside a California citation) */ const i = m ? from + m.index : -1; return (i >= 0 ? l.slice(0, i + 1) : l).replace(/([^.?!])$/, '$1.'); };
+  const otherWhat = (x: Deal) => { const t0 = dealNextTask(x); const l = /* (X1p, T15-2: never its “Also”) */ withoutAlso(t0, t0.label); /* (A sealed-bid deadline's own warnings stay whole.) */ if (sealedBid(x)) return l.replace(/([^.?!])$/, '$1.'); const at = l.indexOf(x.name); const from = at >= 0 ? at + x.name.length : 0; const m = (x.state === 'CA' ? /(?<![ap]\.m|\bCiv|\bGov|\bProc|\bJr)\. / : /(?<![ap]\.m)\. /).exec(l.slice(from)); /* (calows22, CL30-1: not inside a California citation) */ const i = m ? from + m.index : -1; return (i >= 0 ? l.slice(0, i + 1) : l).replace(/([^.?!])$/, '$1.'); };
   const otherNote = other ? <p className="caution" role="note"><strong>Another property needs {dealNextTask(other).answer && dealNextTask(other).key !== 'sid-refund' ? 'an answer' : 'your attention'}.</strong> {otherWhat(other).includes(other.name) ? '' : `${other.name}. `}{otherWhat(other)}<br /><button type="button" className="linkish" onClick={() => { chooseDeal(`analyzed:${other.id}`); setTimeout(() => focusTaskIn(document.querySelector('.plan-now-actions')?.parentElement), 0); }}>Work on it now&nbsp;→</button>{pressing.length > 1 ? <> · {pressing.length - 1} more {pressing.length === 2 ? 'property needs' : 'properties need'} your attention: <a href="#/deals">see My deals&nbsp;→</a></> : null}</p> : null;
 
   const side = (
@@ -193,13 +194,15 @@ export default function PlanNext({ variant, helper }: { variant: 'plan' | 'home'
         {owedAfterPass().filter((x) => x.id !== deal?.id).map((x) => <p key={x.id} className="caution" role="note">You passed {x.name || 'a property'} after winning it, and the payment isn’t marked paid: ask {sellerName(x.kind, x.state)} and an attorney what you may owe. <a href={`#/deals/packet/${x.id}`}>Open its deal packet&nbsp;→</a></p>)}
         <div className={`plan-now-task${task.urgent ? ' urgent' : ''}`}>
           <p className="plan-now-k">{nextLabel}</p>
-          {(() => { const [head, rest] = taskHeadParts(task.label, deal?.name, deal?.state, task.headSplit); return <><h3>{head}</h3>{rest && <p className="plan-now-detail"><StepText text={rest} state={deal?.state} /></p>}</>; })()}
+          {(() => { const [head, rest] = taskHeadParts(withoutAlso(task, task.label), deal?.name, deal?.state, task.headSplit); return <><h3>{head}</h3>{rest && <p className="plan-now-detail"><StepText text={rest} state={deal?.state} /></p>}</>; })()}
           <p className="plan-now-produces"><strong>You’ll have:</strong> {task.produces}.</p>
           <div className="plan-now-actions">
             {!(task.answer && deal) && <ContinueButton task={task} dealId={deal?.id} onPlan={onPlan} label={planStarted(now) ? undefined : 'Start'} />}
             {deal && task.answer && /change the Sale day/.test(task.label) && <a className="btn btn-secondary" href={`#/deals/packet/${deal.id}/sale-day`}>Change {deal.name ? `${deal.name}’s` : 'its'} Sale day&nbsp;→</a>}
             {deal && <TaskActions task={task} dealId={deal.id} big edit={(f) => { const k = `analyzed:${deal.id}`; savePacket(k, f(loadPacket(k))); progressChanged(); }} after={(el, done) => { if (done) { /* It leaves the plan: the next property comes up (one with a deadline first). */ handOff(deal); } else { setFinishedNote(''); /* (stays on the deal just answered) */ write(DEAL_KEY, `analyzed:${deal.id}`); write(ROADMAP_PATH_KEY, pathForDeal(deal)); progressChanged(); focusTaskIn(el.closest('.plan-now-actions')?.parentElement); } }} />}
           </div>
+          {/* (X1o, CL14-1, CL14-2: a question that waits behind the step: its own paragraph, after the step's buttons, with its own link) */}
+          {/* (X1p, CL15-2: "in its deal packet" once, in the link) */ deal && task.also && <AlsoNote also={task.also} dealId={deal.id} />}
           {task.support.length > 0 && (
             <details className="plan-now-support"><summary>Help with this step</summary><p>
               <span>Helps with this:</span>{' '}

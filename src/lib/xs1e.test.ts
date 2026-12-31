@@ -156,7 +156,7 @@ describe('items 7, 9, 14: Utah 68-3-7 asterisk; Arizona 12-1288(C); the extensio
       const r = seed({ id: 'x', state: st, kind: 'court', stage: 'closed' }, [row('Sale day', '2026-05-01', true), row('Payment deadline', '2026-05-01', true), row('Certificate of sale recorded', '2026-05-05', true), row('Redemption period ends')], '2026-12-18');
       const l = r.t.label;
       expect(l.indexOf('the redemption period instead runs until'), st).toBeGreaterThan(0);
-      expect(l.indexOf('the redemption period instead runs until'), st).toBeLessThan(l.indexOf('If no one redeemed, mark it handled')); // (X1f, CLX5-1)
+      expect(l.indexOf('the redemption period instead runs until'), st).toBeLessThan(l.indexOf(st === 'AZ' ? 'If no one redeemed and no creditor still can, mark it handled' : 'If no one redeemed, mark it handled')); // (X1f, CLX5-1) // (X1p, CC15-1: Arizona's lien creditors, 12-1282(C))
     }
   });
 });
