@@ -71,12 +71,12 @@ describe('item 1 (T11-1, CC11-1, CL11-1): no escrow earnest money step after a p
     expect(loadDeals()[0].stage).toBe('passed');
     expect(loadPacket('analyzed:a').dates).toEqual(before);
     expect(n.t.key).toBe('settle-papers');
-    expect(n.t.label).toBe('Keep your attorney’s written settlement of the undone purchase of 7 Elm St with its records');
-    expect(n.t.produces).toBe('the settlement and any papers signed with it, kept with its deal packet');
+    expect(n.t.label).toBe('Keep the papers that settled the undone purchase of 7 Elm St with its records'); // (X1m, CC12-1)
+    expect(n.t.produces).toBe('the papers that settled it (such as a written settlement, a deed back to the seller or a refund statement), kept with your own records for 7 Elm St; DeedOwl only notes that you kept them'); // (X1m, CL12-3)
     expect(buttons(n.t)).toEqual(['Kept with its records: mark it handled']);
     const f = file(n);
     expect(f).not.toMatch(/Get your earnest money back|escrow’s written release|ask escrow to return it/);
-    expect(f).toContain('NEXT ACTION: Keep your attorney’s written settlement of the undone purchase of 7 Elm St with its records.');
+    expect(f).toContain('NEXT ACTION: Keep the papers that settled the undone purchase of 7 Elm St with its records.'); // (X1m, CC12-1)
     // (Ten days later it's still the step; ticked, it's done and adds one handled row, the others kept.)
     expect(again('a', '2027-02-12T19:00:00Z').t.key).toBe('settle-papers');
     press(n.t, 'a', 'Kept with its records: mark it handled');
@@ -94,7 +94,7 @@ describe('item 1 (T11-1, CC11-1, CL11-1): no escrow earnest money step after a p
     expect(c2.t.key).toBe('rescind-follow');
     const n2 = settled('c', '2027-01-31');
     expect(n2.t.key).toBe('settle-papers');
-    expect(file(n2)).toMatch(/Earnest money: .*the purchase reached its closing before it was undone: whether any of what you paid comes back is part of your attorney’s settlement\*/);
+    expect(file(n2)).toMatch(/Earnest money: .*the purchase reached its closing before it was undone: whether and how what you paid comes back is part of the settlement your attorney works out\*/); // (X1m, CC12-1)
   });
   it('a contract-stage cancellation before closing keeps "Get your earnest money back"; a purchase that went ahead and was later passed gets no escrow step', () => {
     const r = ca([row(CA_TDS_ROW, '2027-01-26', true, 'Seller')], '2027-01-27', '2027-02-20', 'passed');
@@ -141,7 +141,7 @@ describe('item 4 (T11-2, CL11-2): every pointer in the download names NEXT ACTIO
       const r = seed({ id: `w${st}`, state: st, kind: 'trustee', stage: 'offer' }, [row('Sale day', '2026-12-18')], '2026-12-20');
       expect(next(r), st).toMatch(/in Your next action/);
       const f = file(r);
-      expect(f, st).toMatch(/^Next: the sale day has passed: answer “(did you win|were you picked)\?” in NEXT ACTION above/m);
+      expect(f, st).toMatch(/^Next: the sale day has passed: answer “(did you win|were you picked)\?” in its deal packet on DeedOwl \(postponed\?/m); // (X1m, CL12-4)
       expect(f, st).not.toContain('Your next action');
     }
   });
@@ -191,15 +191,15 @@ describe('item 7 (CL11-4): California’s near-closing warning is paragraph 2, a
 
 describe('item 8 (CC11-2, CL11-7): the Texas trustee 7425 line', () => {
   const s = (stage: Deal['stage'], day: string) => { const r = seed({ id: 's', state: 'TX', kind: 'trustee', stage }, [row('Sale day', '2026-12-18')], day); return fedSaleWords(r.d, r.now); };
-  const TAIL = 'a property tax loan foreclosure, which has its own redemption period: 180 days after the purchaser’s deed is filed, or 2 years for a residence homestead, agricultural land or a mineral interest (Tax Code 32.06(k), (k-1); 26 U.S.C. 7425(d)(1)).';
+  const TAIL = 'a property tax loan foreclosure. That kind of foreclosure has its own redemption period: 180 days after the purchaser’s deed is filed, or 2 years for a residence homestead, land designated for agricultural use or a mineral interest (Tax Code 32.06(k), (k-1); 26 U.S.C. 7425(d)(1)).';
   it('"or possibly longer*", the period named from 32.06(k-1), no "owner buy-back", no "longer … longer"', () => {
-    expect(s('researching', '2026-12-10')).toBe(` If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale (until Apr 17, 2027 if the sale goes ahead on Dec 18, 2026), or possibly longer* if this sale turns out to be ${TAIL}`);
-    expect(s('contract', '2026-12-20')).toBe(` If the sale wiped out a junior federal tax lien, the United States can still redeem until Apr 17, 2027 (120 days after the sale), or possibly longer* if this sale was ${TAIL}`);
+    expect(s('researching', '2026-12-10')).toBe(` If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale (until Apr 17, 2027 if the sale goes ahead on Dec 18, 2026), or possibly longer* if this sale turns out to be ${TAIL} Ask the trustee or your attorney whether this sale is one.`); // (X1m, CC12-2: the statute's words; CL12-5: the longer case its own sentence, and who can tell)
+    expect(s('contract', '2026-12-20')).toBe(` If the sale wiped out a junior federal tax lien, the United States can still redeem until Apr 17, 2027 (120 days after the sale), or possibly longer* if this sale was ${TAIL} Your title company or your attorney can tell you whether it was one.`); // (X1m, CC12-2: the statute's words; CL12-5: the longer case its own sentence, and who can tell)
     expect(s('closed', '2027-05-01')).toBe(` If the sale wiped out a junior federal tax lien, the United States could redeem until Apr 17, 2027 (120 days after the sale), or possibly longer* if this sale was ${TAIL} The 120 days have passed; if it was a property tax loan foreclosure, ask your title company whether that period has ended too.`);
     const calcTx = calculatorSource.split('\n').find((l) => l.includes('state === \'TX\' && saleKind === \'trustee\'')) ?? '';
     expect(calcTx).toContain('possibly longer*');
     for (const t of [s('researching', '2026-12-10'), s('closed', '2027-05-01'), calcTx]) { expect(t).not.toContain('owner buy-back period'); for (const sent of t.split(/(?<=\.)\s/)) expect((sent.match(/\blonger\b/g) ?? []).length, sent.slice(0, 60)).toBeLessThanOrEqual(1); }
-    expect(calculatorSource).toContain(`the United States can still redeem for 120 days after the sale, or possibly longer* if this sale was ${TAIL}`);
+    expect(calculatorSource).toContain(`the United States can still redeem for 120 days after the sale, or possibly longer* if this sale was ${TAIL} Your title company or your attorney can tell you whether it was one.`); // (X1m, CC12-2: the statute's words; CL12-5: the longer case its own sentence, and who can tell)
   });
 });
 
@@ -207,7 +207,8 @@ describe('item 9 (CC11-3): Arizona’s next business day is a legal reading', ()
   it('the moved day asterisked; the court-redemption button cites 1-303', () => {
     expect(az(came('2027-01-01'), '2027-01-02', '2027-03-30').t.label).toContain('lets something due on a holiday be done on the next business day (1-303), here Jan 4, 2027*.');
     const ct = seed({ id: 'z', state: 'AZ', kind: 'court', stage: 'closed' }, [row('Sale day', '2026-05-01', true), row('Payment deadline', '2026-05-01', true), row('Certificate of sale recorded', '2026-05-05', true)], '2026-08-01');
-    const b = ct.t.advance2?.label ?? '';
+    const b = ct.t.label; // (X1m, CL12-6: the date note moved from the button to the step's text)
+    expect(ct.t.advance2?.label).toBe('Someone redeemed it: collect the payoff'); // (X1m, CL12-6)
     expect(b).toContain('if A.R.S. 1-303 applies*');
     expect(b).not.toContain('1-243(A) or 1-303');
   });
