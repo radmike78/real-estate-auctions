@@ -28,7 +28,7 @@ import { cleanStatus, creditStep, dealScoped, focusDealId, NO_DEAL, pathForDeal,
 import type { Deal } from '../lib/analyze';
 import { ASTERISK_NOTE } from '../lib/disclaimers';
 import AnnouncedResults from './AnnouncedResults';
-import { settleAllSteps, unsettleStep, stageLabel, stageOf, stageOfStep, STAGE_STEPS, DEAL_STAGES, finishedDeal, withoutAlso } from '../lib/dealStage';
+import { settleAllSteps, unsettleStep, stageLabel, stageOf, stageOfStep, STAGE_STEPS, DEAL_STAGES, finishedDeal, withoutAlso, stepHead } from '../lib/dealStage';
 import PlanNext from './PlanNext';
 import { planNow, practiceLienDeal, practiceState } from '../lib/planNext';
 import { CORE_TEAM } from '../lib/proGuide';
@@ -1215,7 +1215,7 @@ export default function ToolkitPage({ section }: { section?: string }) {
       />
       {/* One panel: your goal, the next task, what it gives you and one Continue; for a saved property, its stage
           (which picks the task); the roadmap or evidence summary alongside; and the optional helper. */}
-      <PlanNext variant="plan" helper={<NarrowDown config={toolkitConfig((() => { const t = planNow().task; return { label: t.label, href: t.href }; })())} intro="Tell us where you are in the process and we’ll suggest where to start." />} />
+      <PlanNext variant="plan" helper={<NarrowDown config={toolkitConfig((() => { const now = planNow(); const t = now.task; return { /* (X1q, T16-1: its head, as My plan's heading shows it, never its “Also”) */ label: stepHead(t, now.deal), href: t.href }; })())} intro="Tell us where you are in the process and we’ll suggest where to start." />} />
       <details className="plan-section" open={section === 'roadmap'}><summary>See my full roadmap</summary><FirstDealRoadmap /></details>
       <details className="plan-section"><summary>Your investable cash</summary><CashWorksheet /></details>
       <details className="plan-section"><summary>Your buy box</summary><BuyBoxBuilder /></details>

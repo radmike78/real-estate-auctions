@@ -247,7 +247,7 @@ describe('items 12, 13, 16', () => {
     const u = seed({ id: 'u', state: 'UT', kind: 'court', stage: 'closed' }, court('2026-06-08'), '2026-07-01');
     expect(stageHint('closed', u.d)).toBe('A certificate of sale first: insure and maintain it, and record notice with the county recorder of what you pay for taxes, insurance, upkeep and repairs, or a redemption won’t repay it (URCP 69C(e)). Remodeling before the redemption period (180 days after the sale) ends and you have the deed puts that money at risk if someone redeems*.');
     const a = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'closed' }, court('2026-06-08'), '2026-07-01');
-    expect(stageHint('closed', a.d)).toBe('A certificate of sale first: insure and maintain it; remodeling before the redemption period (6 months after the sale) ends and you have the deed puts that money at risk if someone redeems*.');
+    expect(stageHint('closed', a.d)).toBe('A certificate of sale first: insure and maintain it; remodeling before every redemption period ends (the owner’s 6 months after the sale, then each later lien creditor’s 5-day turn, A.R.S. 12-1282(C)) and you have the deed puts that money at risk if someone redeems*.'); // (X1q, CL16-5)
   });
 });
 

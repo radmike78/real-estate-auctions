@@ -9,7 +9,7 @@ import { PACKET_KEY, laterRow, MAX_DATES, sidDeadline, calendarRows, dateRowComp
 import { CA_TDS_ROW, CA_TDS_MISSING_ROW, missingUsualDates, insertMissingUsual, syncCaCourtNoneRows, caCourtKeptRowNote, caCourtThreeMonthNote, keyDatesAsked, overdueIntro, sameEvent, RECORDED_ROWS, sidSiteFor, sidPayee, handledCopy, liveEvidence, caTdsNotReceived, azLandNotReceived, AZ_LAND_ROW, azCameOn, azCameOnDay, azCameOnRow, caTdsCameOn, enteredDay, AZ_LAND_MISSING_ROW, AZ_LAND_CAME_ROW } from '../lib/dealPacket';
 import { TEAM_ROLES } from '../lib/myPlan';
 import { downloadText, fileName } from '../lib/download';
-import { EVIDENCE_EVENT, loadLog } from '../lib/evidence';
+import { EVIDENCE_EVENT, loadLog, areasFor } from '../lib/evidence';
 import OwlNote from './OwlNote';
 import AdSpot from './AdSpot';
 import OwnedTracker from './OwnedTracker';
@@ -48,6 +48,9 @@ function CameOnField({ value, today, label, onDay, onFocus, onLeave }: { value: 
   return <input type="date" aria-label={label} value={draft} max={today} onFocus={() => { focused.current = true; onFocus(); }} onBlur={() => { focused.current = false; setDraft(value); onLeave(); }} onChange={(e) => { setDraft(e.target.value); onDay(e.target.value); }} />;
 }
 
+/** An evidence log area's “Open question” box on the page, by the area's title (null if it isn't there). */
+const openQuestionBox = (title?: string): HTMLInputElement | null => { if (!title) return null; const sec = document.getElementById('packet-evidence')?.closest('section'); const li = [...(sec?.querySelectorAll<HTMLLIElement>('.evidence-areas > li') ?? [])].find((l) => l.querySelector('.evidence-done strong')?.textContent === title); return (li ? [...li.querySelectorAll<HTMLLabelElement>('.evidence-fields label.field')].find((l) => l.querySelector('span')?.textContent === 'Open question')?.querySelector('input') : null) ?? null; };
+
 export default function DealPacketPage({ dealId, section }: { dealId: string; section?: string }) {
   // (Date names: re-measured after each render and on resize, where CSS field-sizing isn't supported.)
   useLayoutEffect(() => { growAll(); });
@@ -81,6 +84,10 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
     if (section) document.getElementById(`packet-${section}`)?.scrollIntoView({ block: 'start' });
     /* (X1p, CL15-3: "Record their answer in its deal packet" ends on the first unanswered "Their answer" box, focused and on
      *  screen, as the packet's own "Record their answer ↓" does; with none, on the section's heading) */
+    /* (X1q, T16-3: "Open its evidence log" ends on the question's own “Open question” box, the first unticked area with an
+     *  open question, as the “Also” and the packet's own "Go to the evidence log ↓" name it: focused, below the sticky
+     *  header, with its ring; with none on the page, on the section's heading) */
+    if (section === 'evidence' && deal) { const t = setTimeout(() => { const nt = dealNextTask(deal); const log = loadLog(key); const title = (nt.also?.to === 'evidence' ? nt.also.area : undefined) ?? areasFor(deal.kind, liveIn(deal)).find((a) => log.rows[a.key]?.open?.trim() && !log.rows[a.key]?.done)?.title; const box = openQuestionBox(title); if (box) { const r = box.getBoundingClientRect(); const top = document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 0; if (r.top < top || r.bottom > window.innerHeight) box.scrollIntoView({ block: 'center' }); box.focus({ preventScroll: true }); } else { const h = document.getElementById('packet-evidence'); h?.setAttribute('tabindex', '-1'); h?.focus({ preventScroll: true }); } }, 50); return () => clearTimeout(t); }
     if (section === 'pros') { const t = setTimeout(() => { const i = loadPacket(key).qa.findIndex((x) => x.q && !x.a); const el = i >= 0 ? document.querySelectorAll<HTMLElement>('textarea[aria-label="Their answer"]')[i] : undefined; if (el) { /* (the section's heading stays at the top when the box is already on screen below it) */ const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); } else { const h = document.getElementById('packet-pros'); h?.setAttribute('tabindex', '-1'); h?.focus({ preventScroll: true }); } }, 50); return () => clearTimeout(t); }
   }, [section]);
   // (X1g, TX6-F1: the TDS row's date when its field got focus, so a new date entered there settles an open "didn't arrive" note.)
@@ -134,7 +141,7 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
   /** The first unanswered professional's question: its answer box. */
   const toTheirAnswer = () => { const i = p.qa.findIndex((x) => x.q && !x.a); const el = document.querySelectorAll<HTMLElement>('textarea[aria-label="Their answer"]')[i]; el?.scrollIntoView({ block: 'center' }); el?.focus(); };
   /** An evidence log area's “Open question” box, by the area's title (false if it isn't on the page). */
-  const toOpenQuestion = (title?: string): boolean => { const sec = document.getElementById('packet-evidence')?.closest('section'); const li = title ? [...(sec?.querySelectorAll<HTMLLIElement>('.evidence-areas > li') ?? [])].find((l) => l.querySelector('.evidence-done strong')?.textContent === title) : undefined; const box = li ? [...li.querySelectorAll<HTMLLabelElement>('.evidence-fields label.field')].find((l) => l.querySelector('span')?.textContent === 'Open question')?.querySelector('input') : null; if (!box) return false; box.scrollIntoView({ block: 'center' }); box.focus(); return true; };
+  const toOpenQuestion = (title?: string): boolean => { const box = openQuestionBox(title); if (!box) return false; box.scrollIntoView({ block: 'center' }); box.focus(); return true; };
   const done = sections.filter((s) => s.status === 'done').length;
   const sec = (k: string) => sections.find((s) => s.key === k)!;
   const guideRows = dateGuide(deal).filter((g) => g.when);
