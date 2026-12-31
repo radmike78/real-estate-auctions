@@ -86,16 +86,16 @@ describe('item 1: Arizona’s affidavit of disclosure (A.R.S. 33-422(A), (D))', 
     const c = az(tail('2027-02-01'), '2027-01-27', '2027-01-30');
     // (X1i, CLX8-1, TX8-F3: the decision step leads the closing step now, and says once that the right may still be open)
     expect(c.t.label).toMatch(/^Decide by Feb 1, 2027 whether to cancel 7 Elm St/);
-    expect(c.t.label).toContain('Closing is on Jan 30, 2027, before that day, so your right to cancel may still be open at closing. A seller the law covers must give it to you at least 7 days before the transfer (33-422(A)): before closing, ask your agent or attorney whether to move the closing or decide before it*.');
+    expect(c.t.label).toContain('Closing is on Jan 30, 2027, before the Feb 1, 2027 deadline, so your right to cancel may still be open at closing: ask your agent or attorney now whether to move the closing or decide before it* (a seller the law covers must give it to you at least 7 days before the transfer, 33-422(A)).'); // (X1j, CLX9-5)
     const same = az(tail('2027-01-30'), '2027-01-26', '2027-01-30');
     expect(same.t.label).toMatch(/^Decide by Jan 30, 2027 whether to cancel 7 Elm St/);
-    expect(same.t.label).toContain('Closing is on Jan 30, 2027, that same day, so your right to cancel may still be open at closing.');
+    expect(same.t.label).toContain('Closing is on Jan 30, 2027, the same day as that deadline, so your right to cancel may still be open at closing'); // (X1j, CLX9-5)
     const other = az([...tail('2027-01-30'), row('Appraisal deadline', '2027-01-28', false, 'Lender')], '2027-01-27', '2027-01-30');
     expect(other.t.label).toMatch(/^Decide by Jan 30, 2027 whether to cancel 7 Elm St/); // (X1i: ahead of the appraisal step)
-    expect(other.t.label).toContain('Closing is on Jan 30, 2027, that same day, so your right to cancel may still be open at closing.');
+    expect(other.t.label).toContain('Closing is on Jan 30, 2027, the same day as that deadline, so your right to cancel may still be open at closing'); // (X1j, CLX9-5)
     const lead = az(tail('2027-02-01'), '2027-01-28', '2027-02-01');
     expect(lead.t.label).toMatch(/^Decide by Feb 1, 2027 whether to cancel 7 Elm St/);
-    expect(lead.t.label).toContain('Closing is on Feb 1, 2027, that same day, so your right to cancel may still be open at closing. A seller the law covers must give it to you at least 7 days before the transfer (33-422(A)): before closing, ask your agent or attorney whether to move the closing or decide before it*.');
+    expect(lead.t.label).toContain('Closing is on Feb 1, 2027, the same day as that deadline, so your right to cancel may still be open at closing: ask your agent or attorney now whether to move the closing or decide before it* (a seller the law covers must give it to you at least 7 days before the transfer, 33-422(A)).'); // (X1j, CLX9-5)
   });
   it('“it came after all” only after a “didn’t arrive” note', () => {
     const r = az([row(AZ_LAND_ROW, '2026-12-12', true, 'The seller'), row(AZ_LAND_CAME_ROW, '2026-12-17', false, 'Me')], '2026-12-14');
@@ -109,11 +109,11 @@ describe('items 2, 4, 6, 9: Texas redemption steps', () => {
   const hoa = (tail: Row[], day: string) => seed({ id: 'h', state: 'TX', kind: 'hoa', stage: 'closed' }, [...base, row('Redemption period ends'), ...tail], day, road('h'));
   it('CLX7-2: the wait step points to Your next action, never to ticking the row', () => {
     const w = stageTasks(hoa([], '2026-09-20').d, 'closed', hoa([], '2026-09-20').p, new Date('2026-09-20T19:00:00Z')).find((x) => x.key === 'redemption-wait')!;
-    expect(w.produces).toContain('After Sep 28, 2026, DeedOwl asks here first whether a written request to redeem was sent, then whether anyone redeemed'); // (X1i, CLX8-3)
+    expect(w.produces).toContain('After Sep 28, 2026, DeedOwl asks in its deal packet first whether a written request to redeem was sent, then whether anyone redeemed'); // (X1i, CLX8-3; X1j, CLX9-3)
     expect(w.produces).not.toContain('handled in its dates');
     const t = seed({ id: 't', state: 'TX', kind: 'taxSale', stage: 'closed' }, [row('Sale day', '2026-03-01', true), row('Payment deadline', '2026-03-01', true), row('Deed recorded', '2026-03-03', true)], '2026-07-01');
     const tw = stageTasks(t.d, 'closed', t.p, t.now).find((x) => x.key === 'redemption-wait')!;
-    expect(tw.produces).toMatch(/After Mar 3, 2028, DeedOwl asks here whether anyone redeemed$/); // (X1i, CLX8-3)
+    expect(tw.produces).toMatch(/After Mar 3, 2028, DeedOwl asks in its deal packet whether anyone redeemed$/); // (X1i, CLX8-3; X1j, CLX9-3)
   });
   it('CLX7-3: a typed end on a closed day is never a bare countdown; Key dates gives the moved end', () => {
     const fsb = { 'fsf.bid.analyzed-x.v1': { minimumBid: 200000, exitValue: 300000, redemptionMonths: 6, redemptionRatePct: 25, redemptionFlat: 1 }, 'fsf.bid.analyzed-x.v1.typed.v1': ['minimumBid', 'exitValue', 'repairs', 'rulePick_TX_taxSale_txTaxOther'] };
@@ -158,7 +158,7 @@ describe('items 7, 10: Nevada’s Next line; Analyze before a future Sale day', 
   });
   it('TX7-F4: a Sale day still to come: “can redeem for 120 days after the sale”, dated if it goes ahead; Nevada too', () => {
     const fut = (state: Deal['state']) => seed({ id: 'u', state, kind: 'trustee', stage: 'researching' }, [row('Sale day', '2027-01-15')], '2026-12-18');
-    for (const st of ['AZ', 'UT', 'TX', 'CA', 'NV'] as Deal['state'][]) { const r = fut(st); expect(fedSaleWords(r.d, r.now), st).toBe(' If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale (until May 15, 2027 if the sale goes ahead on Jan 15, 2027; 26 U.S.C. 7425(d)).'); }
+    for (const st of ['AZ', 'UT', 'TX', 'CA', 'NV'] as Deal['state'][]) { const r = fut(st); expect(fedSaleWords(r.d, r.now), st).toBe(st === 'TX' /* (X1j, CX9-F2: its line names a property tax loan foreclosure's buy-back, 7425(d)(1)) */ ? ' If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale (until May 15, 2027 if the sale goes ahead on Jan 15, 2027), or longer if the sale has an owner redemption period (26 U.S.C. 7425(d)(1)).' : ' If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale (until May 15, 2027 if the sale goes ahead on Jan 15, 2027; 26 U.S.C. 7425(d)).'); }
     const past = seed({ id: 'u', state: 'UT', kind: 'taxSale', stage: 'closed' }, [row('Sale day', '2026-06-01', true)], '2026-07-01');
     expect(fedSaleWords(past.d, past.now)).toBe(' If the sale wiped out a junior federal tax lien, the United States can still redeem until Sep 29, 2026 (120 days after the sale, 26 U.S.C. 7425(d)).');
   });

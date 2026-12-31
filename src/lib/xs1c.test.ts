@@ -202,7 +202,7 @@ describe('items 9, 10, 11, 15: Texas tax sales', () => {
     const w = task(r, 'redemption-wait').produces;
     expect(w).toContain('receipts for the taxes, insurance and upkeep you pay (a redemption repays those, and only the repairs a code, an ordinance or an existing lease requires, Tax Code 34.21(g)). If the former owner asks in writing for your costs, list them within 10 days: only listed costs are repaid (34.21(i)). Remodeling puts that money at risk.');
     expect(w).not.toContain('34.21(h)');
-    expect(w.split(/\s+/).length).toBeLessThan(80); // (79 words with its citations, from 140)
+    expect(w.split(/\s+/).length).toBeLessThan(82); // (79 words with its citations, from 140; X1j, CLX9-3: 81 with “in its deal packet” for “here”)
     expect(guideRow(r.d).todo).toContain('The former owner has no right to use it or collect its rent meanwhile (34.21(h)).');
     expect(guideRow(r.d).todo).toContain('only costs on it are repaid (34.21(i))');
     r = seed({ id: 't', state: 'TX', kind: 'taxSale', stage: 'closed' }, [...deed('2026-03-01', '2026-03-05'), redeemed], '2026-07-01');

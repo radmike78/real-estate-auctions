@@ -71,12 +71,12 @@ describe('item 1 (CLX8-1, TX8-F1, TX8-F3): Arizona’s decision step leads while
       expect(r.t.label, day).toMatch(DECIDE);
       expect(r.t.label.match(/may still be open at closing/g)?.length, day).toBe(1);
       expect(r.t.label).not.toContain('runs until Jan 31, 2027, after closing');
-      expect(r.t.label).toContain(day === '2027-01-30' ? 'Closing is today (Jan 30, 2027), before that day, so your right to cancel may still be open at closing. A seller the law covers must give it to you at least 7 days before the transfer (33-422(A)): before closing, ask your agent or attorney whether to move the closing or decide before it*.' : 'Closing is on Jan 30, 2027, before that day, so your right to cancel may still be open at closing.');
+      expect(r.t.label).toContain(day === '2027-01-30' ? 'Closing is today (Jan 30, 2027), before the Jan 31, 2027 deadline, so your right to cancel may still be open at closing: ask your agent or attorney now whether to move the closing or decide before it* (a seller the law covers must give it to you at least 7 days before the transfer, 33-422(A)).' : 'Closing is on Jan 30, 2027, before the Jan 31, 2027 deadline, so your right to cancel may still be open at closing:'); // (X1j, CLX9-5)
       expect(r.t.advance2?.label).toBe('I cancelled: mark it passed');
     }
     // (the closing ticked handled while the right runs: worded for a closed deal, no "mark the deal passed")
     const ticked = az([row(AZ_LAND_ROW, '2027-01-23', true, 'The seller'), row(AZ_LAND_CAME_ROW, '2027-01-31', false, 'Me'), row('Closing', '2027-01-30', true, 'Escrow')], '2027-01-30', '');
-    expect(ticked.t.label).toMatch(/^Ask your attorney by Jan 31, 2027 whether you can still rescind the purchase of 7 Elm St over its affidavit of disclosure now that its closing is marked handled, and how\*\./);
+    expect(ticked.t.label).toMatch(/^Ask your attorney by Jan 31, 2027 whether you can still rescind the purchase of 7 Elm St over its affidavit of disclosure\*\. Now that its closing is marked handled, whether that right still applies, and how, is a question for your attorney\*\./); // (X1j, CLX9-3)
     expect(ticked.t.advance2).toBeUndefined();
   });
   it('a closing date that passed unmarked: the decision with “It closed” too, and the attorney for after closing', () => {
@@ -88,7 +88,7 @@ describe('item 1 (CLX8-1, TX8-F1, TX8-F3): Arizona’s decision step leads while
   });
   it('Closed stage: no bare countdown, no “mark the deal passed”; “I rescinded” notes it and keeps every row', () => {
     const r = az(came('2027-02-01', '2027-01-27'), '2027-01-31', '', 'closed');
-    expect(r.t.label).toBe('Ask your attorney by Feb 1, 2027 whether you can still rescind the purchase of 7 Elm St over its affidavit of disclosure now that it’s marked closed, and how*. The law gives you 5 days after it’s given to you to rescind (A.R.S. 33-422(D)): Key dates has that as Feb 1, 2027, the 5th day after the day you recorded it came (if it came on an earlier day, enter that day under “It came on” on that row in Key dates). How weekends and holidays count is a legal question*. If you’re going ahead, mark it handled; if you rescind, note it here and follow your attorney’s advice.');
+    expect(r.t.label).toBe('Ask your attorney by Feb 1, 2027 whether you can still rescind the purchase of 7 Elm St over its affidavit of disclosure*. Now that it’s marked closed, whether that right still applies, and how, is a question for your attorney*. The law gives you 5 days after it’s given to you to rescind (A.R.S. 33-422(D)): Key dates has that as Feb 1, 2027, the 5th day after the day you recorded it came (if it came on an earlier day, enter that day under “It came on” on that row in Key dates). How weekends and holidays count is a legal question*. If you’re going ahead, mark it handled; if you rescind, record it with “I rescinded” in its deal packet and follow your attorney’s advice.'); // (X1j, CLX9-3)
     expect(r.t.tick).toMatchObject({ label: 'Going ahead: mark it handled', row: AZ_LAND_CAME_ROW });
     expect(r.t.advance2).toBeUndefined();
     expect(r.t.record).toEqual({ label: 'I rescinded: note it, then ask my attorney', row: { when: '2027-01-31', what: AZ_RESCINDED_ROW, who: 'Me', resolved: true }, closes: AZ_LAND_CAME_ROW });
@@ -101,9 +101,9 @@ describe('item 1 (CLX8-1, TX8-F1, TX8-F3): Arizona’s decision step leads while
     expect(loadDeals()[0].stage).toBe('closed');
     // (ended, on a closed deal)
     const e = az(came('2027-02-01', '2027-01-27'), '2027-02-03', '', 'closed');
-    expect(e.t.label).toBe('Your right to cancel over the affidavit of disclosure ended 2 days ago: if you rescinded in time (A.R.S. 33-422(D)), whether that holds now that 7 Elm St is marked closed, and what comes next, is a question for your attorney*: note it here. If you didn’t, mark it handled.');
+    expect(e.t.label).toBe('Your right to rescind the purchase of 7 Elm St over its affidavit of disclosure ended 2 days ago (Feb 1, 2027). If you rescinded in time (A.R.S. 33-422(D)), whether that holds now that it’s marked closed, and what comes next, is a question for your attorney*: record it with “I rescinded” in its deal packet. If you didn’t, mark it handled.'); // (X1j, CLX9-3, CLX9-4)
     expect(e.t.advance2).toBeUndefined();
-    expect(e.t.tick?.label).toBe('I didn’t cancel: mark it handled');
+    expect(e.t.tick?.label).toBe('I didn’t rescind: mark it handled'); // (X1j, CLX9-4)
     expect(e.t.record?.label).toBe('I rescinded: note it, then ask my attorney');
   });
 });
@@ -189,7 +189,7 @@ describe('items 2, 4, 5: Texas', () => {
   it('CLX8-3: the wait step names the day and says “here”', () => {
     const h = hoa([], '2026-09-20');
     const w = stageTasks(h.d, 'closed', h.p, h.now).find((x) => x.key === 'redemption-wait')!;
-    expect(w.produces).toContain('After Sep 28, 2026, DeedOwl asks here first whether a written request to redeem was sent, then whether anyone redeemed.');
+    expect(w.produces).toContain('After Sep 28, 2026, DeedOwl asks in its deal packet first whether a written request to redeem was sent, then whether anyone redeemed.'); // (X1j, CLX9-3)
     expect(w.produces).not.toMatch(/Your next action|Once it has passed/);
   });
   it('CLX8-4, TX8-F2: the typed end’s Next line points to Your next action only while the wait step is there, and never has a blank date', () => {
@@ -212,7 +212,7 @@ describe('item 8: Analyze 7425(d) on the Sale day itself', () => {
   it('“if the sale goes ahead” on the Sale day until the deal is marked won', () => {
     const r = (stage: Deal['stage']) => seed({ id: 's', state: 'AZ', kind: 'trustee', stage }, [], '2027-01-15', { 'deedowl.packets.v1': JSON.stringify({ 'analyzed:s': { ...EMPTY_PACKET, dates: [row('Sale day', '2027-01-15')] } }) });
     const pre = r('researching'); savePacket('analyzed:s', { ...EMPTY_PACKET, dates: [row('Sale day', '2027-01-15')] });
-    expect(fedSaleWords(pre.d, pre.now)).toBe(' If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale (until May 15, 2027 if the sale goes ahead on Jan 15, 2027; 26 U.S.C. 7425(d)).');
+    expect(fedSaleWords(pre.d, pre.now)).toBe(' If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale (until May 15, 2027 if the sale goes ahead today, Jan 15, 2027; 26 U.S.C. 7425(d)).'); // (X1j, CLX9-7)
     const won = r('contract'); savePacket('analyzed:s', { ...EMPTY_PACKET, dates: [row('Sale day', '2027-01-15')] });
     expect(fedSaleWords(won.d, won.now)).toBe(' If the sale wiped out a junior federal tax lien, the United States can still redeem until May 15, 2027 (120 days after the sale, 26 U.S.C. 7425(d)).');
   });
