@@ -239,7 +239,7 @@ describe('items 9, 10 (CL10-5, T10-2, T10-3): earnest money and the closing name
 describe('item 16 (CL10-11): Texas trustee 7425(d)(1) line', () => {
   it('names the property tax loan foreclosure’s buy-back, and doesn’t read “passed” as final', () => {
     const s = (stage: Deal['stage'], day: string) => { const r = seed({ id: 's', state: 'TX', kind: 'trustee', stage }, [row('Sale day', '2026-12-18')], day); return fedSaleWords(r.d, r.now); };
-    expect(s('researching', '2026-12-10')).toContain('or possibly longer* if this sale turns out to be a property tax loan foreclosure, which has its own redemption period: 180 days after the purchaser’s deed is filed, or 2 years for a residence homestead, agricultural land or a mineral interest (Tax Code 32.06(k), (k-1); 26 U.S.C. 7425(d)(1)).'); // (X1l, CC11-2, CL11-7)
+    expect(s('researching', '2026-12-10')).toContain('or possibly longer* if this sale turns out to be a property tax loan foreclosure. That kind of foreclosure has its own redemption period: 180 days after the purchaser’s deed is filed, or 2 years for a residence homestead, land designated for agricultural use or a mineral interest (Tax Code 32.06(k), (k-1); 26 U.S.C. 7425(d)(1)). Ask the trustee or your attorney whether this sale is one.'); // (X1l, CC11-2, CL11-7) // (X1m, CC12-2: the statute's words; CL12-5: the longer case its own sentence, and who can tell)
     expect(s('closed', '2027-05-01')).toContain('The 120 days have passed; if it was a property tax loan foreclosure, ask your title company whether that period has ended too.'); // (X1l, CL11-7)
   });
 });
