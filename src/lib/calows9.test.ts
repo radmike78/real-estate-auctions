@@ -1,7 +1,7 @@
 import { type ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { loadDeals, saveDeals, type Deal } from './analyze';
-import { CA_COURT_PAID_NO, CA_COURT_PAID_YES, CA_COURT_RED_NO, CA_COURT_RED_YES, caCourtConflict, dealPacketText, EMPTY_PACKET, loadPacket, savePacket, type PacketData } from './dealPacket';
+import { fileWords, CA_COURT_PAID_NO, CA_COURT_PAID_YES, CA_COURT_RED_NO, CA_COURT_RED_YES, caCourtConflict, dealPacketText, EMPTY_PACKET, loadPacket, savePacket, type PacketData } from './dealPacket';
 import areaPickerSource from '../components/AreaPicker.tsx?raw';
 import { DEED_AFTER_WAIT, dealNextTask } from './dealStage';
 import TaskActions from '../components/TaskActions';
@@ -71,7 +71,7 @@ describe('CL17-2: the rent/commercial conflict line names the plan’s numbers a
       let r = press(seed({ id: 'a1', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('a1', 0, { pick: 'none' })), YES);
       expect(caCourtConflict(r.d)).toBe(`Your answer here and your earlier Fix and sell pick disagree: you marked that the notice of sale says the sale is subject to redemption (CCP 729.010), but you picked “No redemption” earlier, in Fix and sell. ${leave(plan, CA_COURT_RED_YES)}`);
       expect(r.p.dates.some((x) => x.what === CA_COURT_RED_YES)).toBe(true);
-      expect(dealPacketText(r.d, r.p, r.now)).toContain(leaveFile(plan, CA_COURT_RED_YES));
+      expect(dealPacketText(r.d, r.p, r.now)).toContain(fileWords(leaveFile(plan, CA_COURT_RED_YES))); // (X1l, T11-2: the download's own pointer, NEXT ACTION above)
       // "No" against a "debt paid" pick: the "no redemption" notice row.
       r = press(seed({ id: 'a2', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('a2', 3, { pick: 'caJudicialPaid' })), NO);
       expect(caCourtConflict(r.d).endsWith(leave(plan, CA_COURT_RED_NO))).toBe(true);
@@ -81,7 +81,7 @@ describe('CL17-2: the rent/commercial conflict line names the plan’s numbers a
       expect(caCourtConflict(r.d)).toMatch(/^Your answer here and your earlier Fix and sell pick disagree: you marked that you haven’t confirmed the sale’s proceeds covered the debt/);
       expect(caCourtConflict(r.d).endsWith(leave(plan, CA_COURT_PAID_NO))).toBe(true);
       expect(r.p.dates.some((x) => x.what === CA_COURT_PAID_NO)).toBe(true);
-      expect(dealPacketText(r.d, r.p, r.now)).toContain(leaveFile(plan, CA_COURT_PAID_NO));
+      expect(dealPacketText(r.d, r.p, r.now)).toContain(fileWords(leaveFile(plan, CA_COURT_PAID_NO))); // (X1l, T11-2: the download's own pointer, NEXT ACTION above)
       // The follow-up "debt paid" against a 1-year pick: the other "Sale proceeds" row.
       r = press(press(seed({ id: 'a4', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('a4', 12, { pick: 'caJudicialShort' })), YES), PAID);
       expect(caCourtConflict(r.d)).toMatch(/^Your answer here and your earlier Fix and sell pick disagree: you marked that the sale’s proceeds covered the debt/);

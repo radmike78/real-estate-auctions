@@ -1,7 +1,7 @@
 import { type ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { loadDeals, saveDeals, type Deal } from './analyze';
-import { CA_COURT_PAID_NO, CA_COURT_PAID_YES, CA_COURT_RED_NO, CA_COURT_RED_YES, caCourtConflict, dealPacketText, EMPTY_PACKET, loadPacket, packetSections, savePacket, type PacketData } from './dealPacket';
+import { fileWords, CA_COURT_PAID_NO, CA_COURT_PAID_YES, CA_COURT_RED_NO, CA_COURT_RED_YES, caCourtConflict, dealPacketText, EMPTY_PACKET, loadPacket, packetSections, savePacket, type PacketData } from './dealPacket';
 import { DEED_AFTER_WAIT, dealNextTask } from './dealStage';
 import TaskActions from '../components/TaskActions';
 import { sourceById } from '../content/sources';
@@ -136,7 +136,7 @@ describe('T19-F2: the Fix and sell conflict line in the download names the row a
     expect(file).toBe(page.replace(`use Remove on the “${CA_COURT_RED_YES}” row in the list above`, `remove the “${CA_COURT_RED_YES}” row in the deal packet’s Key dates`).replace(', at the top of this page', ''));
     expect(file).not.toMatch(/\bhere\b|Remove|list above/);
     const dl = dealPacketText(f.d, f.p, f.now);
-    expect(dl).toContain(file);
+    expect(dl).toContain(fileWords(file)); // (X1l, T11-2: the download's own pointer, NEXT ACTION above)
     expect(dl).not.toContain(page);
     expect(datesLines(f)).toContain(page);
     // (True: removing that row brings the question back in Your next action.)

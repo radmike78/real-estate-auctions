@@ -213,7 +213,7 @@ describe('item 11, CLX5-6: Texas “Its last day”', () => {
 describe('item 12, CLX5-7: the Arizona and Utah “Someone redeemed it” button names the moved day', () => {
   it('Arizona Sunday end', () => {
     const r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'closed' }, ct('2026-05-01'), '2026-08-01');
-    expect(r.t.advance2?.label).toBe('Someone redeemed it: collect the payoff (the redemption period runs until Nov 1, 2026, a Sunday (a holiday under Arizona law), or the next business day, Nov 2, 2026, if A.R.S. 1-243(A) or 1-303 applies*)'); // (X1k, CC10-1: A.R.S. 1-303)
+    expect(r.t.advance2?.label).toBe('Someone redeemed it: collect the payoff (the redemption period runs until Nov 1, 2026, a Sunday (a holiday under Arizona law), or the next business day, Nov 2, 2026, if A.R.S. 1-303 applies*)'); // (X1k, CC10-1: A.R.S. 1-303) // (X1l, CC11-3)
     const w = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'closed' }, ct('2026-06-01'), '2026-08-01');
     expect(w.t.advance2?.label).toBe('Someone redeemed it: collect the payoff (the redemption period runs until Dec 1, 2026)');
   });

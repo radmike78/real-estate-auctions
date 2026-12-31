@@ -270,7 +270,7 @@ describe('California items the owner decided (17-21)', () => {
     expect(taskHeadParts(r.t.label, r.d.name, 'CA')[0].split(/\s+/).length).toBeLessThanOrEqual(30);
     const txt = dealPacketText(r.d, r.p, r.now);
     expect(txt).toContain('Next: the redemption period may still run today, Dec 6, 2027: see NEXT ACTION above.'); // (X1k, T10-5: the download names its own heading)
-    expect(txt).toMatch(/Dec 5, 2027: Redemption period ends[^\n]*— may still run today: see Your next action/);
+    expect(txt).toMatch(/Dec 5, 2027: Redemption period ends[^\n]*— may still run today: see NEXT ACTION above/); // (X1l, T11-2)
     expect(txt).not.toMatch(/Redemption period ends[^\n]*— ended/);
     const after = seed({ id: 'c', state: 'CA', kind: 'court', stage: 'closed' }, [...court('2026-12-05'), { ...yes, when: '2026-12-07' }, notPaid], '2027-12-07');
     expect(after.t.label.startsWith('The redemption period ended 2 days ago (Dec 5, 2027)')).toBe(true);

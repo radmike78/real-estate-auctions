@@ -2,7 +2,7 @@ import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { loadDeals, saveDeals, type Deal } from './analyze';
-import { CA_COURT_PAID_NO, CA_COURT_PAID_YES, CA_COURT_RED_YES, caCourtConflict, caCourtKeptRowNote, caCourtThreeMonthNote, dateGuide, dealPacketText, EMPTY_PACKET, loadPacket, rentWaitNote, savePacket, type PacketData } from './dealPacket';
+import { fileWords, CA_COURT_PAID_NO, CA_COURT_PAID_YES, CA_COURT_RED_YES, caCourtConflict, caCourtKeptRowNote, caCourtThreeMonthNote, dateGuide, dealPacketText, EMPTY_PACKET, loadPacket, rentWaitNote, savePacket, type PacketData } from './dealPacket';
 import areaPickerSource from '../components/AreaPicker.tsx?raw';
 import { areaLabel, areaLabelParts } from './myArea';
 import { DEED_AFTER_WAIT, dealNextTask, lawRedemptionEnd } from './dealStage';
@@ -159,7 +159,7 @@ describe('CL16-2: the rent/commercial conflict line says the old pick can be lef
       let LEAVE = LEAVE_OF(plan, 'Notice of sale: sold subject to redemption');
       let r = press(seed({ id: 'k1', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('k1', 0, { pick: 'none' })), YES);
       expect(caCourtConflict(r.d)).toBe(`Your answer here and your earlier Fix and sell pick disagree: you marked that the notice of sale says the sale is subject to redemption (CCP 729.010), but you picked “No redemption” earlier, in Fix and sell. ${LEAVE}`);
-      expect(dealPacketText(r.d, r.p, r.now)).toContain(FILE_OF(plan, 'Notice of sale: sold subject to redemption'));
+      expect(dealPacketText(r.d, r.p, r.now)).toContain(fileWords(FILE_OF(plan, 'Notice of sale: sold subject to redemption'))); // (X1l, T11-2: the download's own pointer, NEXT ACTION above)
       LEAVE = LEAVE_OF(plan, 'Sale proceeds: not confirmed to cover the debt (1-year redemption)');
       r = press(press(seed({ id: 'k4', kind: 'court', stage: 'contract', plan }, courtWon(), '2026-12-05', numbers('k4', 3, { pick: 'caJudicialPaid' })), YES), UNPAID);
       expect(caCourtConflict(r.d)).toMatch(new RegExp(`^Your answer here and your earlier Fix and sell pick disagree: you marked that you haven’t confirmed .* earlier, in Fix and sell\\. ${LEAVE.replace(/[.()]/g, '\\$&')}$`));

@@ -63,12 +63,12 @@ describe('item 1 (T10-1, CC10-2, CL10-1): after “I rescinded” or “I cancel
     press(r.t, 'a', 'I rescinded: note it, then ask my attorney');
     let n = again('a', '2027-02-02T19:00:00Z');
     expect(n.t.key).toBe('rescind-follow');
-    expect(n.t.label).toMatch(/^You noted that you rescinded the purchase of 7 Elm St over its affidavit of disclosure on Jan 31, 2027: ask your attorney what comes next\*\. /);
+    expect(n.t.label).toMatch(/^You noted that you rescinded the purchase of 7 Elm St over its affidavit of disclosure on Jan 31, 2027: ask your attorney what comes next\. /); // (X1l, CC11-4)
     expect(n.t.label).toContain('Your other steps for it wait until you answer this step.');
     expect(n.t.label).not.toContain('Your first week');
-    expect(taskHeadParts(n.t.label, '7 Elm St', 'AZ')[0]).toBe('You noted that you rescinded the purchase of 7 Elm St over its affidavit of disclosure on Jan 31, 2027: ask your attorney what comes next*.');
-    expect(buttons(n.t)).toEqual(['It’s settled: mark the deal passed', 'It went ahead after all']);
-    expect(next(n)).toBe(''); // (every row handled: no Next line; the step leads)
+    expect(taskHeadParts(n.t.label, '7 Elm St', 'AZ')[0]).toBe('You noted that you rescinded the purchase of 7 Elm St over its affidavit of disclosure on Jan 31, 2027: ask your attorney what comes next.'); // (X1l, CC11-4)
+    expect(buttons(n.t)).toEqual(['Purchase undone: mark the deal passed', 'It went ahead after all']); // (X1l, CL11-5)
+    expect(next(n)).toBe('Next: ask your attorney what comes next after your rescission note: see Your next action.'); // (X1l, CL11-6: every row handled, the follow-up still gets a Next line)
     expect(file(n)).toContain('NEXT ACTION: You noted that you rescinded the purchase of 7 Elm St');
     // (“It went ahead after all”: a new row, the old ones kept as they are; the normal steps come back)
     const before = loadPacket('analyzed:a').dates.map((x) => ({ ...x }));
@@ -81,11 +81,11 @@ describe('item 1 (T10-1, CC10-2, CL10-1): after “I rescinded” or “I cancel
     expect(n.t.key).not.toBe('rescind-follow');
     expect(n.t.label).not.toMatch(/rescinded|ask your attorney what comes next/);
   });
-  it('“It’s settled: mark the deal passed” moves the deal, its rows kept', () => {
+  it('“Purchase undone: mark the deal passed” moves the deal, its rows kept', () => { // (X1l, CL11-5: was “It’s settled”)
     const r = az(came('2027-02-01'), '2027-01-31', '', 'closed');
     press(r.t, 'a', 'I rescinded: note it, then ask my attorney');
     const rows = loadPacket('analyzed:a').dates.length;
-    press(again('a', '2027-02-01T19:00:00Z').t, 'a', 'It’s settled: mark the deal passed');
+    press(again('a', '2027-02-01T19:00:00Z').t, 'a', 'Purchase undone: mark the deal passed');
     expect(loadDeals()[0].stage).toBe('passed');
     expect(loadPacket('analyzed:a').dates.length).toBe(rows);
   });
@@ -94,7 +94,7 @@ describe('item 1 (T10-1, CC10-2, CL10-1): after “I rescinded” or “I cancel
     press(r.t, 'c', 'I cancelled: note it, then ask my attorney');
     expect(loadPacket('analyzed:c').dates.find((x) => x.what === CA_TDS_CANCELLED_ROW)).toMatchObject({ when: '2027-02-03', resolved: true });
     const n = again('c', '2027-02-04T19:00:00Z');
-    expect(n.t.label).toMatch(/^You noted that you cancelled the purchase of 7 Elm St over its Transfer Disclosure Statement on Feb 3, 2027: ask your attorney what comes next\*\./);
+    expect(n.t.label).toMatch(/^You noted that you cancelled the purchase of 7 Elm St over its Transfer Disclosure Statement on Feb 3, 2027: ask your attorney what comes next\./); // (X1l, CC11-4)
     expect(loadDeals()[0].stage).toBe('closed');
   });
   it('California under contract, its closing marked handled: the Next line points to the follow-up, not “mark it closed”', () => {
@@ -173,7 +173,7 @@ describe('items 4, 11, 12 (CC10-1, CL10-6, CL10-7, T10-4): Arizona’s moved day
   it('Jan 1, 2027: the step leads with the action, gives the reason once, and names both days', () => {
     const r = az(came('2027-01-01'), '2027-01-02', '2027-03-30');
     expect(r.t.label).toMatch(/^Ask your agent or attorney today whether you can still cancel 7 Elm St over its affidavit of disclosure\*: to be safe, count that right as ended Jan 1, 2027; whether it runs to Jan 4, 2027 is a legal question\*\./);
-    expect(r.t.label).toContain('Jan 1, 2027 (the 5th day after the day you recorded it came) was an Arizona legal holiday (A.R.S. 1-301). Arizona law leaves out a last day that is a holiday (1-243(A)) and lets something due on a holiday be done on the next business day (1-303), here Jan 4, 2027.');
+    expect(r.t.label).toContain('Jan 1, 2027 (the 5th day after the day you recorded it came) was an Arizona legal holiday (A.R.S. 1-301). Arizona law leaves out a last day that is a holiday (1-243(A)) and lets something due on a holiday be done on the next business day (1-303), here Jan 4, 2027*.'); // (X1l, CC11-3)
     expect(r.t.label).not.toMatch(/, and Arizona law .*, and every Sunday/);
     expect(next(r)).toBe('Next: your right to cancel over the affidavit of disclosure ended Jan 1, 2027, to be safe*; it may run to Jan 4, 2027*: see Your next action.');
     expect(az(came('2027-01-01'), '2027-01-04', '2027-03-30').t.label).toContain('whether it runs to today (Jan 4, 2027) is a legal question*');
@@ -239,8 +239,8 @@ describe('items 9, 10 (CL10-5, T10-2, T10-3): earnest money and the closing name
 describe('item 16 (CL10-11): Texas trustee 7425(d)(1) line', () => {
   it('names the property tax loan foreclosure’s buy-back, and doesn’t read “passed” as final', () => {
     const s = (stage: Deal['stage'], day: string) => { const r = seed({ id: 's', state: 'TX', kind: 'trustee', stage }, [row('Sale day', '2026-12-18')], day); return fedSaleWords(r.d, r.now); };
-    expect(s('researching', '2026-12-10')).toContain('or longer if this sale turns out to be a property tax loan foreclosure, whose owner buy-back period is longer (Tax Code 32.06(k), (k-1); 26 U.S.C. 7425(d)(1)).');
-    expect(s('closed', '2027-05-01')).toContain('The 120 days have passed; if it was a property tax loan foreclosure, ask your title company whether the longer period has too.');
+    expect(s('researching', '2026-12-10')).toContain('or possibly longer* if this sale turns out to be a property tax loan foreclosure, which has its own redemption period: 180 days after the purchaser’s deed is filed, or 2 years for a residence homestead, agricultural land or a mineral interest (Tax Code 32.06(k), (k-1); 26 U.S.C. 7425(d)(1)).'); // (X1l, CC11-2, CL11-7)
+    expect(s('closed', '2027-05-01')).toContain('The 120 days have passed; if it was a property tax loan foreclosure, ask your title company whether that period has ended too.'); // (X1l, CL11-7)
   });
 });
 

@@ -76,7 +76,7 @@ describe('X1b TX1-F2: an Arizona or Utah court redemption end on a closed day te
     expect(wait(r)).toBe('Wait out 7 Elm St’s redemption period until the next business day, Dec 7, 2026, today. The period’s last day, Dec 5, 2026, was a Saturday (Utah Code 68-3-7(2)*).');
     expect(stageHint(stageOf(r.d), r.d)).toBe('The redemption period’s last day, Dec 5, 2026, was a Saturday, so it may run to Dec 7, 2026, today*: after that day, find out whether anyone redeemed, then get the deed.');
     const txt = dealPacketText(r.d, r.p, r.now);
-    expect(txt).toContain('Redemption period ends (worked out from the sale day; confirm it) — may still run today: see Your next action');
+    expect(txt).toContain('Redemption period ends (worked out from the sale day; confirm it) — may still run today: see NEXT ACTION above'); // (X1l, T11-2: the download's rows name its own heading too)
     expect(txt).toContain('Next: the redemption period may still run today, Dec 7, 2026: see NEXT ACTION above.'); // (X1k, T10-5: the download names its own heading)
     expect(txt).not.toMatch(/ended \d+ days? ago/);
     expect(azutMoveRuns(r.d)).toBe('The redemption period’s last day, Dec 5, 2026, was a Saturday, so it may still run to Dec 7, 2026, today*, and you don’t have the deed yet: after that day, confirm no one redeemed and get the deed first.');
@@ -91,7 +91,7 @@ describe('X1b TX1-F2: an Arizona or Utah court redemption end on a closed day te
     const r = az('2026-12-07');
     expect(r.t.label.startsWith('Wait until after today, Dec 7, 2026, to ask whether anyone redeemed 7 Elm St: the redemption period’s last day, Dec 6, 2026, was a Sunday, a holiday under Arizona law, so it may run to the next business day, Dec 7, 2026, today (A.R.S. 1-243(A), 1-301, 1-303; whether it applies to a redemption is a legal question*). After that day,')).toBe(true); // (X1k, CC10-1: A.R.S. 1-303) // (X1c, CLX3-4)
     expect(r.t.wait).toBe(true);
-    expect(wait(az('2026-12-05'))).toBe('Wait out 7 Elm St’s redemption period until Dec 6, 2026, a Sunday (a holiday under Arizona law), or the next business day, Dec 7, 2026, if A.R.S. 1-243(A) or 1-303 applies*'); // (X1k, CC10-1)
+    expect(wait(az('2026-12-05'))).toBe('Wait out 7 Elm St’s redemption period until Dec 6, 2026, a Sunday (a holiday under Arizona law), or the next business day, Dec 7, 2026, if A.R.S. 1-303 applies*'); // (X1k, CC10-1) // (X1l, CC11-3: 1-303 is what moves it past a Saturday)
     expect(az('2026-12-08').t.label.startsWith('The redemption period ended yesterday (Dec 7, 2026, to be safe*; its last day was Dec 6, 2026)')).toBe(true);
   });
 });

@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { loadDeals, saveDeals, type Deal } from './analyze';
-import { dealPacketText, EMPTY_PACKET, loadPacket, packetSections, savePacket, type PacketData } from './dealPacket';
+import { fileWords, dealPacketText, EMPTY_PACKET, loadPacket, packetSections, savePacket, type PacketData } from './dealPacket';
 import { beforeDeed, caCourtMoveCaution, dealNextTask, stageHint } from './dealStage';
 import TaskActions from '../components/TaskActions';
 import { OWNED_KEY } from './owned';
@@ -105,7 +105,7 @@ describe('T23-F2, CL23-1 and C23-F1: a sold court deal with the question never a
     expect(buttonsOf(r).map((b) => b.props.children)).toEqual(['No one redeemed: mark it handled', 'Someone redeemed it after I sold it: settle the money', 'The notice doesn’t say so: mark it']); // (calows16, T24-F2; calows18, C26-F2 and CL26-1: the notice's own label, last, with its outcome)
     expect(datesLines(r).find((l) => /Redemption period ends/.test(l))).toMatch(/if the notice of sale says the sale is subject to redemption; confirm it\) — ended$/); // (calows16, CL24-6)
     const dl = dealPacketText(r.d, r.p, r.now);
-    expect(dl).toContain(step);
+    expect(dl).toContain(fileWords(step)); // (X1l, T11-2: the download's own pointer, NEXT ACTION above)
     expect(dl).not.toMatch(/The redemption period ended \d+ days ago/);
     // (No one redeemed: the row is ticked, without the worked-out date (calows16, T24-F2), and the question no longer shapes the line.)
     const t = press(r, 'No one redeemed: mark it handled');
