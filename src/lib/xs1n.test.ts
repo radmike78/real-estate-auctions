@@ -142,11 +142,11 @@ describe('items 3 and 5 (CC13-2, CL13-1): Texas trustee on Analyze', () => {
   it('no Sale day: worded by the stage (before the sale: “is one”, ask the trustee; after: “was one”, title company)', () => {
     const pre = at('researching', '2026-12-10', []);
     expect(pre).toContain(`No owner buy-back after a Texas mortgage foreclosure*, ${LOAN} Ask the trustee or your attorney whether this sale is one.`);
-    expect(pre).toContain('A federal tax lien (the United States’ right to redeem): If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale, or possibly longer* if this sale turns out to be a property tax loan foreclosure, whose own period is above (26 U.S.C. 7425(d)(1)).');
+    expect(pre).toContain('A federal tax lien (the United States’ right to redeem): If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale, or possibly longer* if this sale turns out to be a property tax loan foreclosure (26 U.S.C. 7425(d)(1)). The owner buy-back point above gives that foreclosure’s own period.'); // (X1o, CL14-3: the reference back as its own sentence)
     for (const stage of ['contract', 'closed', 'owned'] as Deal['stage'][]) {
       const post = at(stage, '2026-12-20', []);
       expect(post, stage).toContain(`No owner buy-back after a Texas mortgage foreclosure*, ${LOAN} Your title company or your attorney can tell you whether it was one.`);
-      expect(post, stage).toContain('A federal tax lien (the United States’ right to redeem): If the sale wiped out a junior federal tax lien, the United States can still redeem for 120 days after the sale, or possibly longer* if this sale was a property tax loan foreclosure, whose own period is above (26 U.S.C. 7425(d)(1)).');
+      expect(post, stage).toContain('A federal tax lien (the United States’ right to redeem): If the sale wiped out a junior federal tax lien, the United States can still redeem for 120 days after the sale, or possibly longer* if this sale was a property tax loan foreclosure (26 U.S.C. 7425(d)(1)). The owner buy-back point above gives that foreclosure’s own period.'); // (X1o, CL14-3: the reference back as its own sentence)
     }
     expect(txFedNoSaleDay({})).toContain('can redeem for 120 days after the sale'); // (no saved deal: before)
   });
@@ -156,13 +156,13 @@ describe('items 3 and 5 (CC13-2, CL13-1): Texas trustee on Analyze', () => {
       const i = lis.findIndex((x) => x.startsWith('No owner buy-back after a Texas mortgage foreclosure*'));
       expect(lis[i], stage).toBe(`No owner buy-back after a Texas mortgage foreclosure*, ${LOAN} ${end}`);
       expect(lis[i + 1]).toMatch(/^The 15-day rescission:/);
-      expect(lis[i + 2]).toMatch(/^A federal tax lien \(the United States’ right to redeem\): .*property tax loan foreclosure, whose own period is above \(26 U\.S\.C\. 7425\(d\)\(1\)\)\./);
+      expect(lis[i + 2]).toMatch(/^A federal tax lien \(the United States’ right to redeem\): .*property tax loan foreclosure \(26 U\.S\.C\. 7425\(d\)\(1\)\)\. The owner buy-back point above gives that foreclosure’s own period\./); // (X1o, CL14-3: the reference back as its own sentence)
       expect(lis[i + 2]).not.toMatch(/180 days|2 years|Ask the trustee|title company/);
-      expect(words(lis[i + 2]), stage).toBeLessThanOrEqual(70);
+      expect(words(lis[i + 2]), stage).toBeLessThanOrEqual(75); // (X1o, CL14-3: the reference back is its own sentence, 5 words longer; each sentence stays 50 words or fewer)
       for (const x of lis.slice(i, i + 3)) for (const sent of x.split(/(?<=[.:])\s+(?=[A-Z])/)) expect(words(sent), sent.slice(0, 50)).toBeLessThanOrEqual(50);
     }
     const r = seed({ id: 's', state: 'TX', kind: 'trustee', stage: 'researching' }, [row('Sale day', '2026-12-18')], '2026-12-10');
-    expect(fedSaleWords(r.d, r.now)).toBe(' If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale, or possibly longer* if this sale turns out to be a property tax loan foreclosure, whose own period is above (26 U.S.C. 7425(d)(1)). If the sale goes ahead on Dec 18, 2026, the 120 days end Apr 17, 2027.');
+    expect(fedSaleWords(r.d, r.now)).toBe(' If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale, or possibly longer* if this sale turns out to be a property tax loan foreclosure (26 U.S.C. 7425(d)(1)). The owner buy-back point above gives that foreclosure’s own period. If the sale goes ahead on Dec 18, 2026, the 120 days end Apr 17, 2027.'); // (X1o, CL14-3: the reference back as its own sentence)
     expect(txLoanBuyBack(r.d, r.now)).toBe(`${LOAN} Ask the trustee or your attorney whether this sale is one.`);
   });
 });

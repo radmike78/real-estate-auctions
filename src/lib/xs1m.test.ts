@@ -204,7 +204,7 @@ describe('item 7 (CL12-5): Texas trustee Analyze bullet in short parts', () => {
   it('before the sale, who can tell whether it’s a property tax loan foreclosure', () => {
     // (X1n, CL13-1: who can tell is in the first point now; the federal point refers back)
     const t = at('researching', '2026-12-10').querySelectorAll('li').map((x) => x.text).find((x) => x.startsWith('No owner buy-back')) ?? '';
-    expect(at('researching', '2026-12-10').querySelectorAll('li').map((x) => x.text).find((x) => x.startsWith('A federal tax lien'))).toContain('or possibly longer* if this sale turns out to be a property tax loan foreclosure, whose own period is above');
+    expect(at('researching', '2026-12-10').querySelectorAll('li').map((x) => x.text).find((x) => x.startsWith('A federal tax lien'))).toContain('or possibly longer* if this sale turns out to be a property tax loan foreclosure (26 U.S.C. 7425(d)(1)). The owner buy-back point above gives that foreclosure’s own period.'); // (X1o, CL14-3: the reference back as its own sentence)
     expect(t).toMatch(/Ask the trustee or your attorney whether this sale is one\.$/);
     const after = at('closed', '2026-12-20').querySelectorAll('li').map((x) => x.text).find((x) => x.startsWith('No owner buy-back')) ?? '';
     expect(after).toMatch(/Your title company or your attorney can tell you whether it was one\.$/);

@@ -239,7 +239,7 @@ describe('items 9, 10 (CL10-5, T10-2, T10-3): earnest money and the closing name
 describe('item 16 (CL10-11): Texas trustee 7425(d)(1) line', () => {
   it('names the property tax loan foreclosure’s buy-back, and doesn’t read “passed” as final', () => {
     const s = (stage: Deal['stage'], day: string) => { const r = seed({ id: 's', state: 'TX', kind: 'trustee', stage }, [row('Sale day', '2026-12-18')], day); return fedSaleWords(r.d, r.now); };
-    expect(s('researching', '2026-12-10')).toContain('or possibly longer* if this sale turns out to be a property tax loan foreclosure, whose own period is above (26 U.S.C. 7425(d)(1)).'); // (X1l, CC11-2, CL11-7) // (X1m, CC12-2; CL12-5) // (X1n, CL13-1: the period itself is in Analyze's first point now)
+    expect(s('researching', '2026-12-10')).toContain('or possibly longer* if this sale turns out to be a property tax loan foreclosure (26 U.S.C. 7425(d)(1)). The owner buy-back point above gives that foreclosure’s own period.'); // (X1l, CC11-2, CL11-7) // (X1m, CC12-2; CL12-5) // (X1n, CL13-1: the period itself is in Analyze's first point now) // (X1o, CL14-3: the reference back as its own sentence)
     expect(s('closed', '2027-05-01')).toContain('The 120 days have passed.'); // (X1l, CL11-7) // (X1n, CL13-1: whether that period has ended is asked in the first point)
     expect(txLoanBuyBack({ id: 's', state: 'TX' }, new Date('2027-05-01T18:00:00Z'))).toMatch(/whether it was one and, if it was, whether that period has ended\.$/); // (X1n, CL13-1)
   });

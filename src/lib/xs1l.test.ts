@@ -191,7 +191,7 @@ describe('item 7 (CL11-4): California’s near-closing warning is paragraph 2, a
 
 describe('item 8 (CC11-2, CL11-7): the Texas trustee 7425 line', () => {
   const s = (stage: Deal['stage'], day: string) => { const r = seed({ id: 's', state: 'TX', kind: 'trustee', stage }, [row('Sale day', '2026-12-18')], day); return fedSaleWords(r.d, r.now); };
-  const TAIL = 'a property tax loan foreclosure, whose own period is above (26 U.S.C. 7425(d)(1)).'; // (X1n, CL13-1: the period itself is in Analyze's first point, txLoanBuyBack)
+  const TAIL = 'a property tax loan foreclosure (26 U.S.C. 7425(d)(1)). The owner buy-back point above gives that foreclosure’s own period.'; // (X1n, CL13-1: the period itself is in Analyze's first point, txLoanBuyBack) // (X1o, CL14-3: the reference back as its own sentence)
   it('"or possibly longer*", the period named from 32.06(k-1), no "owner buy-back", no "longer … longer"', () => {
     expect(s('researching', '2026-12-10')).toBe(` If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale, or possibly longer* if this sale turns out to be ${TAIL} If the sale goes ahead on Dec 18, 2026, the 120 days end Apr 17, 2027.`); // (X1m, CC12-2; CL12-5) // (X1n, CL13-1)
     expect(s('contract', '2026-12-20')).toBe(` If the sale wiped out a junior federal tax lien, the United States can still redeem until Apr 17, 2027 (120 days after the sale), or possibly longer* if this sale was ${TAIL}`); // (X1m, CC12-2; CL12-5) // (X1n, CL13-1)
