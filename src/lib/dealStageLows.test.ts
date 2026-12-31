@@ -167,7 +167,7 @@ describe('wins and payments (class C lows)', () => {
   it('C22: a certificate or deed row that already has its date keeps it, and the step says so', () => {
     const r = seed({ id: 'c22', kind: 'hoa', stage: 'contract' }, [sale('2026-11-04'), paid('2026-11-04'), { when: '2026-11-10', what: 'Certificate of sale recorded', who: 'Me', resolved: true }], '2026-11-24');
     expect(r.t.key).toBe('record');
-    expect(r.t.produces).toContain('Then mark the certificate recorded (its date stays Nov 10, 2026) and the tasks for the wait appear here');
+    expect(r.t.produces).toContain('Then press “The certificate of sale is recorded: mark it” (the certificate’s date stays Nov 10, 2026), and the tasks for the wait appear here'); // (X1p, CL15-4: the row is ticked, so name the button)
     expect(r.t.produces).not.toContain('set to today');
     // No date yet: today is used, as before.
     const blank = seed({ id: 'c22', kind: 'hoa', stage: 'contract' }, [sale('2026-11-04'), paid('2026-11-04')], '2026-11-24');

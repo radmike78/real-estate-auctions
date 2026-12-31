@@ -89,10 +89,10 @@ describe('X1b TX1-F2: an Arizona or Utah court redemption end on a closed day te
   });
   it('Arizona: a Sunday end', () => {
     const r = az('2026-12-07');
-    expect(r.t.label.startsWith('Wait until after today, Dec 7, 2026, to ask whether anyone redeemed 7 Elm St: the redemption period’s last day, Dec 6, 2026, was a Sunday, a holiday under Arizona law, so it may run to the next business day, Dec 7, 2026, today (A.R.S. 1-243(A), 1-301, 1-303; whether it applies to a redemption is a legal question*). After that day,')).toBe(true); // (X1k, CC10-1: A.R.S. 1-303) // (X1c, CLX3-4)
+    expect(r.t.label.startsWith('Wait until after today, Dec 7, 2026, to ask whether anyone redeemed 7 Elm St: the owner’s redemption period’s last day, Dec 6, 2026, was a Sunday, a holiday under Arizona law, so it may run to the next business day, Dec 7, 2026, today (A.R.S. 1-243(A), 1-301, 1-303; whether it applies to a redemption is a legal question*). After that day,')).toBe(true); // (X1k, CC10-1: A.R.S. 1-303) // (X1c, CLX3-4) // (X1p, CC15-1: the owner's period)
     expect(r.t.wait).toBe(true);
     expect(wait(az('2026-12-05'))).toBe('Wait out 7 Elm St’s redemption period until Dec 6, 2026, a Sunday (a holiday under Arizona law), or the next business day, Dec 7, 2026, if A.R.S. 1-303 applies*'); // (X1k, CC10-1) // (X1l, CC11-3: 1-303 is what moves it past a Saturday)
-    expect(az('2026-12-08').t.label.startsWith('The redemption period ended yesterday (Dec 7, 2026, to be safe*; its last day was Dec 6, 2026)')).toBe(true);
+    expect(az('2026-12-08').t.label.startsWith('The owner’s redemption period ended yesterday (Dec 7, 2026, to be safe*; its last day was Dec 6, 2026)')).toBe(true); // (X1p, CC15-1: the owner's period)
   });
 });
 

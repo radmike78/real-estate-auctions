@@ -79,6 +79,9 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
   useEffect(() => {
     if (section === 'sale-day') { const t = setTimeout(() => focusSaleDay(), 50); return () => clearTimeout(t); }
     if (section) document.getElementById(`packet-${section}`)?.scrollIntoView({ block: 'start' });
+    /* (X1p, CL15-3: "Record their answer in its deal packet" ends on the first unanswered "Their answer" box, focused and on
+     *  screen, as the packet's own "Record their answer ↓" does; with none, on the section's heading) */
+    if (section === 'pros') { const t = setTimeout(() => { const i = loadPacket(key).qa.findIndex((x) => x.q && !x.a); const el = i >= 0 ? document.querySelectorAll<HTMLElement>('textarea[aria-label="Their answer"]')[i] : undefined; if (el) { /* (the section's heading stays at the top when the box is already on screen below it) */ const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > window.innerHeight) el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); } else { const h = document.getElementById('packet-pros'); h?.setAttribute('tabindex', '-1'); h?.focus({ preventScroll: true }); } }, 50); return () => clearTimeout(t); }
   }, [section]);
   // (X1g, TX6-F1: the TDS row's date when its field got focus, so a new date entered there settles an open "didn't arrive" note.)
   const tdsFocusWhen = useRef<string | null>(null);

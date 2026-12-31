@@ -9,6 +9,7 @@ import { shuffled } from '../lib/shuffle';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useJourney, useLastActivity } from '../lib/journey';
 import { planNow, practiceState, routePractice } from '../lib/planNext';
+import { stepHead, withoutAlso } from '../lib/dealStage';
 import PageHero from './PageHero';
 import StatePicker from './StatePicker';
 import EmptyState from './EmptyState';
@@ -535,12 +536,12 @@ export default function DrillPage({ id }: { id: string }) {
         // above marks it done).
         const own = routePractice(planPath());
         if (own && plan.task.key === `roadmap-${own.id}` && fitsPractice(own.id)) return allDone && verdict ? null : (
-          <p className="path-next" role="note"><span className="muted">You’re on your next step: {plan.task.label}. Its test is in My plan; once you’ve met it, mark it done at the end of a drill.</span></p>
+          <p className="path-next" role="note"><span className="muted">You’re on your next step: {withoutAlso(plan.task, plan.task.label).replace(/\.$/, '')}. Its test is in My plan; once you’ve met it, mark it done at the end of a drill.</span></p>
         );
         return plan.task.href !== here && !plan.task.support.some((x) => x.href === here) ? (
           <nav className="path-next" aria-label="Next step">
             <span className="muted">Next: {plan.context}</span>
-            <a className="btn" href={plan.task.href}>{plan.task.label}&nbsp;→</a>
+            <a className="btn" href={plan.task.href}>{/* (X1p, T15-2) */ stepHead(plan.task, plan.deal)}&nbsp;→</a>
           </nav>
         ) : null;
       })()}

@@ -127,7 +127,7 @@ describe('item 4, CLX3-2: an Arizona or Utah saved “Redemption period ends” 
   });
   it('Arizona: a Sunday last day, saved', () => {
     const r = seed({ id: 'z', state: 'AZ', kind: 'court', stage: 'closed' }, [...court('2026-06-06'), row('Redemption period ends', '2026-12-06', false, 'The sheriff')], '2026-12-07');
-    expect(r.t.label.startsWith('Wait until after today, Dec 7, 2026, to ask whether anyone redeemed 7 Elm St: the redemption period’s last day, Dec 6, 2026, was a Sunday, a holiday under Arizona law')).toBe(true);
+    expect(r.t.label.startsWith('Wait until after today, Dec 7, 2026, to ask whether anyone redeemed 7 Elm St: the owner’s redemption period’s last day, Dec 6, 2026, was a Sunday, a holiday under Arizona law')).toBe(true); // (X1p, CC15-1: the owner's period)
     expect(r.t.wait).toBe(true);
   });
   it('a saved row with a later date keeps the plain step', () => {

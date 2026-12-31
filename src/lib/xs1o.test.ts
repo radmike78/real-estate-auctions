@@ -75,7 +75,7 @@ describe('items 2 and 4 (CL14-1, CL14-2, T14-2, T14-1): the waiting question is 
   it('a dated step that leads keeps its own link; the Also comes after it, with “Go to the evidence log”', () => {
     const r = seed({ id: 'c', state: 'CA', kind: 'trustee', stage: 'contract' }, [row('Sale day', '2027-01-05', true), row('Payment deadline', '2027-01-09', false, 'Me')], '2027-01-08', {}, true);
     expect(r.t.key).toBe('date');
-    expect(r.t.also).toEqual({ text: ALSO, to: 'evidence', area: 'Title and liens' });
+    expect(r.t.also).toMatchObject({ text: ALSO, to: 'evidence', area: 'Title and liens' }); // (X1p, CC15-3: `also` also keeps the step's own words)
     expect(r.t.label).toBe(`Tomorrow: Payment deadline for 7 Elm St (who: Me). ${ALSO}`);
     expect(withoutAlso(r.t, r.t.label)).toBe('Tomorrow: Payment deadline for 7 Elm St (who: Me).');
     const html = packet('c'); const box = html.querySelector('.packet-next')!;
@@ -91,15 +91,16 @@ describe('items 2 and 4 (CL14-1, CL14-2, T14-2, T14-1): the waiting question is 
   });
   it('a professional’s question: “Record their answer”, and “below” on the packet', () => {
     const r = seed({ id: 'a', state: 'AZ', kind: 'trustee', stage: 'contract' }, [row('Sale day', '2027-01-05', true), row('Payment deadline', '2027-01-09', false, 'Me')], '2027-01-08', { qa: [{ role: 'attorney', q: 'Does the lien survive?', a: '', on: '' }] });
-    expect(r.t.also).toEqual({ text: ATTY, to: 'pros' });
+    expect(r.t.also).toMatchObject({ text: ATTY, to: 'pros' }); // (X1p, CC15-3)
     const also = packet('a').querySelector('.packet-next-also')!;
     expect(also.text).toBe('Also: get an answer from your real estate attorney to “Does the lien survive?”, then record it under “Questions for your professionals” below. Record their answer ↓');
   });
   it('Home, My plan and My deals show it as its own paragraph with a link to the packet’s section', () => {
     expect(planNextSource).toContain('taskHeadParts(withoutAlso(task, task.label)');
-    expect(planNextSource).toContain('{deal && task.also && <p className="plan-now-detail plan-now-also">{task.also.text} <a href={`#/deals/packet/${deal.id}/${task.also.to}`}>');
-    expect(dealsPageSource).toContain('<StepText text={nextActionShown(d)} state={d.state} />');
-    expect(dealsPageSource).toContain('<p className="deal-next-also">{t.also.text} <a href={`#/deals/packet/${d.id}/${t.also.to}`}>');
+    // (X1p, CL15-2: both through AlsoNote, which names the deal packet once, in its link; CL15-4: My deals names no button it doesn't show)
+    expect(planNextSource).toContain('deal && task.also && <AlsoNote also={task.also} dealId={deal.id} />');
+    expect(dealsPageSource).toContain("nextActionShown(d).replace(/\\bPress the button\\b/g, 'Open its step')");
+    expect(dealsPageSource).toContain('<AlsoNote also={t.also} dealId={d.id} className="deal-next-also" />');
     expect(homeSource).toContain('taskHeadParts(withoutAlso(plan.task, plan.task.label)');
   });
   it('T14-1: Nevada, paid, then “Yes, there’s an SID affidavit”: the dated SID payoff row leads with the Also', () => {
@@ -188,12 +189,13 @@ describe('item 8 (X1n owner note 4): a deed or certificate marked recorded befor
     const r = seed({ id: 'r', state: st, kind, stage: 'contract' }, [row('Sale day', '2027-01-05', true), row(rec, '2027-01-07', true)], '2027-01-08');
     expect(r.t.key).toBe('record');
     expect(r.t.label).toMatch(/: mark it to go on to the next tasks$/);
-    const marked = kind === 'irs' ? 'received' : 'recorded';
-    expect(kd(r)).toContain(`Next: the ${noun} is marked ${marked}, so go on to the next tasks (see Your next action).`);
+    // (X1p, CL15-4: the row is "ticked", the button is named, and no payment worry without a step)
+    const btn = r.t.advance!.label;
+    expect(kd(r)).toContain(`Next: the ${noun}’s row in Key dates is ticked: press “${btn}” in Your next action to go on.`);
     expect(kd(r)).not.toMatch(/Next: the payment/);
-    expect(stageHint('contract', r.d)).toBe(`The ${noun} is marked ${marked}, though nothing is marked paid: see Your next action to go on.`);
-    expect(dealPacketText(r.d, r.p, r.now)).toContain(`Next: the ${noun} is marked ${marked}, so go on to the next tasks (see NEXT ACTION above).`);
-    expect(packet('r').text).toContain(`You won the bid, and the ${noun} is marked ${marked}: see Your next action to go on.`);
+    expect(stageHint('contract', r.d)).toBe(`The ${noun}’s row in Key dates is ticked: press “${btn}” in Your next action to go on.`);
+    expect(dealPacketText(r.d, r.p, r.now)).toContain(`Next: the ${noun}’s row in Key dates is ticked: choose “${btn}” in NEXT ACTION above to go on.`);
+    expect(packet('r').text).toContain(`You won the bid, and the ${noun}’s row in Key dates is ticked: see Your next action to go on.`);
   });
   it('nothing else changes: with no recorded row, the payment pointers stay; once paid, the paid line stays', () => {
     const u = seed({ id: 'u', state: 'AZ', kind: 'trustee', stage: 'contract' }, [row('Sale day', '2027-01-05', true)], '2027-01-08');

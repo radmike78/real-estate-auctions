@@ -1,4 +1,4 @@
-import { settleHomes } from '../lib/dealStage';
+import { settleHomes, stepHead } from '../lib/dealStage';
 import { workStorage as localStorage } from '../lib/workStorage';
 import { getMyArea } from '../lib/myArea';
 import { useEffect, useRef, useState } from 'react';
@@ -246,7 +246,7 @@ export default function DecidePage() {
             </ul>
           </details>
           <div className="decide-nav">
-            {getMode() === 'guided' ? (() => { const plan = planNow(); return <a className="btn" href={plan.task.href}>Next: {plan.task.label}&nbsp;→</a>; })() : <><a className="btn" href="#/learn">Next: step 2 of 6 · Learn&nbsp;→</a> <a href="#/toolkit/buy-box">Write your buy box (your price, area and deal-breakers)&nbsp;→</a></>}
+            {getMode() === 'guided' ? (() => { const plan = planNow(); return <a className="btn" href={plan.task.href}>Next: {/* (X1p, T15-2: its head, never its “Also”) */ stepHead(plan.task, plan.deal)}&nbsp;→</a>; })() : <><a className="btn" href="#/learn">Next: step 2 of 6 · Learn&nbsp;→</a> <a href="#/toolkit/buy-box">Write your buy box (your price, area and deal-breakers)&nbsp;→</a></>}
             <a href="#/toolkit/cash">Turn your cash range into one number (2 minutes)&nbsp;→</a>
             <button type="button" className="btn btn-secondary" onClick={() => setStep(0)}>Change my answers</button>
             <button
