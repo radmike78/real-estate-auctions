@@ -161,8 +161,8 @@ describe('items 6, 7, 14: sold during the period', () => {
   });
   it('item 7, TX2-F3: Arizona names the owner’s end and the junior creditors’ turns', () => {
     const r = seed({ id: 'z', state: 'AZ', kind: 'court', stage: 'owned', plan: 'flip' }, court('2026-06-01'), '2026-07-20', sold('z', '2026-07-10'));
-    expect(r.t.label).toContain('so the former owner may still redeem until Dec 1, 2026, then each junior lien creditor in turn, 5 days each (A.R.S. 12-1282(C)).');
-    expect(stageHint('owned', r.d)).toBe('You sold it on Jul 10, 2026, before its redemption period ends: the former owner may still redeem until Dec 1, 2026, then each junior lien creditor in turn, 5 days each (A.R.S. 12-1282(C)). See the next step, below.');
+    expect(r.t.label).toContain('so the former owner may still redeem until Dec 1, 2026, then each later lien creditor, one after another, in a 5-day turn each (A.R.S. 12-1282(C)).'); // (X1r, CL17-2: one name)
+    expect(stageHint('owned', r.d)).toBe('You sold it on Jul 10, 2026, before its redemption period ends: the former owner may still redeem until Dec 1, 2026, then each later lien creditor, one after another, in a 5-day turn each (A.R.S. 12-1282(C)). See the next step, below.'); // (X1r, CL17-2: one name)
     const u = seed({ id: 'u', state: 'UT', kind: 'court', stage: 'owned', plan: 'flip' }, court('2026-06-01'), '2026-07-20', sold('u', '2026-07-10'));
     expect(u.t.label).not.toContain('junior lien creditor in turn');
   });

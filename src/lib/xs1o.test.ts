@@ -60,7 +60,7 @@ describe('item 1 (CC14-1, CL14-4): Arizona court Key dates: the owner’s period
   it('the Next line says what the step says, and adds the 5-day turns', () => {
     const r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'closed' }, [row('Sale day', '2026-05-01', true, 'Me'), row('Payment deadline', '2026-05-01', true, 'Me'), row('Certificate of sale recorded', '2026-05-05', true, 'Me'), row('Redemption period ends')], '2026-08-01');
     expect(r.t.label).toContain('The owner’s redemption period runs until Nov 1, 2026, a Sunday (a holiday under Arizona law), or the next business day, Nov 2, 2026, if A.R.S. 1-303 applies*.');
-    const line = 'Next: Redemption period ends, in 92 days: the owner’s redemption period runs until Nov 1, 2026, a Sunday (a holiday under Arizona law), or the next business day, Nov 2, 2026, if A.R.S. 1-303 applies*. If the owner doesn’t redeem, each creditor with a lien later than the judgment may then redeem in turn, 5 days each (A.R.S. 12-1282(C)).';
+    const line = 'Next: Redemption period ends, in 92 days: the owner’s redemption period runs until Nov 1, 2026, a Sunday (a holiday under Arizona law), or the next business day, Nov 2, 2026, if A.R.S. 1-303 applies*. If the owner doesn’t redeem, each later lien creditor (a creditor whose lien came after the judgment) may then redeem, one after another, in a 5-day turn each (A.R.S. 12-1282(C)).'; // (X1r, CL17-2: one name)
     expect(kd(r)).toContain(line);
     expect(dealPacketText(r.d, r.p, r.now)).toContain(line);
     expect(kd(r)).not.toContain('someone may still redeem');

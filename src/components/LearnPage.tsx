@@ -1,6 +1,7 @@
 import { openDeal } from '../lib/analyze';
+import { planStepHref, stepHasActions } from './stepFocus';
 import { planNow, planStarted } from '../lib/planNext';
-import { taskHeadParts, withoutAlso } from '../lib/dealStage';
+import { LEARN_HEAD_WORDS, taskHeadParts, withoutAlso } from '../lib/dealStage';
 import { producesLinked } from '../lib/dealPacket';
 import StepText from './StepText';
 import AlsoNote from './AlsoNote';
@@ -90,11 +91,13 @@ export default function LearnPage() {
         {/* (X1q, T16-2, CL16-1: the heading is the step's head, split as on Home and My plan, and the rest of the step follows
             as its own paragraph; CL16-3: the “You’ll have” names its step's button, not one this page has; CL16-2: the
             “Also” after the step's button, as on every other page) */}
-        {(() => { const t = guidedPlan.task; const deal = guidedPlan.deal; const label = withoutAlso(t, t.label); const [head, rest] = taskHeadParts(label, deal?.name, deal?.state, t.headSplit); const text = t.text ? withoutAlso(t, t.text, 'text') : ''; return <>
-        <h2 id="learn-next">Your next step: {head}</h2>
+        {(() => { const t = guidedPlan.task; const deal = guidedPlan.deal; const label = withoutAlso(t, t.label); const [head, rest] = taskHeadParts(label, deal?.name, deal?.state, t.headSplit, /* (X1r, CL17-4) */ LEARN_HEAD_WORDS); const text = t.text ? withoutAlso(t, t.text, 'text') : ''; return <>
+        {/* (X1r, CL17-4: the section heading stays short; the step's head is its own smaller heading under it, as My plan shows it, so a long head is a few lines at 360, not a block of large bold text) */}
+        <h2 id="learn-next">Your next step</h2>
+        <h3 className="learn-next-head">{head}</h3>
         {rest && <p><StepText text={rest} state={deal?.state} /></p>}
         <p>{!rest && text && text.replace(/\.$/, '') !== label.replace(/\.$/, '') ? text : `You’ll have ${deal ? producesLinked(t) : t.produces}.`}</p>
-        <a className="btn" href={t.href} onClick={(e) => { if (t.openDeal && deal) { e.preventDefault(); openDeal(deal); } }}>{planStarted(guidedPlan) ? 'Continue' : 'Start'}&nbsp;→</a>
+        <a className="btn" href={/* (X1r, CL17-1: a property's step with buttons: onto those buttons on My plan, in view and focused) */ deal && !t.openDeal && stepHasActions(t) ? planStepHref(t.href) : t.href} onClick={(e) => { if (t.openDeal && deal) { e.preventDefault(); openDeal(deal); } }}>{planStarted(guidedPlan) ? 'Continue' : 'Start'}&nbsp;→</a>
         {deal && t.also && <AlsoNote also={t.also} dealId={deal.id} />}
         </>; })()}
         <p className="muted">Or keep reading: <a href={`#/learn/${next.key}`}>{next.title}&nbsp;→</a></p>

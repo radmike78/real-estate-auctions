@@ -31,6 +31,7 @@ import AnnouncedResults from './AnnouncedResults';
 import { settleAllSteps, unsettleStep, stageLabel, stageOf, stageOfStep, STAGE_STEPS, DEAL_STAGES, finishedDeal, withoutAlso, stepHead } from '../lib/dealStage';
 import PlanNext from './PlanNext';
 import { planNow, practiceLienDeal, practiceState } from '../lib/planNext';
+import { focusStepButton } from './stepFocus';
 import { CORE_TEAM } from '../lib/proGuide';
 import { COMMERCIAL_OFFER_ROLES, teamRolesFor } from '../lib/dealPacket';
 import { cashForPrice, cleanGoal, investorProfile, cleanTeamList, GOAL_KEY, PLAN_EVENT, PRICE_DEFAULTS, priceForCash, TEAM_LIST_KEY, TEAM_ROLES, type PriceAssumptions, type TeamList, type TeamMember } from '../lib/myPlan';
@@ -1201,6 +1202,8 @@ export default function ToolkitPage({ section }: { section?: string }) {
   useLastActivity('#/toolkit', 'My plan');
   useEffect(() => {
     if (!section) return;
+    /* (X1r, CL17-1: "Open its step in My plan" and Learn's "Continue" land on the step's own button, in view and focused) */
+    if (section === 'next') { const t = setTimeout(() => { const now = planNow(); focusStepButton(document.querySelector('.plan-now-plan .plan-now-actions'), now.task, document.getElementById('plan-now-head-plan')); }, 80); return () => clearTimeout(t); }
     const target = document.getElementById(section);
     for (let parent = target?.parentElement; parent; parent = parent.parentElement) {
       if (parent instanceof HTMLDetailsElement) parent.open = true;
@@ -1215,7 +1218,7 @@ export default function ToolkitPage({ section }: { section?: string }) {
       />
       {/* One panel: your goal, the next task, what it gives you and one Continue; for a saved property, its stage
           (which picks the task); the roadmap or evidence summary alongside; and the optional helper. */}
-      <PlanNext variant="plan" helper={<NarrowDown config={toolkitConfig((() => { const now = planNow(); const t = now.task; return { /* (X1q, T16-1: its head, as My plan's heading shows it, never its “Also”) */ label: stepHead(t, now.deal), href: t.href }; })())} intro="Tell us where you are in the process and we’ll suggest where to start." />} />
+      <PlanNext variant="plan" helper={<NarrowDown config={toolkitConfig((() => { const now = planNow(); const t = now.task; return { /* (X1q, T16-1: its head, as My plan's heading shows it, never its “Also”) */ label: stepHead(t, now.deal), href: t.href, /* (X1r, CL17-5: a property under way gets its own answer) */ deal: now.deal && !now.deal.practice ? (now.deal.name?.trim() || 'your property') : undefined }; })())} intro="Tell us where you are in the process and we’ll suggest where to start." />} />
       <details className="plan-section" open={section === 'roadmap'}><summary>See my full roadmap</summary><FirstDealRoadmap /></details>
       <details className="plan-section"><summary>Your investable cash</summary><CashWorksheet /></details>
       <details className="plan-section"><summary>Your buy box</summary><BuyBoxBuilder /></details>

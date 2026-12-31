@@ -190,7 +190,7 @@ function parseHash(): Route {
   if (h === 'decide') return { page: 'decide' };
   if (h === 'find-deals') return { page: 'finddeals' };
   if (h === 'deals') return { page: 'deals' };
-  const packet = h.match(/^deals\/packet\/(d[a-z0-9]{1,20})(?:\/(plan|dates|cash|evidence|pros|decision|owned|sale-day))?$/);
+  const packet = h.match(/^deals\/packet\/(d[a-z0-9]{1,20})(?:\/(plan|dates|cash|evidence|pros|decision|owned|sale-day|next))?$/);
   if (packet) return { page: 'dealPacket', id: packet[1], section: packet[2] };
   if (h === 'homeowner-help') return { page: 'homeowner' };
   if (h === 'guides') return { page: 'guides', q };
@@ -200,7 +200,7 @@ function parseHash(): Route {
     const sale = params.get('sale') ?? undefined;
     return { page: 'practice', sale: sale && /^[a-z]{2,12}$/.test(sale) ? sale : undefined };
   }
-  const tk = h.match(/^toolkit(?:\/(buy-box|cash|team|paperwork|roadmap|backup))?$/);
+  const tk = h.match(/^toolkit(?:\/(buy-box|cash|team|paperwork|roadmap|backup|next))?$/);
   if (tk) return { page: 'toolkit', section: tk[1] };
   const drill = h.match(/^practice\/drills\/([a-z0-9-]{2,40})$/);
   if (drill) return { page: 'drill', id: drill[1] };

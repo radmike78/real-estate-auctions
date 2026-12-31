@@ -222,22 +222,32 @@ export function learnConfig(): NarrowConfig {
 }
 
 /** My plan: which part of the page to use first, for where someone is right now. */
-export function toolkitConfig(next?: { label: string; href: string }): NarrowConfig {
+/*  X1r (CL17-5): with a property under way (`next.deal`, its name), its next step is the first answer, "Working on <name>",
+ *  with its own reason, and the suggestion for "I’m not sure"; "Just starting" keeps the beginner's places to start (the
+ *  site's order, then cash, buy box and roadmap). With no property, "Just starting" leads with the next step, as before. */
+export function toolkitConfig(next?: { label: string; href: string; deal?: string }): NarrowConfig {
+  const deal = next?.deal?.trim();
   return {
     questions: [
       {
         key: 'stage',
         question: 'Where are you right now?',
         options: [
+          ...(deal ? [{ value: 'deal', label: `Working on ${deal}`, hint: 'Its next step, from its deal packet' }] : []),
           { value: 'start', label: 'Just starting', hint: 'No property in mind yet' },
           { value: 'looking', label: 'Looking at a property' },
           { value: 'offer', label: 'Making an offer or bidding soon' },
           { value: 'bought', label: 'Just bought one' },
         ],
-        suggest: () => ({ value: 'start', why: 'Knowing your cash and what you’re looking for first keeps you from chasing deals that don’t fit.' }),
+        suggest: () => (deal ? { value: 'deal', why: `You have ${deal} under way, so its own next step comes before general planning.` } : { value: 'start', why: 'Knowing your cash and what you’re looking for first keeps you from chasing deals that don’t fit.' }),
       },
     ],
     result: ({ stage }) => {
+      if (stage === 'deal' && deal && next) return [
+        { label: `Your next step: ${next.label}`, href: next.href, why: `The same next step as “Your next step” on this page, for ${deal}.` },
+        { label: 'Your investing roadmap', scrollTo: 'roadmap', why: `Where ${deal} is on the roadmap, and what “done” looks like for each step.` },
+        { label: 'Your team', scrollTo: 'team', why: 'Who to call about it: an attorney, a title company, an insurance agent.' },
+      ];
       if (stage === 'looking') return [
         { label: 'Analyze the property', href: '#/analyze', why: 'Run the numbers and get a walk-away price before you get attached.' },
         { label: 'Check it against your buy box', scrollTo: 'buy-box', why: 'Does it fit the price, area and kind of property you chose?' },
@@ -253,9 +263,10 @@ export function toolkitConfig(next?: { label: string; href: string }): NarrowCon
         { label: 'Worksheets to download', scrollTo: 'worksheets', why: 'Records you’ll want from day one.' },
         { label: 'Your roadmap', scrollTo: 'roadmap', why: 'The last steps: owning it, and what comes next.' },
       ];
-      // "Just starting" leads with the same next step as the Next box beside it, so the page gives one first step.
+      // "Just starting" leads with the same next step as the Next box beside it, so the page gives one first step
+      // (with no property under way: that step is then the site's own order, not a property's).
       return [
-        ...(next ? [{ label: `Your next step: ${next.label}`, href: next.href, why: 'The same next step as “Your next step” on this page, in the site’s order: decide, learn, practice, then line up your team.' }] : []),
+        ...(next && !deal ? [{ label: `Your next step: ${next.label}`, href: next.href, why: 'The same next step as “Your next step” on this page, in the site’s order: decide, learn, practice, then line up your team.' }] : []),
         { label: 'Your investable cash', scrollTo: 'cash', why: 'What you can put in without touching your emergency money, and the price that supports.' },
         { label: 'Your buy box', scrollTo: 'buy-box', why: 'The price, area and kind of property you’re looking for, so you can say no fast.' },
         { label: 'Your investing roadmap', scrollTo: 'roadmap', why: 'Every step from here to owning it, in order.' },

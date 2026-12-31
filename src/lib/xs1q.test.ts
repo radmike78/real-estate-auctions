@@ -73,8 +73,8 @@ describe('item 1 (T16-1): My plan’s “Not sure where to start?” first resul
 
 describe('items 2, 3, 5 (T16-2, CL16-1, CL16-2, CL16-3): guided Learn', () => {
   it('the h2 is the step’s head and the rest is its own paragraph, as on Home (X1q, T16-2, CL16-1)', () => {
-    expect(learnSource).toMatch(/const \[head, rest\] = taskHeadParts\(label, deal\?\.name, deal\?\.state, t\.headSplit\)/);
-    expect(learnSource).toContain('<h2 id="learn-next">Your next step: {head}</h2>');
+    expect(learnSource).toMatch(/const \[head, rest\] = taskHeadParts\(label, deal\?\.name, deal\?\.state, t\.headSplit, \/\* \(X1r, CL17-4\) \*\/ LEARN_HEAD_WORDS\)/); // (X1r, CL17-4: the same rule, split shorter on Learn)
+    expect(learnSource).toContain('<h2 id="learn-next">Your next step</h2>\n        <h3 className="learn-next-head">{head}</h3>'); // (X1r, CL17-4: the head is its own smaller heading under “Your next step”)
     expect(learnSource).toContain('{rest && <p><StepText text={rest} state={deal?.state} /></p>}');
     const r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'closed', plan: 'flip' }, AZ_AFTER, '2026-11-04', {}, evq('occupancy', 'redeemed'));
     const [head, rest] = taskHeadParts(withoutAlso(r.t, r.t.label), r.d.name, r.d.state, r.t.headSplit);
@@ -99,12 +99,12 @@ describe('item 5 (CL16-3): the recorded certificate or deed on a page with only 
   it('UT court certificate ticked: “Then, on its step, press …”, the tasks appear there (X1q, CL16-3)', () => {
     const r = seed({ id: 'u', state: 'UT', kind: 'court', stage: 'contract' }, [row('Sale day', '2027-01-05', true), row('Certificate of sale recorded', '2027-01-07', true)], '2027-01-08');
     expect(r.t.key).toBe('record');
-    expect(r.t.produces).toContain('Then press “The certificate of sale is recorded: mark it” (the certificate’s date stays Jan 7, 2027), and the tasks for the wait appear here');
-    expect(producesLinked(r.t)).toContain('Then, on its step, press “The certificate of sale is recorded: mark it” (the certificate’s date stays Jan 7, 2027), and the tasks for the wait appear there');
-    expect(nextActionShown(r.d, r.p, r.now, r.t, true)).not.toMatch(/\. Then press|appear here/);
+    expect(r.t.produces).toContain('Now press “The certificate of sale is recorded: mark it” (the certificate’s date stays Jan 7, 2027), and the tasks for the wait appear here.'); // (X1r, CL17-3)
+    expect(producesLinked(r.t)).toContain('Now, on its step, press “The certificate of sale is recorded: mark it” (the certificate’s date stays Jan 7, 2027), and the tasks for the wait appear there.'); // (X1r, CL17-3)
+    expect(nextActionShown(r.d, r.p, r.now, r.t, true)).not.toMatch(/\. (Then|Now) press|appear here/); // (X1r, CL17-3)
     // (the packet and the download keep their own words)
-    expect(nextActionShown(r.d, r.p, r.now)).toContain('Then press “The certificate of sale is recorded: mark it”');
-    expect(NA(r)).toContain('Then choose “The certificate of sale is recorded: mark it”');
+    expect(nextActionShown(r.d, r.p, r.now)).toContain('Now press “The certificate of sale is recorded: mark it”'); // (X1r, CL17-3)
+    expect(NA(r)).toContain('Now choose “The certificate of sale is recorded: mark it”'); // (X1r, CL17-3)
   });
   for (const st of ['AZ', 'TX'] as const) it(`${st} deed ticked, nothing paid: the button named on its step, and “Open its step” isn’t said by the text (X1q, CL16-3)`, () => {
     const r = seed({ id: 'x', state: st, kind: 'trustee', stage: 'contract' }, [row('Sale day', '2027-01-05', true), row('Deed recorded', '2027-01-07', true)], '2027-01-08');
@@ -146,7 +146,7 @@ describe('items 6–8 (CL16-4, CL16-5, CC16-3, CC16-4): Arizona court sale, A.R.
     const r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'closed', plan: 'flip' }, AZ_PRESSED, '2026-11-04');
     expect(r.t.key).toBe('deed');
     expect(r.t.label).toBe('Get the deed for 7 Elm St from the sheriff, and check that it’s recorded');
-    expect(r.t.produces).toBe('the sheriff’s deed. The sheriff gives it, for your original certificate of sale, only after every redemption period, the junior lien creditors’ 5-day periods included (A.R.S. 12-1286(A)); within 30 days after signing it, the sheriff records the original with the county recorder and gives you a duplicate original (A.R.S. 12-1286(B)). Keep the duplicate, check that the original is recorded, then mark “Deed delivered (if no one redeemed)” handled in its dates (its date is set to today: change it to the recording date on the deed if different)');
+    expect(r.t.produces).toBe('the sheriff’s deed. Once every redemption period has ended, the later lien creditors’ 5-day turns included, you hand the sheriff your original certificate of sale, and the sheriff signs the deed (A.R.S. 12-1286(A)); within 30 days after signing it, the sheriff records the original with the county recorder and gives you a duplicate original (A.R.S. 12-1286(B)). Keep the duplicate, check the county recorder’s record that the original is recorded, then mark “Deed delivered (if no one redeemed)” handled in its dates (its date is set to today: change it to the date the original was recorded, from the county recorder’s record or a recorded copy, if different)'); // (X1r, CL17-2, CC17-5: one hand-over; the recording date from the recorder’s record)
     expect(r.t.tick).toMatchObject({ label: 'I have the deed, and it’s recorded: mark it handled', row: 'Deed delivered (if no one redeemed)', who: 'The sheriff' });
     expect(dealPacketText(r.d, r.p, r.now)).toContain('To do: The sheriff records the original deed and gives you a duplicate original within 30 days after signing it (A.R.S. 12-1286(B)): keep the duplicate, and check that the original is recorded.');
   });
@@ -160,7 +160,7 @@ describe('items 6–8 (CL16-4, CL16-5, CC16-3, CC16-4): Arizona court sale, A.R.
   it('the certificate step: every period, the owner’s then the creditors’ turns (X1q, CC16-3)', () => {
     const r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'contract', plan: 'flip' }, [row('Sale day', '2027-01-05', true), row('Certificate of sale recorded', '2027-01-07', true)], '2027-01-08');
     expect(r.t.key).toBe('record');
-    expect(r.t.produces).toContain('the recorded certificate of sale. The deed comes once every redemption period has ended, if no one redeems: the owner’s 6 months after the sale, then each later lien creditor’s 5-day turn (A.R.S. 12-1282(C), 12-1286(A)). Then press');
+    expect(r.t.produces).toContain('and the tasks for the wait appear here. The deed comes once every redemption period has ended, if no one redeems: the owner’s 6 months after the sale, then a 5-day turn for each later lien creditor, a creditor whose lien came after the judgment (A.R.S. 12-1282(C), 12-1286(A))'); // (X1r, CL17-3: the press first; CL17-2: the term defined)
     expect(r.t.produces).not.toContain('after the redemption period (6 months after the sale)');
   });
   it('before the end: the stage line names every period (X1q, CL16-5)', () => {
@@ -189,12 +189,14 @@ describe('item 9 (CC16-1, CC16-2): Analyze’s box for a deal passed after a win
     const h = box(deal, plan, kind);
     expect(h.querySelector('h3')?.text).toBe('Check these for the record');
     expect(h.text).not.toMatch(FORWARD);
-    expect(h.text).toContain('Your records. Keep these with its records, and ask your own attorney or tax advisor whether any of them still matters for you.');
-    expect(h.text).toContain('These are for the record: its deal packet keeps the rest.');
+    // (X1r, CL17-6: the property named, and a link to its deal packet)
+    expect(h.text).toContain('Your records. Keep these papers with 7 Elm St’s records, and ask your own attorney or tax advisor whether any of them still matters for you.');
+    expect(h.text).toContain('These are for the record. 7 Elm St’s deal packet keeps its dates, notes and evidence log: Open 7 Elm St’s deal packet →');
   });
   it('the facts stay: the TX rescission and the CA 2924m wait, in the record box (X1q, CC16-2)', () => {
-    expect(box({ state: 'TX', kind: 'trustee', passedFrom: 'won' }, 'flip', 'trustee').text).toContain('the lender or trustee can rescind the sale for 15 days after it, for a reason the law lists (Property Code 51.016).');
-    expect(box({ state: 'CA', kind: 'trustee', passedFrom: 'owned' }, 'rent', 'trustee').text).toContain('Until then your money is tied up and you don’t get the deed (Civil Code 2924m).');
+    // (X1r, CC17-2: the same facts, as the rule that applied: past tense, about the deal's buyer)
+    expect(box({ state: 'TX', kind: 'trustee', passedFrom: 'won' }, 'flip', 'trustee').text).toContain('the lender or trustee could rescind the sale for 15 days after it, for a reason the law lists (Property Code 51.016).');
+    expect(box({ state: 'CA', kind: 'trustee', passedFrom: 'owned' }, 'rent', 'trustee').text).toContain('and the buyer didn’t get the deed until then (Civil Code 2924m).');
     expect(box({ state: 'TX', kind: 'trustee', passedFrom: 'won' }, 'flip', 'trustee').text).toContain('The sale’s payment rules that applied:');
   });
   it('passed from Researching keeps “Before you commit” and its to-dos in every kind (X1q, CC16-1)', () => {

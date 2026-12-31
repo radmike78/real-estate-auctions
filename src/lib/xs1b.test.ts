@@ -103,7 +103,7 @@ describe('X1b TX1-F3 and TX1-F4: a deal sold while its redemption period runs', 
     ['NV', 'irs', 'an IRS sale is subject to redemption for 180 days (26 U.S.C. 6337(b)), so someone may still redeem until Nov 28, 2026.'],
     ['CA', 'irs', '(26 U.S.C. 6337(b))'], ['AZ', 'irs', '(26 U.S.C. 6337(b))'], ['UT', 'irs', '(26 U.S.C. 6337(b))'], ['TX', 'irs', '(26 U.S.C. 6337(b))'],
     // (X1c, TX2-F3: the owner's period, then the junior lien creditors' 5-day turns, A.R.S. 12-1282(C).)
-    ['AZ', 'court', 'an Arizona sheriff’s sale is subject to redemption (A.R.S. 12-1282), so the former owner may still redeem until Dec 1, 2026, then each junior lien creditor in turn, 5 days each (A.R.S. 12-1282(C)).'],
+    ['AZ', 'court', 'an Arizona sheriff’s sale is subject to redemption (A.R.S. 12-1282), so the former owner may still redeem until Dec 1, 2026, then each later lien creditor, one after another, in a 5-day turn each (A.R.S. 12-1282(C)).'], // (X1r, CL17-2: one name)
     ['UT', 'court', 'a Utah sheriff’s sale is subject to redemption for 180 days (URCP 69C(d)), so someone may still redeem until Nov 28, 2026, a Saturday, or the next business day, Nov 30, 2026, if Utah Code 68-3-7(2) applies*.'],
     ['TX', 'taxSale', '(Tax Code 34.21(a)), so the former owner may still redeem until Jun 5, 2028.'],
     ['TX', 'hoa', '(Property Code 209.011(b)), so someone may still redeem until Dec 28, 2026. Texas law bars a transfer during the redemption period to anyone but a redeeming owner (Property Code 209.011(c)).'],

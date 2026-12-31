@@ -54,8 +54,8 @@ describe('E1: Arizona and Utah court sales give a certificate of sale first', ()
     expect(stageLabel('closed', r.d)).toBe('Certificate of sale recorded');
     const wait = stageTasks(r.d, 'closed', r.p, r.now).find((t) => t.key === 'redemption-wait')!;
     expect(wait.label).toBe('Wait out 7 Elm St’s redemption period (ends Dec 1, 2026, 6 months after the sale; confirm with whoever ran the sale)');
-    expect(wait.produces).toContain('each junior lien creditor may redeem in turn, 5 days each (12-1282(C)), and the sheriff gives the deed only after all of them (12-1286(A))');
-    expect(stageTasks(r.d, 'closed', r.p, r.now).find((t) => t.key === 'deed')!.produces).toContain('The sheriff gives it, for your original certificate of sale, only after every redemption period'); // (X1q, CC16-4: the sheriff records the original, A.R.S. 12-1286(B))
+    expect(wait.produces).toContain('each later lien creditor (a creditor whose lien came after the judgment) may redeem, one after another, in a 5-day turn each (12-1282(C)), and the sheriff gives the deed only after all of them (12-1286(A))'); // (X1r, CL17-2: one name for the later lien creditors)
+    expect(stageTasks(r.d, 'closed', r.p, r.now).find((t) => t.key === 'deed')!.produces).toContain('Once every redemption period has ended, the later lien creditors’ 5-day turns included, you hand the sheriff your original certificate of sale, and the sheriff signs the deed'); // (X1q, CC16-4: the sheriff records the original, A.R.S. 12-1286(B); X1r, CL17-2: one hand-over)
   });
   it('Arizona: the 30-day rule picked in Fix and sell; “No redemption” turns it off', () => {
     const ab = seed({ id: 'a2', kind: 'court', state: 'AZ', stage: 'closed', plan: 'flip' }, [...sale(), row('Certificate of sale recorded', '2026-06-05', true)], '2026-06-10', pick('a2', 'AZ', 'court', 'azJudicialAbandoned', { redemptionMonths: 1, redemptionRatePct: 8, redemptionFlat: 1 }));

@@ -2249,6 +2249,9 @@ h3.topic-head { margin: 24px 0 10px; padding: 8px 14px; font-size: 1.2rem; borde
 
 .learn-path { margin-top: 18px; }
 .learn-path > h2 { margin-bottom: 2px; }
+/* (X1r, CL17-4) the guided step's head under "Your next step": a heading, at about body size */
+.learn-path > h3.learn-next-head { margin: 4px 0 2px; font-size: 1.1rem; line-height: 1.35; }
+@media (max-width: 600px) { .learn-path > h3.learn-next-head { font-size: 1rem; } }
 .lesson-practice { margin: 18px 0; padding: 16px 18px; border-left: 5px solid var(--go); background: var(--go-bg); border-radius: 10px; }
 .lesson-practice h2 { margin-top: 0; }
 .drill-notes { margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: var(--info-bg); }
