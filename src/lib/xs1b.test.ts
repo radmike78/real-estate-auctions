@@ -129,7 +129,7 @@ describe('X1b TX1-F3 and TX1-F4: a deal sold while its redemption period runs', 
       const r = seed({ id: 'a', state: st, kind, stage: 'owned' }, soldDates(st, kind), '2028-07-20', sold());
       expect(r.t.key === 'date' || r.t.key === 'redemption-wait').toBe(true);
       expect(r.t.advance2?.label).toBe(SETTLE);
-      expect(r.t.tick?.label).toBe(st === 'TX' && kind === 'hoa' ? 'No request was sent, and no one redeemed: mark it handled' : 'No one redeemed: mark it handled'); // (X1f, CLX5-2)
+      expect(r.t.tick?.label).toBe(st === 'TX' && kind === 'hoa' ? 'No request was sent, and no one redeemed: mark it handled' : st === 'AZ' && kind === 'court' ? 'No one redeemed, and no creditor still can: mark it handled' : 'No one redeemed: mark it handled'); // (X1f, CLX5-2; X1q, CL16-4: Arizona court, the lien creditors' 5-day turns, A.R.S. 12-1282(C))
     }
     const tx = seed({ id: 'a', state: 'TX', kind: 'taxSale', stage: 'owned' }, soldDates('TX', 'taxSale'), '2028-07-20', sold());
     expect(tx.t.label.startsWith('Ask whether anyone redeemed 7 Elm St: its redemption period ended Jun 5, 2028. Ask the county tax assessor-collector')).toBe(true); // (X1g, CLX6-3)

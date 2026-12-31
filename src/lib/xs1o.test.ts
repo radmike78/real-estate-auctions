@@ -99,7 +99,7 @@ describe('items 2 and 4 (CL14-1, CL14-2, T14-2, T14-1): the waiting question is 
     expect(planNextSource).toContain('taskHeadParts(withoutAlso(task, task.label)');
     // (X1p, CL15-2: both through AlsoNote, which names the deal packet once, in its link; CL15-4: My deals names no button it doesn't show)
     expect(planNextSource).toContain('deal && task.also && <AlsoNote also={task.also} dealId={deal.id} />');
-    expect(dealsPageSource).toContain("nextActionShown(d).replace(/\\bPress the button\\b/g, 'Open its step')");
+    expect(dealsPageSource).toContain('nextActionShown(d, undefined, undefined, undefined, true)'); // (X1q, CL16-3: the button named on its step)
     expect(dealsPageSource).toContain('<AlsoNote also={t.also} dealId={d.id} className="deal-next-also" />');
     expect(homeSource).toContain('taskHeadParts(withoutAlso(plan.task, plan.task.label)');
   });

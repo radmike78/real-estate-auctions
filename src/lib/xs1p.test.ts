@@ -98,8 +98,8 @@ describe('item 2 (T15-2): guided-mode pages print the step without its â€œAlsoâ€
     expect(stepHead(r.t, r.d)).not.toContain('Also:');
   });
   it('Learn, Decide, lessons and drills use it; Learn shows the Also once, as its own paragraph (X1p, T15-2)', () => {
-    expect(learnSource).toContain("const label = withoutAlso(t, t.label); const text = t.text ? withoutAlso(t, t.text, 'text')");
-    expect(learnSource).toContain('<AlsoNote also={t.also} dealId={guidedPlan.deal.id} />');
+    expect(learnSource).toContain("const label = withoutAlso(t, t.label); const [head, rest] = taskHeadParts(label, deal?.name, deal?.state, t.headSplit); const text = t.text ? withoutAlso(t, t.text, 'text')"); // (X1q, T16-2: the head, as on Home)
+    expect(learnSource).toContain('<AlsoNote also={t.also} dealId={deal.id} />'); // (X1q, CL16-2: after the step's button)
     expect(learnSource).not.toContain('{guidedPlan.task.label}');
     expect(decideSource).toContain('stepHead(plan.task, plan.deal)');
     expect(lessonSource).toContain('stepHead(plan.task, plan.deal)');
