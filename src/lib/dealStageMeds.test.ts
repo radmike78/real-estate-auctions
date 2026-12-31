@@ -376,8 +376,11 @@ describe('wins with no Sale day (C17)', () => {
     const r = seed({ id: 'x2', kind: 'taxSale', stage: 'contract' }, [{ when: '', what: 'Sale day', who: '' }, unpaid(), { when: '2026-12-10', what: SIDY, who: 'City of Henderson' }, { when: '2026-11-25', what: 'Call the roofer', who: 'Me', own: true }], '2026-11-24');
     savePacket('analyzed:x2', { ...loadPacket('analyzed:x2'), qa: [{ role: 'attorney', q: 'Does the SID lien survive the sale*', a: '' }] } as PacketData);
     const t = read(r.d, r.clock).t;
-    expect(t.key).toBe('qa-wait');
-    expect(t.label).toMatch(/Does the SID lien survive the sale\*\. Your SID certificate payoff row \(City of Henderson\) is dated Dec 10, 2026\./);
+    // (X1n, T13-1: won and not yet paid, the payment step leads and the professional's question is its "Also"; the
+    //  no-Sale-day SID sentence still follows a full stop, and the question that ends on an asterisk still gets one)
+    expect(t.key).toBe('ev-terms');
+    expect(t.label).toMatch(/[.] Your SID certificate payoff row \(City of Henderson\) is dated Dec 10, 2026\./);
+    expect(t.label).toMatch(/ Also: get an answer from your real estate attorney to “Does the SID lien survive the sale\*”, then record it under “Questions for your professionals” in its deal packet\.$/);
   });
 });
 

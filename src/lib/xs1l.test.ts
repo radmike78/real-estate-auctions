@@ -3,7 +3,7 @@ import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import TaskActions from '../components/TaskActions';
 import { loadDeals, saveDeals, type Deal } from './analyze';
 import { AZ_LAND_CAME_ROW, AZ_LAND_ROW, AZ_RESCINDED_ROW, CA_TDS_CANCELLED_ROW, CA_TDS_ROW, EMPTY_PACKET, RESCIND_SETTLED_ROW, RESCIND_WENT_AHEAD_ROW, dealPacketText, loadPacket, packetSections, savePacket, type PacketData } from './dealPacket';
-import { dealNextTask, fedSaleWords, stepParas, taskHeadParts, type PlanTask } from './dealStage';
+import { dealNextTask, fedSaleWords, txFedNoSaleDay, stepParas, taskHeadParts, type PlanTask } from './dealStage';
 import calculatorSource from '../components/CalculatorPage.tsx?raw';
 
 vi.mock('./pressGuard', () => ({ pressGuard: () => () => true }));
@@ -191,15 +191,16 @@ describe('item 7 (CL11-4): California’s near-closing warning is paragraph 2, a
 
 describe('item 8 (CC11-2, CL11-7): the Texas trustee 7425 line', () => {
   const s = (stage: Deal['stage'], day: string) => { const r = seed({ id: 's', state: 'TX', kind: 'trustee', stage }, [row('Sale day', '2026-12-18')], day); return fedSaleWords(r.d, r.now); };
-  const TAIL = 'a property tax loan foreclosure. That kind of foreclosure has its own redemption period: 180 days after the purchaser’s deed is filed, or 2 years for a residence homestead, land designated for agricultural use or a mineral interest (Tax Code 32.06(k), (k-1); 26 U.S.C. 7425(d)(1)).';
+  const TAIL = 'a property tax loan foreclosure, whose own period is above (26 U.S.C. 7425(d)(1)).'; // (X1n, CL13-1: the period itself is in Analyze's first point, txLoanBuyBack)
   it('"or possibly longer*", the period named from 32.06(k-1), no "owner buy-back", no "longer … longer"', () => {
-    expect(s('researching', '2026-12-10')).toBe(` If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale (until Apr 17, 2027 if the sale goes ahead on Dec 18, 2026), or possibly longer* if this sale turns out to be ${TAIL} Ask the trustee or your attorney whether this sale is one.`); // (X1m, CC12-2: the statute's words; CL12-5: the longer case its own sentence, and who can tell)
-    expect(s('contract', '2026-12-20')).toBe(` If the sale wiped out a junior federal tax lien, the United States can still redeem until Apr 17, 2027 (120 days after the sale), or possibly longer* if this sale was ${TAIL} Your title company or your attorney can tell you whether it was one.`); // (X1m, CC12-2: the statute's words; CL12-5: the longer case its own sentence, and who can tell)
-    expect(s('closed', '2027-05-01')).toBe(` If the sale wiped out a junior federal tax lien, the United States could redeem until Apr 17, 2027 (120 days after the sale), or possibly longer* if this sale was ${TAIL} The 120 days have passed; if it was a property tax loan foreclosure, ask your title company whether that period has ended too.`);
-    const calcTx = calculatorSource.split('\n').find((l) => l.includes('state === \'TX\' && saleKind === \'trustee\'')) ?? '';
+    expect(s('researching', '2026-12-10')).toBe(` If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale, or possibly longer* if this sale turns out to be ${TAIL} If the sale goes ahead on Dec 18, 2026, the 120 days end Apr 17, 2027.`); // (X1m, CC12-2; CL12-5) // (X1n, CL13-1)
+    expect(s('contract', '2026-12-20')).toBe(` If the sale wiped out a junior federal tax lien, the United States can still redeem until Apr 17, 2027 (120 days after the sale), or possibly longer* if this sale was ${TAIL}`); // (X1m, CC12-2; CL12-5) // (X1n, CL13-1)
+    expect(s('closed', '2027-05-01')).toBe(` If the sale wiped out a junior federal tax lien, the United States could redeem until Apr 17, 2027 (120 days after the sale), or possibly longer* if this sale was ${TAIL} The 120 days have passed.`); // (X1n, CL13-1)
+    const calcTx = txFedNoSaleDay({ id: 's', state: 'TX' }); // (X1n, CC13-2: the fallback words moved to dealStage)
+    expect(calculatorSource).toContain('fedAt(txFedNoSaleDay({ id: dealId, state }))'); // (X1n: Analyze uses them)
     expect(calcTx).toContain('possibly longer*');
     for (const t of [s('researching', '2026-12-10'), s('closed', '2027-05-01'), calcTx]) { expect(t).not.toContain('owner buy-back period'); for (const sent of t.split(/(?<=\.)\s/)) expect((sent.match(/\blonger\b/g) ?? []).length, sent.slice(0, 60)).toBeLessThanOrEqual(1); }
-    expect(calculatorSource).toContain(`the United States can still redeem for 120 days after the sale, or possibly longer* if this sale was ${TAIL} Your title company or your attorney can tell you whether it was one.`); // (X1m, CC12-2: the statute's words; CL12-5: the longer case its own sentence, and who can tell)
+    expect(txFedNoSaleDay({ id: 's', state: 'TX' })).toContain(`the United States can still redeem for 120 days after the sale, or possibly longer* if this sale was ${TAIL}`); // (X1m, CC12-2; CL12-5) // (X1n, CC13-2, CL13-1: txFedNoSaleDay, by stage; this deal is closed)
   });
 });
 
