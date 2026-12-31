@@ -214,7 +214,7 @@ describe('item 12, CLX5-7: the Arizona and Utah “Someone redeemed it” button
   it('Arizona Sunday end', () => {
     const r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'closed' }, ct('2026-05-01'), '2026-08-01');
     expect(r.t.advance2?.label).toBe('Someone redeemed it: collect the payoff'); // (X1k, CC10-1: A.R.S. 1-303) // (X1l, CC11-3) // (X1m, CL12-6: a short button; the date note is in the step's text)
-    expect(r.t.label).toContain('Someone may still redeem it until Nov 1, 2026, a Sunday (a holiday under Arizona law), or the next business day, Nov 2, 2026, if A.R.S. 1-303 applies*.'); // (X1m, CL12-6)
+    expect(r.t.label).toContain('The owner’s redemption period runs until Nov 1, 2026, a Sunday (a holiday under Arizona law), or the next business day, Nov 2, 2026, if A.R.S. 1-303 applies*.'); // (X1m, CL12-6; X1n, CC13-1: the owner's period)
     const w = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'closed' }, ct('2026-06-01'), '2026-08-01');
     expect(w.t.advance2?.label).toBe('Someone redeemed it: collect the payoff (the redemption period runs until Dec 1, 2026)');
   });

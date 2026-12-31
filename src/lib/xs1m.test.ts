@@ -8,7 +8,7 @@ import { BeforeYouCommit } from '../components/CalculatorPage';
 import calculatorSource from '../components/CalculatorPage.tsx?raw';
 import { loadDeals, saveDeals, type Deal } from './analyze';
 import { AZ_LAND_CAME_ROW, AZ_LAND_ROW, CA_TDS_CANCELLED_ROW, CA_TDS_ROW, EMPTY_PACKET, RESCIND_SETTLED_ROW, RESCIND_WENT_AHEAD_ROW, dealPacketText, fileWords, loadPacket, packetSections, savePacket, type PacketData } from './dealPacket';
-import { dealNextTask, fedSaleWords, handOffNote, stageHint, stepParas, taskHeadParts, type PlanTask } from './dealStage';
+import { dealNextTask, fedSaleWords, txLoanBuyBack, txFedNoSaleDay, handOffNote, stageHint, stepParas, taskHeadParts, type PlanTask } from './dealStage';
 import { saveLog } from './evidence';
 
 vi.mock('./pressGuard', () => ({ pressGuard: () => () => true }));
@@ -104,11 +104,12 @@ describe('item 1 (CC12-1): the papers that settled an undone purchase; the downl
 describe('item 2 (CC12-2): Texas 7425 line in the statute’s words, "land designated for agricultural use"', () => {
   it('Analyze before, after and past 120 days, and the CalculatorPage fallback', () => {
     const s = (stage: Deal['stage'], day: string) => { const r = seed({ id: 's', state: 'TX', kind: 'trustee', stage }, [row('Sale day', '2026-12-18')], day); return fedSaleWords(r.d, r.now); };
-    for (const t of [s('researching', '2026-12-10'), s('contract', '2026-12-20'), s('closed', '2027-05-01')]) {
-      expect(t).toContain('or 2 years for a residence homestead, land designated for agricultural use or a mineral interest (Tax Code 32.06(k), (k-1); 26 U.S.C. 7425(d)(1)).');
+    for (const t of [s('researching', '2026-12-10'), s('contract', '2026-12-20'), s('closed', '2027-05-01')].map((x, i) => `${x} ${txLoanBuyBack({ id: 's', state: 'TX' }, new Date(['2026-12-10T18:00:00Z', '2026-12-20T18:00:00Z', '2027-05-01T18:00:00Z'][i]))}`)) { // (X1n, CL13-1: the period is in the first point, txLoanBuyBack)
+      expect(t).toContain('or 2 years for a residence homestead, land designated for agricultural use or a mineral interest (Tax Code 32.06(k), (k-1)).');
       expect(t).not.toContain('agricultural land');
     }
-    const tx = calculatorSource.split('\n').find((l) => l.includes('state === \'TX\' && saleKind === \'trustee\'')) ?? '';
+    const tx = txLoanBuyBack({ id: 's', state: 'TX' }) + txFedNoSaleDay({ id: 's', state: 'TX' }); // (X1n, CL13-1, CC13-2: moved from CalculatorPage)
+    expect(calculatorSource).toContain('fedAt(txFedNoSaleDay({ id: dealId, state }))'); // (X1n: Analyze uses them)
     expect(tx).toContain('land designated for agricultural use or a mineral interest');
     expect(tx).not.toContain('agricultural land');
   });
@@ -192,18 +193,20 @@ describe('item 7 (CL12-5): Texas trustee Analyze bullet in short parts', () => {
       const lis = at(stage, day).querySelectorAll('li').map((x) => x.text);
       const i = lis.findIndex((x) => x.startsWith('No owner buy-back after a Texas mortgage foreclosure*'));
       expect(i, stage).toBeGreaterThanOrEqual(0);
-      expect(lis[i]).toBe('No owner buy-back after a Texas mortgage foreclosure*, though a property tax loan foreclosure has one (Tax Code 32.06).');
+      expect(lis[i]).toMatch(/^No owner buy-back after a Texas mortgage foreclosure\*, though a property tax loan foreclosure has one: 180 days after the purchaser’s deed is filed, or 2 years for a residence homestead, land designated for agricultural use or a mineral interest \(Tax Code 32\.06\(k\), \(k-1\)\)\. /); // (X1n, CL13-1: the period and who can tell, in this point)
       expect(lis[i + 1]).toMatch(/^The 15-day rescission: for a home of 1 to 4 units/);
       expect(lis[i + 2]).toMatch(/^A federal tax lien \(the United States’ right to redeem\): If the sale (wipes|wiped) out a junior federal tax lien, the United States/);
       for (const x of lis.slice(i, i + 3)) for (const sent of x.split(/(?<=[.:])\s+(?=[A-Z])/)) expect(words(sent), sent.slice(0, 50)).toBeLessThanOrEqual(50);
       expect(lis[i]).not.toMatch(/United States/);
+      expect(lis[i + 2]).not.toMatch(/180 days|2 years/); // (X1n, CL13-1: the federal point refers back)
     }
   });
   it('before the sale, who can tell whether it’s a property tax loan foreclosure', () => {
-    const t = at('researching', '2026-12-10').querySelectorAll('li').map((x) => x.text).find((x) => x.startsWith('A federal tax lien')) ?? '';
-    expect(t).toContain('or possibly longer* if this sale turns out to be a property tax loan foreclosure. That kind of foreclosure has its own redemption period');
+    // (X1n, CL13-1: who can tell is in the first point now; the federal point refers back)
+    const t = at('researching', '2026-12-10').querySelectorAll('li').map((x) => x.text).find((x) => x.startsWith('No owner buy-back')) ?? '';
+    expect(at('researching', '2026-12-10').querySelectorAll('li').map((x) => x.text).find((x) => x.startsWith('A federal tax lien'))).toContain('or possibly longer* if this sale turns out to be a property tax loan foreclosure, whose own period is above');
     expect(t).toMatch(/Ask the trustee or your attorney whether this sale is one\.$/);
-    const after = at('closed', '2026-12-20').querySelectorAll('li').map((x) => x.text).find((x) => x.startsWith('A federal tax lien')) ?? '';
+    const after = at('closed', '2026-12-20').querySelectorAll('li').map((x) => x.text).find((x) => x.startsWith('No owner buy-back')) ?? '';
     expect(after).toMatch(/Your title company or your attorney can tell you whether it was one\.$/);
   });
 });
@@ -213,7 +216,7 @@ describe('item 8 (CL12-6): the Arizona court button is short; the date note is i
   it('Arizona, a Sunday end: "Someone redeemed it: collect the payoff"; the step names the dates once', () => {
     const r = seed({ id: 'z', state: 'AZ', kind: 'court', stage: 'closed' }, ct('2026-05-01'), '2026-08-01');
     expect(r.t.advance2?.label).toBe('Someone redeemed it: collect the payoff');
-    expect(r.t.label).toContain('Someone may still redeem it until Nov 1, 2026, a Sunday (a holiday under Arizona law), or the next business day, Nov 2, 2026, if A.R.S. 1-303 applies*.');
+    expect(r.t.label).toContain('The owner’s redemption period runs until Nov 1, 2026, a Sunday (a holiday under Arizona law), or the next business day, Nov 2, 2026, if A.R.S. 1-303 applies*.'); // (X1n, CC13-1)
     expect(r.t.label.match(/Nov 1, 2026/g)).toHaveLength(1);
     expect(taskHeadParts(r.t.label, '7 Elm St', 'AZ')[0]).not.toContain('Nov 1, 2026');
     expect(kd(r)).toContain('if A.R.S. 1-303 applies*');
@@ -224,7 +227,7 @@ describe('item 8 (CL12-6): the Arizona court button is short; the date note is i
   it('Utah unchanged: its button keeps the dates', () => {
     const u = seed({ id: 'u', state: 'UT', kind: 'court', stage: 'closed' }, ct('2026-05-03'), '2026-08-01');
     const b = u.t.advance2?.label ?? '';
-    if (/\(the redemption period runs until/.test(b)) expect(u.t.label).not.toContain('Someone may still redeem it until');
+    if (/\(the redemption period runs until/.test(b)) expect(u.t.label).not.toContain('The owner’s redemption period runs until'); // (X1n, CC13-1)
     expect(b).toMatch(/^Someone redeemed it: collect the payoff/);
   });
 });
