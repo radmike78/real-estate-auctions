@@ -77,7 +77,7 @@ describe('item 1: Arizona’s affidavit of disclosure (A.R.S. 33-422(A), (D))', 
       expect(r.t.label).not.toContain('Closing is on');
     }
     const e = az(tail, '2027-01-14');
-    expect(e.t.label).toBe('Your right to cancel over the affidavit of disclosure ended 1 day ago: if you cancelled in time (A.R.S. 33-422(D); in writing, to be safe), mark the deal passed; if not, mark it handled.');
+    expect(e.t.label).toBe('Your right to cancel over the affidavit of disclosure ended 1 day ago (Jan 13, 2027): if you cancelled in time (A.R.S. 33-422(D); in writing, to be safe), mark the deal passed; if not, mark it handled.');
     expect(e.t.advance2?.label).toBe('I cancelled: mark it passed');
     expect(windowEnded(AZ_LAND_CAME_ROW, 1, 'listing', 'AZ')?.then).not.toContain('cancelled in writing in time');
   });
@@ -158,7 +158,7 @@ describe('items 7, 10: Nevada’s Next line; Analyze before a future Sale day', 
   });
   it('TX7-F4: a Sale day still to come: “can redeem for 120 days after the sale”, dated if it goes ahead; Nevada too', () => {
     const fut = (state: Deal['state']) => seed({ id: 'u', state, kind: 'trustee', stage: 'researching' }, [row('Sale day', '2027-01-15')], '2026-12-18');
-    for (const st of ['AZ', 'UT', 'TX', 'CA', 'NV'] as Deal['state'][]) { const r = fut(st); expect(fedSaleWords(r.d, r.now), st).toBe(st === 'TX' /* (X1j, CX9-F2: its line names a property tax loan foreclosure's buy-back, 7425(d)(1)) */ ? ' If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale (until May 15, 2027 if the sale goes ahead on Jan 15, 2027), or longer if the sale has an owner redemption period (26 U.S.C. 7425(d)(1)).' : ' If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale (until May 15, 2027 if the sale goes ahead on Jan 15, 2027; 26 U.S.C. 7425(d)).'); }
+    for (const st of ['AZ', 'UT', 'TX', 'CA', 'NV'] as Deal['state'][]) { const r = fut(st); expect(fedSaleWords(r.d, r.now), st).toBe(st === 'TX' /* (X1j, CX9-F2: its line names a property tax loan foreclosure's buy-back, 7425(d)(1)) */ ? ' If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale (until May 15, 2027 if the sale goes ahead on Jan 15, 2027), or longer if this sale turns out to be a property tax loan foreclosure, whose owner buy-back period is longer (Tax Code 32.06(k), (k-1); 26 U.S.C. 7425(d)(1)).' /* (X1k, CL10-11) */ : ' If the sale wipes out a junior federal tax lien, the United States can redeem for 120 days after the sale (until May 15, 2027 if the sale goes ahead on Jan 15, 2027; 26 U.S.C. 7425(d)).'); }
     const past = seed({ id: 'u', state: 'UT', kind: 'taxSale', stage: 'closed' }, [row('Sale day', '2026-06-01', true)], '2026-07-01');
     expect(fedSaleWords(past.d, past.now)).toBe(' If the sale wiped out a junior federal tax lien, the United States can still redeem until Sep 29, 2026 (120 days after the sale, 26 U.S.C. 7425(d)).');
   });

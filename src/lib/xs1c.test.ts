@@ -118,7 +118,7 @@ describe('item 4, CLX3-2: an Arizona or Utah saved “Redemption period ends” 
     expect(r.t.wait).toBe(true);
     expect(r.t.label).not.toMatch(/ended \d+ days? ago/);
     expect(stageHint('closed', r.d)).toContain('so it may run to Dec 7, 2026*');
-    expect(dealPacketText(r.d, r.p, r.now)).toContain('Next: the redemption period may still run to Dec 7, 2026: see Your next action.');
+    expect(dealPacketText(r.d, r.p, r.now)).toContain('Next: the redemption period may still run to Dec 7, 2026: see NEXT ACTION above.'); // (X1k, T10-5: the download names its own heading)
     r = ut('2026-12-07');
     expect(r.t.label.startsWith('Wait until after today, Dec 7, 2026, to ask whether anyone redeemed 7 Elm St:')).toBe(true);
     r = ut('2026-12-08');
@@ -269,12 +269,12 @@ describe('California items the owner decided (17-21)', () => {
     expect(r.t.wait).toBe(true);
     expect(taskHeadParts(r.t.label, r.d.name, 'CA')[0].split(/\s+/).length).toBeLessThanOrEqual(30);
     const txt = dealPacketText(r.d, r.p, r.now);
-    expect(txt).toContain('Next: the redemption period may still run today, Dec 6, 2027: see Your next action.');
+    expect(txt).toContain('Next: the redemption period may still run today, Dec 6, 2027: see NEXT ACTION above.'); // (X1k, T10-5: the download names its own heading)
     expect(txt).toMatch(/Dec 5, 2027: Redemption period ends[^\n]*— may still run today: see Your next action/);
     expect(txt).not.toMatch(/Redemption period ends[^\n]*— ended/);
     const after = seed({ id: 'c', state: 'CA', kind: 'court', stage: 'closed' }, [...court('2026-12-05'), { ...yes, when: '2026-12-07' }, notPaid], '2027-12-07');
     expect(after.t.label.startsWith('The redemption period ended 2 days ago (Dec 5, 2027)')).toBe(true);
-    expect(dealPacketText(after.d, after.p, after.now)).toContain('Next: the redemption period ended 2 days ago (Dec 5, 2027): see Your next action.');
+    expect(dealPacketText(after.d, after.p, after.now)).toContain('Next: the redemption period ended 2 days ago (Dec 5, 2027): see NEXT ACTION above.'); // (X1k, T10-5: the download names its own heading)
   });
   it('item 20: the "debt paid" ended forms lead with the action (heading at most 30 words)', () => {
     const pick = { 'fsf.bid.analyzed-p.v1': { minimumBid: 200000, exitValue: 300000, redemptionMonths: 3, redemptionRatePct: 10 }, 'fsf.bid.analyzed-p.v1.typed.v1': ['minimumBid', 'exitValue', 'rulePick_CA_court_caJudicialPaid'], ...sold('p', '2027-02-01') };

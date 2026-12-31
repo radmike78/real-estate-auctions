@@ -59,11 +59,11 @@ describe('items 1, 8, 9: California’s TDS heading and body (Civil Code 1102.3(
   });
   it('CLX6-4: one short sentence per way it came, past tense once over', () => {
     const t = listing('2026-12-15', '2026-12-15').t.label;
-    expect(t).toContain('You recorded it as received today, Dec 15, 2026. If it came after you signed your offer, you can cancel by written notice to the seller or the seller’s agent (Civil Code 1102.3(c)). Handed to you: your right runs until Dec 18, 2026. Sent electronically, where you and the seller agreed to handle the sale electronically: it runs until Dec 20, 2026. Mailed: it runs until 5 days after the postmark, the day it was mailed, not the day you got it, so Dec 20, 2026 at the latest. How weekends and holidays count is a legal question*.');
-    expect(t).toContain('press “It hasn’t come”. The time to cancel starts only once it’s delivered (Civil Code 1102.3(c)). The sale stays valid without it');
+    expect(t).toContain('You recorded it as received today, Dec 15, 2026. If it came after you signed your offer, you can cancel by written notice to the seller or the seller’s agent (Civil Code 1102.3(c)). The days count from when it’s delivered with the seller’s sections completed (and the seller’s agent’s, if the seller has one). Handed to you: 3 days, until Dec 18, 2026. Sent electronically, where you and the seller agreed to handle the sale that way: 5 days, until Dec 20, 2026. Mailed: 5 days after the postmark (the day it was mailed), so Dec 20, 2026 at the latest. How weekends and holidays count is a legal question*.'); // (X1k, CC10-5, CC10-7, CL10-10: how many days, the clock from completed delivery, shorter sentences)
+    expect(t).toContain('Not really here yet? Press “It hasn’t come”. The sale stays valid without it'); // (X1k, CC10-5, CC10-7, CL10-10: how many days, the clock from completed delivery, shorter sentences)
     const done = listing('2026-12-15', '2026-12-21').t.label;
     expect(done).toContain('you could cancel by written notice');
-    expect(done).toContain('Mailed: it ran until 5 days after the postmark');
+    expect(done).toContain('Handed to you: 3 days, which ended Dec 18, 2026.'); // (X1k, CC10-5, CC10-7, CL10-10: how many days, the clock from completed delivery, shorter sentences)
     expect(done).toContain('All of these have ended.');
     for (const s of t.split(/(?<=[.?]) (?=[A-Z])/)) expect(words(s), s).toBeLessThanOrEqual(40);
   });

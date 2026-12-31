@@ -97,7 +97,7 @@ describe('T22-F2: an ended redemption period while the notice-of-sale question i
       for (const t of [lines.join('\n'), file]) {
         expect(t).not.toMatch(/ended: ask whether anyone redeemed|^Next: the redemption period ended/m);
         expect(t).toMatch(/Redemption period ends[^\n]* — if the sale is subject to redemption, this period has ended: answer the notice-of-sale question in Your next action first/);
-        expect(t).toMatch(/^Next: the notice-of-sale question \(see Your next action\); if the sale is subject to redemption, the redemption period ended \d+ days? ago \((Jun 1|Dec 4), 2026\)\.$/m);
+        expect(t).toMatch(/^Next: the notice-of-sale question \(see (?:Your next action|NEXT ACTION above)\); if the sale is subject to redemption, the redemption period ended \d+ days? ago \((Jun 1|Dec 4), 2026\)\.$/m);
       }
       if (ex) expect(lines.join('\n')).toContain(ex);
     }

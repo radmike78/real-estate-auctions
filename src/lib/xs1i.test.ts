@@ -60,7 +60,7 @@ describe('item 1 (CLX8-1, TX8-F1, TX8-F3): Arizona’s decision step leads while
       expect(r.t.label, day).toMatch(DECIDE);
       expect(r.t.tick).toMatchObject({ label: 'Going ahead: mark it handled', row: AZ_LAND_CAME_ROW });
       expect(r.t.advance2).toEqual({ stage: 'passed', label: 'I cancelled: mark it passed' });
-      expect(kd(r)).toMatch(/Next: Affidavit of disclosure: cancel by \(5 days after it came, A\.R\.S\. 33-422\(D\)\), (in \d days|tomorrow|today)/);
+      expect(kd(r)).toMatch(/Next: decide by Jan 17, 2027 \((in \d days|tomorrow|today)\) whether to cancel over the affidavit of disclosure: see Your next action\./); // (X1k, CL10-4: the decide-by day, dated)
       expect(dealPacketText(r.d, r.p, r.now)).toContain('Decide by Jan 17, 2027 whether to cancel 7 Elm St');
       expect(taskHeadParts(r.t.label, '7 Elm St', 'AZ')[0]).toBe('Decide by Jan 17, 2027 whether to cancel 7 Elm St over its affidavit of disclosure (A.R.S. 33-422(D)).');
     }

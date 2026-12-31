@@ -27,6 +27,7 @@ import { investorProfile } from '../lib/myPlan';
 import { capMisses, capText, dscrText, refiValueWords, rentVerdict } from '../lib/holdCalc';
 import { holdMonths, dayOf, beforeDeed, needsAnswerNow, pressingWeight, redeemingNow, redeemedWin, sidState, redemptionPast, dealNextTask, finishedDeal, prettyDay, liveIn, soldOf, stageLabel, stageOf, setDealStage, caRedeemedAfterSale } from '../lib/dealStage';
 import AdSpot from './AdSpot';
+import StepText from './StepText';
 
 function DealCard({ d, p, loading, known }: { d: SavedDeal; p: Property | undefined; loading: boolean; known: boolean }) {
   const [notes, setNotes] = useState(d.notes);
@@ -309,7 +310,7 @@ export default function DealsPage() {
                       })()}
                       {!d.locationConfirmed && <p className="muted">Its location isn’t confirmed: open it in Analyze and confirm it, so its costs follow its state and county.</p>}
                       {madeReal === d.id && !d.practice && <p className="note" tabIndex={-1} id={`made-real-${d.id}`}>“{d.name}” is now a real deal, so My plan can follow it.</p>}
-                      <p><strong>Next action.</strong> {nextAction(d).text}{(() => { const t = dealNextTask(d); return t.tick || t.advance || (t.advance2 && !/^Find your next /.test(t.label)) || t.undo || t.redate || /* (an open question on a deal whose evidence log now lives in its packet: the link stays, with or without a button) */ (t.key === 'open' && (['closed', 'owned'].includes(stageOf(d)) || finishedDeal(d))) ? <> {/* (My plan shows one property: its link only when the link names this property or My plan is already on it, else My plan would open another property's step.) */ t.href.startsWith('#/toolkit') && !t.answer && (/[?&]deal=/.test(t.href) || focusDealId() === `analyzed:${d.id}`) ? <a href={t.href}>Open its step in My plan&nbsp;→</a> : <a href={`#/deals/packet/${d.id}`}>{t.answer && t.key !== 'sid-refund' ? 'Answer it in its deal packet' : 'Do it in its deal packet'}&nbsp;→</a>}</> : null; })()}</p>
+                      <p><strong>Next action.</strong> <StepText text={nextAction(d).text} state={d.state} />{(() => { const t = dealNextTask(d); return t.tick || t.advance || (t.advance2 && !/^Find your next /.test(t.label)) || t.undo || t.redate || /* (an open question on a deal whose evidence log now lives in its packet: the link stays, with or without a button) */ (t.key === 'open' && (['closed', 'owned'].includes(stageOf(d)) || finishedDeal(d))) ? <> {/* (My plan shows one property: its link only when the link names this property or My plan is already on it, else My plan would open another property's step.) */ t.href.startsWith('#/toolkit') && !t.answer && (/[?&]deal=/.test(t.href) || focusDealId() === `analyzed:${d.id}`) ? <a href={t.href}>Open its step in My plan&nbsp;→</a> : <a href={`#/deals/packet/${d.id}`}>{t.answer && t.key !== 'sid-refund' ? 'Answer it in its deal packet' : 'Do it in its deal packet'}&nbsp;→</a>}</> : null; })()}</p>
                     </div>
                     <div className="deal-actions">
                       <a className="btn" href={`#/deals/packet/${d.id}`} aria-label={`Deal packet: ${d.name}`}>Deal packet&nbsp;→</a>

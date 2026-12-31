@@ -95,14 +95,14 @@ describe('items 4, 8, 11: California’s TDS step (Civil Code 1102.3(c), 1102.13
   it('the cancel end worked out from the day received, past tense once over, and the “It hasn’t come” answer', () => {
     const r = seed({ id: 'c', state: 'CA', kind: 'listing', stage: 'contract' }, offerDates([row(CA_TDS_ROW, '2026-12-17', false, 'Seller')]), '2026-12-18');
     // (X1f, CX5-F1: mail counts from the day it was mailed; CLX5-3: the decision and its day lead)
-    expect(r.t.label).toContain('You recorded it as received on Dec 17, 2026. If it came after you signed your offer, you can cancel by written notice to the seller or the seller’s agent (Civil Code 1102.3(c)). Handed to you: your right runs until Dec 20, 2026. Sent electronically, where you and the seller agreed to handle the sale electronically: it runs until Dec 22, 2026. Mailed: it runs until 5 days after the postmark, the day it was mailed, not the day you got it, so Dec 22, 2026 at the latest. How weekends and holidays count is a legal question*.'); // (X1g, CLX6-4: one sentence per way it came)
+    expect(r.t.label).toContain('You recorded it as received on Dec 17, 2026. If it came after you signed your offer, you can cancel by written notice to the seller or the seller’s agent (Civil Code 1102.3(c)). The days count from when it’s delivered with the seller’s sections completed (and the seller’s agent’s, if the seller has one). Handed to you: 3 days, until Dec 20, 2026. Sent electronically, where you and the seller agreed to handle the sale that way: 5 days, until Dec 22, 2026. Mailed: 5 days after the postmark (the day it was mailed), so Dec 22, 2026 at the latest. How weekends and holidays count is a legal question*.'); // (X1k, CC10-5, CC10-7, CL10-10: how many days, the clock from completed delivery, shorter sentences) // (X1g, CLX6-4: one sentence per way it came)
     expect(r.t.label).toContain('liable for your actual damages (Civil Code 1102.13)');
     expect(r.t.tick?.label).toBe('Going ahead: mark it handled');
     expect(r.t.record?.label).toBe('It hasn’t come: note it, then ask my agent');
     expect(r.t.record?.row.what).toBe(CA_TDS_MISSING_ROW);
     expect(JSON.stringify(r.t)).not.toContain('NRS');
     const old = seed({ id: 'c', state: 'CA', kind: 'listing', stage: 'contract' }, offerDates([row(CA_TDS_ROW, '2026-12-10', false, 'Seller')]), '2026-12-18');
-    expect(old.t.label).toContain('Handed to you: your right ran until Dec 13, 2026. Sent electronically, where you and the seller agreed to handle the sale electronically: it ran until Dec 15, 2026.');
+    expect(old.t.label).toContain('Handed to you: 3 days, which ended Dec 13, 2026. Sent electronically, where you and the seller agreed to handle the sale that way: 5 days, which ended Dec 15, 2026.'); // (X1k, CL10-10)
     expect(old.t.label).toContain(' All of these have ended.');
   });
   it('the electronic 5 days only where both agreed to deal electronically, in every TDS text', () => {

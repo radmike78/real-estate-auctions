@@ -45,7 +45,7 @@ describe('items 1-3: California’s TDS step (Civil Code 1102.3(c), 1102.13, 110
   const listing = (rcv: string, day: string, extra: Row[] = []) => seed({ id: 'c', state: 'CA', kind: 'listing', stage: 'contract' }, offerDates([row(CA_TDS_ROW, rcv, false, 'Seller'), ...extra]), day);
   it('CX5-F1: mail counts from the day it was mailed; the received-day date only as the latest', () => {
     const r = listing('2026-12-17', '2026-12-18');
-    expect(r.t.label).toContain('Handed to you: your right runs until Dec 20, 2026. Sent electronically, where you and the seller agreed to handle the sale electronically: it runs until Dec 22, 2026. Mailed: it runs until 5 days after the postmark, the day it was mailed, not the day you got it, so Dec 22, 2026 at the latest.'); // (X1g, CLX6-4)
+    expect(r.t.label).toContain('Handed to you: 3 days, until Dec 20, 2026. Sent electronically, where you and the seller agreed to handle the sale that way: 5 days, until Dec 22, 2026. Mailed: 5 days after the postmark (the day it was mailed), so Dec 22, 2026 at the latest.'); // (X1k, CC10-5, CC10-7, CL10-10: how many days, the clock from completed delivery, shorter sentences) // (X1g, CLX6-4)
     expect(r.t.label).not.toContain('if it was mailed, or sent electronically');
   });
   it('CLX5-3: the decision and its day lead, on the received day itself too; then the 5-day end; then ended', () => {
@@ -63,7 +63,7 @@ describe('items 1-3: California’s TDS step (Civil Code 1102.3(c), 1102.13, 110
   });
   it('CLX5-3, TX5-F2: “It hasn’t come” keeps the note open, dated 3 days before closing; the TDS row reads “not received”', () => {
     const r = listing('2026-12-17', '2026-12-18');
-    expect(r.t.label).toContain('If you entered this date before it came and it hasn’t come yet, press “It hasn’t come”');
+    expect(r.t.label).toContain('Not really here yet? Press “It hasn’t come”.'); // (X1k, CC10-5, CC10-7, CL10-10: how many days, the clock from completed delivery, shorter sentences)
     expect(r.t.record).toEqual({ label: 'It hasn’t come: note it, then ask my agent', row: { when: '2027-01-27', what: CA_TDS_MISSING_ROW, who: 'Me' }, closes: CA_TDS_ROW, reopen: true }); // (X1i, TX8-F4: a settled note opens again)
     const after = seed({ id: 'c', state: 'CA', kind: 'listing', stage: 'contract' }, offerDates([row(CA_TDS_ROW, '2026-12-17', true, 'Seller'), row(CA_TDS_MISSING_ROW, '2027-01-27', false, 'Me')]), '2027-01-24');
     expect(after.t.label).toBe('7 Elm St’s Transfer Disclosure Statement hasn’t come: before closing on Jan 30, 2027, ask your agent or attorney whether to cancel or close without it*. The time to cancel starts only once it’s delivered (Civil Code 1102.3(c)), and the sale stays valid without it, but a seller who willfully or negligently fails to give it is liable for your actual damages (Civil Code 1102.13). If it comes, press “It came today” to see your deadline to cancel (if it came on an earlier day, enter that day on its “Transfer Disclosure Statement (TDS) received” row in Key dates instead).'); // (X1j, CLX9-6)
@@ -93,7 +93,7 @@ describe('items 1-3: California’s TDS step (Civil Code 1102.3(c), 1102.13, 110
   });
   it('TX5-F1: a lender’s or agency’s resale leads with its exemption, no seller liability and no “It hasn’t come”', () => {
     const r = seed({ id: 'r', state: 'CA', kind: 'reo', stage: 'contract' }, offerDates([row(CA_TDS_REO_ROW, '2026-12-14', false, 'Seller')]), '2026-12-15');
-    expect(r.t.label).toMatch(/^If 7 Elm St’s seller isn’t exempt, decide whether to cancel over its TDS by Dec 17, 2026 if handed to you, or 5 days after mailing or electronic delivery\. You recorded it as received on Dec 14, 2026\. Its seller may not have to give one: a lender reselling a home it took back at a foreclosure sale or by a deed in lieu, and a government agency such as HUD or the VA, don’t have to give one \(Civil Code 1102\.2\(c\), \(j\)\), and whether a Fannie Mae or Freddie Mac resale is exempt is a legal question\*\. If the seller is exempt, there’s no TDS cancel right: rely on your inspection period\. If it isn’t, and it came after you signed your offer, you can cancel by written notice/);
+    expect(r.t.label).toMatch(/^If 7 Elm St’s seller isn’t exempt, decide whether to cancel over its TDS by Dec 17, 2026 if handed to you, or 5 days after mailing or electronic delivery\. You recorded it as received on Dec 14, 2026\. Its seller may not have to give one: a lender reselling a home it took back at a foreclosure sale or by a deed in lieu, and a government agency such as HUD or the VA, don’t have to give one \(Civil Code 1102\.2\(c\), \(j\)\), and whether a Fannie Mae or Freddie Mac resale is exempt is a legal question\*\. If the seller is exempt, there’s no TDS cancel right: rely on your inspection period\. If it isn’t exempt, and it came after you signed your offer, you can cancel by written notice/); // (X1k, CC10-5, CC10-7, CL10-10: how many days, the clock from completed delivery, shorter sentences)
     expect(r.t.label).not.toContain('liable');
     expect(r.t.label).not.toContain('hasn’t come');
     expect(r.t.record).toBeUndefined();
@@ -213,7 +213,7 @@ describe('item 11, CLX5-6: Texas “Its last day”', () => {
 describe('item 12, CLX5-7: the Arizona and Utah “Someone redeemed it” button names the moved day', () => {
   it('Arizona Sunday end', () => {
     const r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'closed' }, ct('2026-05-01'), '2026-08-01');
-    expect(r.t.advance2?.label).toBe('Someone redeemed it: collect the payoff (the redemption period runs until Nov 1, 2026, a Sunday (a holiday under Arizona law), or the next day that isn’t a holiday, Nov 2, 2026, if A.R.S. 1-243(A) applies*)');
+    expect(r.t.advance2?.label).toBe('Someone redeemed it: collect the payoff (the redemption period runs until Nov 1, 2026, a Sunday (a holiday under Arizona law), or the next business day, Nov 2, 2026, if A.R.S. 1-243(A) or 1-303 applies*)'); // (X1k, CC10-1: A.R.S. 1-303)
     const w = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'closed' }, ct('2026-06-01'), '2026-08-01');
     expect(w.t.advance2?.label).toBe('Someone redeemed it: collect the payoff (the redemption period runs until Dec 1, 2026)');
   });

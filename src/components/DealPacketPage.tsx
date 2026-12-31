@@ -18,6 +18,7 @@ import { redeemedDeal, redeemedRowShown, redeemedRowEdit, redeemedWhoShown, rent
 import { PROGRESS_EVENT } from '../lib/roadmapState';
 import { planNow } from '../lib/planNext';
 import TaskActions from './TaskActions';
+import StepText from './StepText';
 import StageSelect from './StageSelect';
 import { OWNED_EVENT } from '../lib/owned';
 
@@ -185,7 +186,7 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
       </div>
       <div className="packet-next">
         <h2 id="packet-next-head" className="packet-next-head" tabIndex={-1}>Your next action</h2>
-        <p aria-live="polite">{next.label}{next.urgent ? (/[?.!]$/.test(next.label) ? '' : '.') : <>{/[?.!]$/.test(next.label) ? '' : '.'} <span className="muted">You’ll have: {next.produces}.</span></>}{' '}
+        <p aria-live="polite"><StepText text={next.label} state={deal.state} />{next.urgent ? (/[?.!]$/.test(next.label) ? '' : '.') : <>{/[?.!]$/.test(next.label) ? '' : '.'} <span className="muted">You’ll have: {next.produces}.</span></>}{' '}
           {next.openDeal ? <a href="#/analyze" onClick={(e) => { e.preventDefault(); openDeal(deal); }}>Open in Analyze&nbsp;→</a>
             : next.setStage ? <button type="button" className="linkish" onClick={() => { setDealStage(deal.id, next.setStage!); setP(loadPacket(key)); focusNext(); }}>Do it now&nbsp;→</button>
             : next.key === 'qa-wait' ? <button type="button" className="linkish" onClick={() => { const i = p.qa.findIndex((x) => x.q && !x.a); const el = document.querySelectorAll<HTMLElement>('textarea[aria-label="Their answer"]')[i]; el?.scrollIntoView({ block: 'center' }); el?.focus(); }}>Record their answer&nbsp;↓</button>
@@ -195,7 +196,7 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
             : !next.answer && !next.href.startsWith(`#/deals/packet/${deal.id}`) ? <a href={next.href}>Go there&nbsp;→</a>
             : !next.answer && /\/(plan|dates|cash|evidence|pros|decision|owned)$/.test(next.href) ? (() => { const sec = /\/(\w+)$/.exec(next.href)![1]; return <button type="button" className="linkish" onClick={() => { const h = document.getElementById(`packet-${sec}`); h?.setAttribute('tabindex', '-1'); /* (the evidence log opens) */ h?.closest('section')?.querySelectorAll('details').forEach((x, i) => { if (i === 0) x.open = true; }); /* (an open question's step: straight to that area's “Open question” box, not just the section's heading) */ if (sec === 'evidence' && next.key === 'open') { const title = /“([^”]+)”/.exec(next.produces)?.[1]; const li = title ? [...(h?.closest('section')?.querySelectorAll<HTMLLIElement>('.evidence-areas > li') ?? [])].find((l) => l.querySelector('.evidence-done strong')?.textContent === title) : undefined; const box = li ? [...li.querySelectorAll<HTMLLabelElement>('.evidence-fields label.field')].find((l) => l.querySelector('span')?.textContent === 'Open question')?.querySelector('input') : null; if (box) { box.scrollIntoView({ block: 'center' }); box.focus(); return; } } h?.scrollIntoView({ block: 'start' }); h?.focus(); }}>Go to {sec === 'dates' ? 'Key dates' : sec === 'evidence' ? 'the evidence log' : sec === 'owned' ? 'After you buy' : sec === 'decision' ? 'Your decision' : sec === 'pros' ? 'the questions' : sec === 'cash' ? 'the cash' : 'your plan'}&nbsp;↓</button>; })() : null}
         </p>
-        {(next.advance || next.advance2 || next.tick || next.undo || next.redate || next.postpone || next.record || next.record2) && <div className="packet-next-actions">
+        {(next.advance || next.advance2 || next.tick || next.undo || next.redate || next.postpone || next.record || next.record2 || next.recordEnd || next.advanceEnd) && <div className="packet-next-actions">
           <TaskActions task={next} dealId={deal.id} edit={(f) => setP((cur) => { /* (an answer pressed straight after typing an SID reminder acts on the tidied rows) */ const tidy = deal.state === 'NV' && deal.kind === 'taxSale' && !['closed', 'owned', 'passed'].includes(stageOf(deal)) ? sidTidy(cur.dates) : null; const n = f(tidy && tidy.moved.length ? { ...cur, dates: tidy.dates } : cur); savePacket(key, n); /* (a California court answer can tidy or restore its redemption rows as it saves: show what was saved) */ return deal.state === 'CA' && deal.kind === 'court' ? loadPacketRaw(key) : n; })} after={() => focusNext()} />
         </div>}
       </div>
