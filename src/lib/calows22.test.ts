@@ -130,7 +130,7 @@ describe('T30-F2: a CA HOA sold step on a weekend 90th day runs to the next cour
     expect(m8.t.label).toContain('so someone may still redeem until the next court day, Mar 8, 2027, today. The period’s last day, Mar 6, 2027, was a Saturday (CCP 12a*).'); // (calows25, CL34-2: no chain of colons)
     const m9 = read('h1', '2027-03-09T19:00:00Z');
     expect(m9.t.key).not.toBe('ca-hoa-sold');
-    expect(m9.t.label).toMatch(/^The redemption period ended 3 days ago \(Mar 6, 2027\)/);
+    expect(m9.t.label).toMatch(/^The redemption period ended yesterday \(Mar 8, 2027, to be safe\*; its last day was Mar 6, 2027\)/ /* (xs1, CL35-1) */);
   });
   it('sold on the Sunday after: inside the extended period; a weekday end is unchanged', () => {
     const r = seed({ id: 'h2', kind: 'hoa', stage: 'owned' }, sale('2026-12-06'), '2027-03-08', soldOwned('h2', '2026-12-07', '2027-03-07'));
@@ -203,7 +203,9 @@ describe('CL30-1: Home and My plan headings on California deals', () => {
     expect(head).toBe('Ask your attorney what your sale of 7 Elm St on Dec 1, 2026 means for your buyer’s title*');
     expect(rest).toMatch(/^An HOA foreclosure sale is subject to redemption \(Civ\. Code 5715\(b\)\), so someone may still redeem until Jan 30, 2027, a Saturday, or until the next court day, Feb 1, 2027, if CCP 12a applies\*\. Once the period ends, Your next action asks whether anyone redeemed\.$/);
     const f = seed({ id: 'f2', kind: 'hoa', stage: 'closed' }, sale('2026-12-31'), '2027-04-01');
-    expect(taskHeadParts(f.t.label, f.d.name, 'CA')[0]).toMatch(/\(Gov\. Code 6700\), so it may run to the next court day, Apr 1, 2027, today \(CCP 12a; .*\*\)\.$/);
+    // (X1c, item 18: the heading is now the action; the note, with its citation whole, is the text under it.)
+    expect(taskHeadParts(f.t.label, f.d.name, 'CA')[0]).toBe('The redemption period for 7 Elm St may still run today, Apr 1, 2027: wait until after today before you mark that no one redeemed.');
+    expect(taskHeadParts(f.t.label, f.d.name, 'CA')[1]).toMatch(/\(Gov\. Code 6700\), so it may run to the next court day, Apr 1, 2027, today \(CCP 12a; .*\*\)\./);
     const d = seed({ id: 'd1', kind: 'court', stage: 'owned' }, [...sale('2026-06-01'), NO('2026-06-07'), row('Deed or certificate recorded', '2026-12-01')], '2026-12-19', soldOwned('d1', '2026-06-02', '2026-12-01'));
     expect(taskHeadParts(d.t.label, d.d.name, 'CA')[1]).toMatch(/then mark it handled\.$/);
     const l = 'Do it for Pine St before the window ends (Civ. Code 2924m; its 15th day is Martin Luther King Jr. Day, a state holiday). The rule (Gov. Code 6700) says so';

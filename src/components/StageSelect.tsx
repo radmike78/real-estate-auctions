@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { DEAL_STAGES, type Deal, type DealStage } from '../lib/analyze';
-import { beforeDeed, caCourtMoveCaution, dayOf, earlyMoveNote, openDeedChecks, prettyDay, stageLabel } from '../lib/dealStage';
+import { azutMoveRuns, beforeDeed, caCourtMoveCaution, moveRiskWords, dayOf, earlyMoveNote, openDeedChecks, prettyDay, stageLabel } from '../lib/dealStage';
 
 /**
  * "Where it stands": picking a stage doesn't move the deal on its own (an arrow key in a closed menu would), so a
@@ -32,7 +32,7 @@ export default function StageSelect({ stage, deal, onMove }: { stage: DealStage;
         <span className="stage-move">
           {earlyMoveNote(deal, pick) && <span className="caution" role="note" style={{ display: 'block' }}>{earlyMoveNote(deal, pick)} </span>}
           {pick === 'owned' && !wait && stage === 'closed' && openDeedChecks(deal) && <span className="caution" role="note" style={{ display: 'block' }}>Its Deed-recorded checks aren’t done yet: possession, title and any challenge or recovery window. Finish them before you remodel or sell. </span>}
-          {pick === 'owned' && wait && <span className="caution" role="note" style={{ display: 'block' }}>{caCaution || (wait === 'unknown' ? `You don’t have the deed yet, and someone may still redeem. ${/* (calows14, C22-F1: a California redemption repays reasonable repairs, CCP 729.060(b)(2)) */ deal.state === 'CA' && (deal.kind === 'court' || deal.kind === 'hoa') ? 'Remodeling or a sale before the deed puts' : 'Repairs or a sale before the deed put'} that money at risk if someone redeems.*` : wait < today ? `The redemption period ended on ${prettyDay(wait)}, but the deed isn’t marked yet: confirm no one redeemed and get the deed first.` : `The redemption period runs until ${prettyDay(wait)}, and you don’t have the deed yet. ${deal.state === 'CA' && (deal.kind === 'court' || deal.kind === 'hoa') ? 'Remodeling or a sale before then puts' : 'Repairs or a sale before then put'} that money at risk if someone redeems.*`)} </span>}
+          {pick === 'owned' && wait && <span className="caution" role="note" style={{ display: 'block' }}>{caCaution || (wait === 'unknown' ? `You don’t have the deed yet, and someone may still redeem. ${/* (calows14, C22-F1: a California redemption repays reasonable repairs, CCP 729.060(b)(2); X1b, TX1-F5: a Utah one, repairs with notice recorded, URCP 69C(e)) */ moveRiskWords(deal, 'deed')}` : wait < today ? (/* (X1b, TX1-F2) */ azutMoveRuns(deal) || `The redemption period ended on ${prettyDay(wait)}, but the deed isn’t marked yet: confirm no one redeemed and get the deed first.`) : `The redemption period runs until ${prettyDay(wait)}, and you don’t have the deed yet. ${moveRiskWords(deal, 'then')}`)} </span>}
           <button type="button" className="btn btn-secondary" onClick={() => { onMove(pick); back(); }}>Move it to “{stageLabel(pick, deal)}”</button>{' '}
           <button type="button" className="linkish" onClick={() => { setPick(stage); back(); }}>Cancel</button>
         </span>

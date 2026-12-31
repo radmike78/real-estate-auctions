@@ -320,6 +320,7 @@ describe('CL8-9: Analyze’s “Before you commit” names the real wait for Cal
   });
   it('other states: unchanged', () => {
     fresh('AZ');
-    expect(renderToStaticMarkup(createElement(BeforeYouCommit, { plan: 'flip', state: 'AZ', saleKind: 'trustee' }))).toContain('Any right to buy it back');
+    // (xs1, E8: Arizona's own rule, A.R.S. 33-811(E).)
+    expect(renderToStaticMarkup(createElement(BeforeYouCommit, { plan: 'flip', state: 'AZ', saleKind: 'trustee' }))).toContain('No owner buy-back after an Arizona trustee’s sale:</strong> the trustee’s deed conveys the title “absolute without right of redemption” (A.R.S. 33-811(E)).');
   });
 });

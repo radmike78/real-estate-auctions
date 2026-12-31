@@ -2369,6 +2369,10 @@ export const STATE_GUIDES: Playbook[] = [
       value: "Through a court case, “in the same manner as a mortgage” (A.R.S. 33-1807). After judgment, the sheriff sells the home at public auction"
     },
     {
+      label: "In Analyze a deal",
+      value: "There’s no separate HOA sale type for Arizona. Pick “Sheriff’s or court sale”: an HOA foreclosure here is a court case ending in a sheriff’s sale (A.R.S. 33-1807(A), 33-721, 33-725(B)), with the same certificate of sale and 6-month redemption, or 30 days if the judgment found the home both abandoned and not used mainly for farming or grazing (A.R.S. 12-1282). Then add the surviving first mortgage and property taxes to your costs (A.R.S. 33-1807(C))"
+    },
+    {
       label: "Priority",
       value: "Behind the recorded first mortgage or first deed of trust, and behind property taxes and government assessments. Also behind liens recorded before the HOA’s declaration (A.R.S. 33-1807). There is no Nevada-style “super-priority”"
     },
@@ -2404,7 +2408,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "Set your maximum bid",
-      detail: "Add these to your price: the surviving first mortgage, unpaid property taxes, any mechanic’s liens and repairs. Mechanic’s liens keep their place in line, since the HOA lien doesn’t change their priority (A.R.S. 33-1807). If the total is near the home’s value, the deal may leave little or no room for profit or surprises; many buyers pass at that point. Use Analyze a deal (Fix and flip) to find your walk-away price."
+      detail: "Add these to your price: the surviving first mortgage, unpaid property taxes, any mechanic’s liens and repairs. Mechanic’s liens keep their place in line, since the HOA lien doesn’t change their priority (A.R.S. 33-1807). If the total is near the home’s value, the deal may leave little or no room for profit or surprises; many buyers pass at that point. Use Analyze a deal (Fix and flip, sale type “Sheriff’s or court sale”) to find your walk-away price."
     },
     {
       title: "Confirm the sale is still on",
@@ -2709,7 +2713,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       label: "Freddie Mac (HomeSteps)",
-      value: "First Look: during a home’s first 30 days in the MLS, it is reserved for owner-occupants, some nonprofits and public entities. Investors can offer after that"
+      value: "First Look: during a home’s first 30 days in the MLS, it is reserved for owner-occupants, some nonprofits and public entities. Investors can offer after that. First Look doesn’t cover multi-family homes, vacant land or homes with known extreme environmental conditions, so investors can offer on those as soon as they’re listed. Freddie Mac’s First Look page doesn’t say whether a 2-to-4-unit home counts as multi-family*: the MLS listing shows whether a home is in First Look, and your agent can ask the HomeSteps listing agent."
     },
     {
       label: "Condition",
@@ -3186,6 +3190,10 @@ export const STATE_GUIDES: Playbook[] = [
       value: "Nonjudicial (a trustee sale, as if the lien were a trust deed) or judicial (a court case ending in a sheriff’s sale) (57-8a-302, 57-8-45)."
     },
     {
+      label: "In Analyze a deal",
+      value: "There’s no separate HOA sale type for Utah. If the notice names a trustee, pick “Trustee sale (foreclosure auction)”: no right of redemption (57-8a-302(1), 57-8-45(1), 57-1-28(3)). If the sale comes from a court case, pick “Sheriff’s or court sale”: 180 days to redeem, at the sale price plus 6% (URCP 69C(d), (e)). Either way, add any first or second mortgage recorded before the association’s notice of lien, and property taxes, to your costs (57-8a-301(4), 57-8-44(4))."
+    },
+    {
       label: "Trustee needed",
       value: "A trustee sale can happen only if the association appoints a qualified trustee. That means a Utah attorney or law firm, or a title insurance company or agency with an office in Utah (57-8a-302(3), 57-1-21)."
     },
@@ -3229,7 +3237,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       title: "Set your maximum bid",
-      detail: "Add up the surviving mortgage balance, unpaid property taxes, future dues, repairs and your holding costs. Use Analyze a deal (Fix and flip) to find your walk-away price. A cheap opening bid can be very expensive once the first mortgage is added."
+      detail: "Add up the surviving mortgage balance, unpaid property taxes, future dues, repairs and your holding costs. Use Analyze a deal (Fix and flip, sale type “Trustee sale” or “Sheriff’s or court sale”, whichever the notice shows) to find your walk-away price. A cheap opening bid can be very expensive once the first mortgage is added."
     },
     {
       title: "Bid and pay as directed",
@@ -3535,7 +3543,7 @@ export const STATE_GUIDES: Playbook[] = [
     },
     {
       label: "Freddie Mac (HomeSteps)",
-      value: "First Look: for the first 30 days a home is listed in the MLS, only owner-occupants, public entities and certain non-profits can buy. Investors can offer after that."
+      value: "First Look: for the first 30 days a home is listed in the MLS, only owner-occupants, public entities and certain non-profits can buy. Investors can offer after that. First Look doesn’t cover multi-family homes, vacant land or homes with known extreme environmental conditions, so investors can offer on those as soon as they’re listed. Freddie Mac’s First Look page doesn’t say whether a 2-to-4-unit home counts as multi-family*: the MLS listing shows whether a home is in First Look, and your agent can ask the HomeSteps listing agent."
     },
     {
       label: "HUD homes",

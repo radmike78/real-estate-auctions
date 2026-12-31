@@ -240,7 +240,7 @@ describe('CA9 CC F4, CL9-1 and CL9-2: Before you commit for California trustee a
   it('other states: unchanged', () => {
     expect(box('trustee', 'rent', 'NV')).toContain('No owner buy-back after a Nevada trustee’s sale');
     expect(box('taxSale', 'flip', 'NV')).toContain('No owner buy-back after the Treasurer’s sale,');
-    expect(box('trustee', 'flip', 'AZ')).toContain('Any right to buy it back');
+    expect(box('trustee', 'flip', 'AZ')).toContain('(A.R.S. 33-811(E))'); // (xs1, E8)
   });
 });
 
@@ -259,8 +259,9 @@ describe('CL9-3: the California Redemption wait help is worded for the kind of s
     expect(irs).toContain('(an IRS redemption doesn’t: it repays only your price plus 20% a year, 26 U.S.C. 6337(b))');
     expect(irs).not.toContain('a California court-sale redemption repays');
   });
-  it('Nevada: unchanged', () => {
-    expect(help('h4', 'irs', 'NV', 'Clark')).toContain('(Nevada’s HOA rule does; its sheriff-sale rule doesn’t)');
+  it('Nevada: its IRS sale now names the federal rule (xs1, E9)', () => {
+    expect(help('h4', 'irs', 'NV', 'Clark')).toContain('(an IRS redemption doesn’t: it repays only your price plus 20% a year, 26 U.S.C. 6337(b))');
+    expect(help('h4', 'court', 'NV', 'Clark')).toContain('(Nevada’s HOA rule does; its sheriff-sale rule doesn’t)');
   });
 });
 

@@ -139,8 +139,9 @@ describe('F1: a California HOA or court sale counts its redemption period like a
     expect(dateGuide(h.d).find((x) => x.what === 'Redemption period ends')!.why).toBe('NRS 116.31166(2) and (3)');
     const c = seed({ id: 'n2', state: 'NV', county: 'Clark', kind: 'court', stage: 'closed' }, won(), '2027-01-10', pick('n2', 'NV', 'court', 'caJudicialPaid'));
     expect(redemptionEnd(c.d, c.p)).toBe('2027-12-01');
-    // (Arizona, Utah and Texas court and HOA sales stay outside the certificate-first path.)
-    for (const st of ['AZ', 'UT', 'TX'] as const) for (const kind of ['hoa', 'court'] as const) expect(certificateFirst({ state: st, kind }), `${st} ${kind}`).toBe(false);
+    // (Arizona, Utah and Texas HOA sales and a Texas court sale stay outside the certificate-first path; xs1, E1: an Arizona or
+    //  Utah court sale gives a certificate of sale first, A.R.S. 12-1286(A), URCP 69B(i).)
+    for (const st of ['AZ', 'UT', 'TX'] as const) for (const kind of ['hoa', 'court'] as const) expect(certificateFirst({ state: st, kind }), `${st} ${kind}`).toBe(kind === 'court' && st !== 'TX');
   });
 });
 

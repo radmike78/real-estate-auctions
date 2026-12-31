@@ -208,7 +208,7 @@ describe('CL10-3, CL10-5 and CL10-7: Before you commit (California only)', () =>
   });
   it('other states: unchanged', () => {
     expect(box('court', 'flip', 'NV')).toContain('The right to buy it back:</strong> the former owner (the judgment debtor)');
-    expect(box('court', 'flip', 'AZ')).toContain('Any right to buy it back');
+    expect(box('court', 'flip', 'AZ')).toContain('6 months after a sheriff’s sale, or 30 days if the judgment found the property abandoned'); // (xs1, E8)
     expect(box('trustee', 'commercial', 'NV')).not.toContain('Months to lease it up');
     expect(box('taxSale', 'flip', 'NV')).not.toContain('Anyone who claims the sale was invalid');
   });
@@ -244,9 +244,9 @@ describe('CL10-6: the California IRS Redemption wait help says nothing spent whi
     expect(irs).toContain('(an IRS redemption doesn’t: it repays only your price plus 20% a year, 26 U.S.C. 6337(b)). So nothing you spend on it while you wait, remodeling included, is repaid: most buyers only secure, insure and maintain the property.');
     expect(irs).not.toContain('Optional remodeling usually isn’t repaid');
   });
-  it('CA court and Nevada IRS keep “usually isn’t repaid*”', () => {
+  it('CA court keeps “usually isn’t repaid*”; a Nevada IRS sale says nothing is repaid (xs1, E9: federal law)', () => {
     expect(help('h2', 'court')).toContain('Optional remodeling usually isn’t repaid,* so most buyers');
     const nv = help('h3', 'irs', 'NV', 'Clark');
-    expect(nv).toContain('(Nevada’s HOA rule does; its sheriff-sale rule doesn’t). Optional remodeling usually isn’t repaid,*');
+    expect(nv).toContain('(an IRS redemption doesn’t: it repays only your price plus 20% a year, 26 U.S.C. 6337(b)). So nothing you spend on it while you wait, remodeling included, is repaid');
   });
 });

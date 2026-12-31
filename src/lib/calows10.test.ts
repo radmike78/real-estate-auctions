@@ -1,7 +1,7 @@
 import { type ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { loadDeals, saveDeals, type Deal } from './analyze';
-import { CA_COURT_PAID_NO, CA_COURT_PAID_YES, CA_COURT_RED_NO, CA_COURT_RED_YES, caCourtConflict, dealPacketText, EMPTY_PACKET, loadPacket, packetSections, savePacket, type PacketData } from './dealPacket';
+import { fileWords, CA_COURT_PAID_NO, CA_COURT_PAID_YES, CA_COURT_RED_NO, CA_COURT_RED_YES, caCourtConflict, dealPacketText, EMPTY_PACKET, loadPacket, packetSections, savePacket, type PacketData } from './dealPacket';
 import { DEED_AFTER_WAIT, dealNextTask } from './dealStage';
 import TaskActions from '../components/TaskActions';
 import { sourceById } from '../content/sources';
@@ -103,7 +103,7 @@ describe('CL18-1: the rent/commercial conflict line says where the row is, and t
         // (The page shows its own wording in Key dates; the download shows the file's, and never the page's.)
         expect(datesLines(r)).toContain(page);
         const dl = dealPacketText(r.d, r.p, r.now);
-        expect(dl).toContain(file);
+        expect(dl).toContain(fileWords(file)); // (X1l, T11-2: the download's own pointer, NEXT ACTION above)
         expect(dl).not.toContain(page);
         // (The row the line names is in the list of rows above it, with its Remove button on the page.)
         expect(r.p.dates.some((x) => x.what === c.what)).toBe(true);
@@ -121,7 +121,7 @@ describe('CL18-1: the rent/commercial conflict line says where the row is, and t
     // (calows12, T20-F1: the page names the row and what follows too.)
     expect(caCourtConflict(f.d)).toMatch(/^Fix and sell disagrees with your answer: .* or, if the answer is wrong, use Remove on the “Notice of sale: sold subject to redemption” row in the list above; the notice-of-sale question then comes back in Your next action, at the top of this page\.$/);
     expect(caCourtConflict(f.d, 'file')).toBe(caCourtConflict(f.d).replace(`use Remove on the “${CA_COURT_RED_YES}” row in the list above`, `remove the “${CA_COURT_RED_YES}” row in the deal packet’s Key dates`).replace(', at the top of this page', ''));
-    expect(dealPacketText(f.d, f.p, f.now)).toContain(caCourtConflict(f.d, 'file'));
+    expect(dealPacketText(f.d, f.p, f.now)).toContain(fileWords(caCourtConflict(f.d, 'file'))); // (X1l, T11-2: the download's own pointer, NEXT ACTION above)
     for (const st of ['NV', 'AZ', 'UT', 'TX'] as const) {
       const o = seed({ id: `b6${st.toLowerCase()}`, kind: 'court', stage: 'contract', plan: 'rent', state: st, county: 'Clark' }, courtWon(), '2026-12-05', numbers(`b6${st.toLowerCase()}`, 12));
       expect(caCourtConflict(o.d)).toBe('');

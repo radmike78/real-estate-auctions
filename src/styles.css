@@ -2787,6 +2787,8 @@ cite.cite { font-style: normal; font-size: max(0.82em, 15px); color: var(--muted
 .packet-qa li { display: grid; grid-template-columns: minmax(240px, 270px) 1fr 1fr minmax(150px, 180px) auto; gap: 8px; align-items: start; }
 .packet-status.record { background: var(--surface-2); color: var(--muted); }
 .packet-row-note { grid-column: 1 / -1; margin: 0; contain: inline-size; } /* (a note never widens its row's columns) */
+.packet-came { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; } /* (X1i: Arizona's "It came on" field) */
+.packet-came-f { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .packet-f { display: grid; gap: 4px; min-width: 0; margin: 0; }
 .packet-f > span { font-size: 0.875rem; font-weight: 600; color: var(--muted); }
 .packet-dates li { align-items: end; }
@@ -3075,3 +3077,6 @@ main h1[tabindex="-1"]:focus:not(:focus-visible), main h2[tabindex="-1"]:focus:n
 .calc-check-block { display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; }
 .calc-check-block input[type="checkbox"] { width: 22px; height: 22px; flex: none; margin: 1px 0 0; }
 .drill-listed { display: block; margin-top: 6px; color: var(--accent); font-weight: 700; }
+/* X1k (CL10-10): a long step's parts, each its own short paragraph. */
+.step-para { display: block; }
+.step-para + .step-para { margin-top: 0.5em; }

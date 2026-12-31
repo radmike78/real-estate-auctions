@@ -56,7 +56,7 @@ const YES = (on: string) => row('Notice of sale: sold subject to redemption', on
 const datesLines = (r: R) => packetSections(r.d, r.p, r.now).find((s) => s.key === 'dates')!.lines;
 
 
-const HEDGE = 'DeedOwl doesn’t work out Lunar New Year, Diwali, the two Eids or days the Governor or President appoints: if the end falls on one, it may move, so confirm it with whoever ran the sale*.';
+const HEDGE = 'DeedOwl doesn’t work out Lunar New Year, Diwali, the two Eids or days the Governor or President appoints: if the end, or the day it would move to, falls on one, it may move later, so confirm it with whoever ran the sale*.';
 const add = (d: string, n: number) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 const hoa = (id: string, end: string, day: string, soldOn?: string) => soldOn
   ? seed({ id, kind: 'hoa', stage: 'owned' }, sale(add(end, -90)), day, soldOwned(id, add(end, -90), soldOn))
@@ -131,11 +131,11 @@ describe('T33-F2 and CL34-5: Analyze points to what the packet shows', () => {
     const html = () => renderToStaticMarkup(createElement(BeforeYouCommit, { plan: 'rent', state: 'CA', saleKind: 'court', dealId: 'a1' }));
     expect(html()).toContain('settle the redemption money as your attorney advises (see Your next action in its deal packet).');
     setDealStage('a1', 'passed');
-    expect(html()).toContain('settle the redemption money as your attorney advises, then mark “Redemption money settled” handled in its deal packet’s Key dates.');
+    expect(html()).toContain('settle the redemption money as your attorney advises, then mark “Redemption money settled” handled in <a href="#/deals/packet/a1/dates">the deal packet’s Key dates</a>.'); // (xs1, T35-F1: a link)
     expect(datesLines(read('a1', r.clock))).toContain('Next: settle the redemption money, then mark “Redemption money settled” handled here.');
     const u = seed({ id: 'a2', kind: 'court', stage: 'passed' }, [...nocert('2025-06-01'), YES('2025-06-07'), row(REDEEMED_ROW)], '2026-12-19');
     expect(u.t.key).not.toBe('payoff');
-    expect(renderToStaticMarkup(createElement(BeforeYouCommit, { plan: 'rent', state: 'CA', saleKind: 'court', dealId: 'a2' }))).toContain('collect the redemption money, then mark “Redemption money collected” handled in its deal packet’s Key dates.');
+    expect(renderToStaticMarkup(createElement(BeforeYouCommit, { plan: 'rent', state: 'CA', saleKind: 'court', dealId: 'a2' }))).toContain('collect the redemption money, then mark “Redemption money collected” handled in <a href="#/deals/packet/a2/dates">the deal packet’s Key dates</a>.');
   });
   it('a sold court deal: removing an answer row says what really follows', () => {
     const PAID_NO = row('Sale proceeds: not confirmed to cover the debt (1-year redemption)', '2025-06-08', true, 'Me');
@@ -149,14 +149,14 @@ describe('T33-F2 and CL34-5: Analyze points to what the packet shows', () => {
 describe('C34-F1 and CL34-2: a mix of rules names the safe date first; the Saturday is hedged', () => {
   it('Fri Apr 24, 2026: wait step, Next line, ended note and sold step', () => {
     const w = hoa('f1', '2026-04-24', '2026-04-23');
-    expect(waitOf(w)).toBe(`Wait out 7 Elm St’s redemption period until Apr 24, 2026, Genocide Remembrance Day, a state holiday, or to be safe until Apr 27, 2026*. Civ. Code 10 may run it only to Apr 25, 2026, a Saturday (Civ. Code 9 makes Saturday a business day; Gov. Code 6702 makes Saturday afternoons a holiday for public offices), so DeedOwl counts to Monday*. ${HEDGE}`);
+    expect(waitOf(w)).toBe(`Wait out 7 Elm St’s redemption period until Apr 24, 2026, Genocide Remembrance Day, a state holiday, or to be safe until Apr 27, 2026*. Civ. Code 10 moves a holiday end to the next business day, and it’s unclear whether that’s Saturday, Apr 25, 2026 (Civ. Code 9 makes Saturday a business day, but Gov. Code 6702 closes public offices on Saturday afternoons), so DeedOwl counts to Monday, Apr 27, 2026*. ${HEDGE}`);
     expect(taskHeadParts(waitOf(w), w.d.name, 'CA')[0]).toBe('Wait out 7 Elm St’s redemption period until Apr 24, 2026, Genocide Remembrance Day, a state holiday, or to be safe until Apr 27, 2026*.');
     expect(datesLines(w)).toContain('Next: Redemption period ends, tomorrow: someone may still redeem until Apr 24, 2026, Genocide Remembrance Day, a state holiday, or to be safe until Apr 27, 2026*.');
     const e = read('f1', '2026-04-27T19:00:00Z');
-    expect(e.t.label).toContain('Its last day, Apr 24, 2026, was Genocide Remembrance Day, a state holiday, and Civ. Code 10 may run it only to Apr 25, 2026, a Saturday (Civ. Code 9 makes Saturday a business day; Gov. Code 6702 makes Saturday afternoons a holiday for public offices), so DeedOwl counts to Monday to be safe*.');
-    expect(e.t.label).not.toMatch(/next business day/);
+    expect(e.t.label).toContain('Its last day, Apr 24, 2026, was Genocide Remembrance Day, a state holiday, and Civ. Code 10 moves a holiday end to the next business day, and it’s unclear whether that’s Saturday, Apr 25, 2026 (Civ. Code 9 makes Saturday a business day, but Gov. Code 6702 closes public offices on Saturday afternoons), so DeedOwl counts to Monday, Apr 27, 2026, to be safe*.'); // (xs1, CL35-2)
+    expect(e.t.label).not.toMatch(/counts to the next business day/); // (xs1, CL35-2: the rule itself names the next business day; Monday is named by its date)
     const s = hoa('f2', '2026-04-24', '2026-04-25', '2026-04-04');
-    expect(s.t.label).toContain('so someone may still redeem until Apr 27, 2026, to be safe*. The period’s last day, Apr 24, 2026, was Genocide Remembrance Day, a state holiday, and Civ. Code 10 may run it only to Apr 25, 2026, a Saturday');
+    expect(s.t.label).toContain('so someone may still redeem until Apr 27, 2026, to be safe*. The period’s last day, Apr 24, 2026, was Genocide Remembrance Day, a state holiday, and Civ. Code 10 moves a holiday end to the next business day, and it’s unclear whether that’s Saturday, Apr 25, 2026');
     expect(stageHint('owned', s.d)).toBe('You sold it on Apr 4, 2026, while the redemption period may still run: someone may still redeem until Apr 27, 2026, to be safe*. See the next step, below.');
   });
   it('Sat Oct 9 + Columbus Day: the heading ends on the safe date, not “or later”', () => {
@@ -181,8 +181,8 @@ describe('CL34-1 and CL34-3: the extension days say to wait everywhere', () => {
     const a = read('x1', '2027-10-13T19:00:00Z');
     expect(a.t.wait).toBeUndefined();
     expect(classes(a)[0]).toBe('No one redeemed: mark it handled [btn]');
-    expect(datesLines(a)).toContain('Next: the redemption period ended 2 days ago (Oct 11, 2027): see Your next action.');
-    expect(datesLines(a).find((l) => l.startsWith('Oct 11, 2027: Redemption period ends'))).toMatch(/ — ended: ask whether anyone redeemed$/);
+    expect(datesLines(a)).toContain('Next: the redemption period ended yesterday (Oct 12, 2027, to be safe*): see Your next action.' /* (xs1, CL35-1) */);
+    expect(datesLines(a).find((l) => l.startsWith('Oct 11, 2027: Redemption period ends'))).toMatch(/ — ended yesterday \(Oct 12, 2027, to be safe\*\): see Your next action$/); // (xs1, CL35-1)
     const b = hoa('x2', '2027-10-09', '2027-10-10');
     expect(datesLines(b)).toContain('Next: the redemption period may still run to Oct 12, 2027: see Your next action.');
     // (A Saturday end, CCP 12a: the same on its next court day.)
@@ -206,7 +206,7 @@ describe('CL34-4: the hedge, conditional, before what to mark', () => {
     expect(waitOf(w)).toBe(`Wait out 7 Elm St’s redemption period (ends Sep 16, 2027, 90 days after the sale). ${HEDGE}`);
     expect(waitOf(w)).not.toMatch(/\balso\b/);
     const e = read('h1', '2027-09-17T19:00:00Z');
-    expect(e.t.label).toBe(`The redemption period ended 1 day ago (Sep 16, 2027): ask the HOA’s foreclosure agent in writing whether anyone redeemed. ${HEDGE} If no one did, mark it handled and ask for the deed.`);
+    expect(e.t.label).toBe(`The redemption period ended 1 day ago (Sep 16, 2027): ask the HOA’s foreclosure agent in writing whether anyone redeemed. ${HEDGE} If no one redeemed, mark it handled and ask for the deed.`); // (xs1, CL35-7)
     const x = hoa('h2', '2027-10-11', '2027-10-12');
     expect(x.t.label.indexOf('Lunar New Year')).toBeLessThan(x.t.label.indexOf('After today'));
   });

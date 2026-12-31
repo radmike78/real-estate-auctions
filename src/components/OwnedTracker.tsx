@@ -190,7 +190,7 @@ export default function OwnedTracker({ deal }: { deal: Deal }) {
         </fieldset>
       )}
       {!o.sold && <p className="muted">{flip ? (budgetLine ?? 'Record what you pay each month, and compare it yourself with the repairs and holding costs under Fix and flip in Analyze.') : liveIn(deal) && projected === null ? 'Record the other units’ rent and what the building costs each month. Save its numbers in Analyze to compare with your plan.' : projected === null ? 'Renting it out? Save this deal’s numbers in Buy and hold to compare each month with your plan. Fixing it to sell? Record what you pay each month, with $0 rent.' : liveIn(deal) ? `You planned on about ${signed(-projected)} a month to live in your unit${savedNumbers(deal).rent?.noRent ? '' : ' (after the other units’ rent)'}${(savedNumbers(deal).rent?.mi ?? 0) > 0 ? `, before mortgage insurance (about ${fmtMoney(Math.round(savedNumbers(deal).rent!.mi))} a month more)` : ''}.` : `You planned on ${signed(projected)} a month of cash flow.`}</p>}
-      {o.sold ? <p className="muted">Bought on {prettyDay(o.boughtOn)}. Sold: the months you recorded are below.</p> : <div className="row owned-add">
+      {o.sold ? <p className="muted">Bought on {prettyDay(o.boughtOn)}. Sold: {o.months.length ? 'the months you recorded are below.' : 'no months were recorded before you sold it.'}</p> : <div className="row owned-add">
         <label className="field"><span>Bought on</span><input id="owned-bought-on" type="date" value={o.boughtOn} max={today()} onChange={(e) => /^\d{4}-\d{2}-\d{2}$/.test(e.target.value) && put({ ...o, boughtOn: e.target.value })} /></label>
         {month === '' && !o.months.length ? null : <>
         <label className="field"><span>Month</span><input id="owned-month" type="month" value={month} min={o.boughtOn.slice(0, 7)} max={maxMonth} onChange={(e) => { pickedMonth.current = true; setMonth(e.target.value); }} /></label>
@@ -227,7 +227,7 @@ export default function OwnedTracker({ deal }: { deal: Deal }) {
           </table>
         </>
       ) : (
-        month === '' && !o.months.length ? null : <OwlNote>{flip ? 'No months recorded yet. Add the first month’s costs.' : liveIn(deal) ? 'No months recorded yet. After your first full month there, add the other units’ rent (or $0) and what the building cost.' : 'No months recorded yet. Add the first one when the rent comes in.'}</OwlNote>
+        /* (xs1, CL35-6: a sold deal has no form to add a month; its line above says so) */ o.sold || (month === '' && !o.months.length) ? null : <OwlNote>{flip ? 'No months recorded yet. Add the first month’s costs.' : liveIn(deal) ? 'No months recorded yet. After your first full month there, add the other units’ rent (or $0) and what the building cost.' : 'No months recorded yet. Add the first one when the rent comes in.'}</OwlNote>
       )}
       {flip && stageOf(deal) === 'owned' && (
         <>
