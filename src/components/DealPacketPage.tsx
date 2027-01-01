@@ -83,7 +83,8 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
   useEffect(() => {
     if (section === 'sale-day') { const t = setTimeout(() => focusSaleDay(), 50); return () => clearTimeout(t); }
     /* (X1r, CL17-1: "Do it in its deal packet" from My deals lands on Your next action's own button, in view and focused) */
-    if (section === 'next' && deal) { const t = setTimeout(() => focusStepButton(document.querySelector('.packet-next-actions'), dealNextTask(deal), document.getElementById('packet-next-head')), 80); return () => clearTimeout(t); }
+    /* (X1s, CL18-1, CL18-2: only the step's own button; a question, or a step with none, on the step's words, never another button) */
+    if (section === 'next' && deal) { const go = () => focusStepButton(document.querySelector('.packet-next-actions'), dealNextTask(deal), document.getElementById('packet-next-step')); const t = setTimeout(go, 80); const again = () => { if (/\/next$/.test(window.location.pathname)) setTimeout(go, 80); }; window.addEventListener('deedowl:navigate', again); return () => { clearTimeout(t); window.removeEventListener('deedowl:navigate', again); }; }
     if (section) document.getElementById(`packet-${section}`)?.scrollIntoView({ block: 'start' });
     /* (X1p, CL15-3: "Record their answer in its deal packet" ends on the first unanswered "Their answer" box, focused and on
      *  screen, as the packet's own "Record their answer ↓" does; with none, on the section's heading) */
@@ -205,7 +206,7 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
       <div className="packet-next">
         <h2 id="packet-next-head" className="packet-next-head" tabIndex={-1}>Your next action</h2>
         {/* (X1o, CL14-1, CL14-2, T14-2: a question that waits behind the step is its own paragraph, after the step's own link, with its own) */}
-        <p aria-live="polite"><StepText text={nextLabel} state={deal.state} />{next.urgent ? (/[?.!]$/.test(nextLabel) ? '' : '.') : <>{/[?.!]$/.test(nextLabel) ? '' : '.'} <span className="muted">You’ll have: {next.produces}.</span></>}{' '}
+        <p id="packet-next-step" aria-live="polite"><StepText text={nextLabel} state={deal.state} />{next.urgent ? (/[?.!]$/.test(nextLabel) ? '' : '.') : <>{/[?.!]$/.test(nextLabel) ? '' : '.'} <span className="muted">You’ll have: {next.produces}.</span></>}{' '}
           {next.openDeal ? <a href="#/analyze" onClick={(e) => { e.preventDefault(); openDeal(deal); }}>Open in Analyze&nbsp;→</a>
             : next.setStage ? <button type="button" className="linkish" onClick={() => { setDealStage(deal.id, next.setStage!); setP(loadPacket(key)); focusNext(); }}>Do it now&nbsp;→</button>
             : next.key === 'qa-wait' ? <button type="button" className="linkish" onClick={() => toTheirAnswer()}>Record their answer&nbsp;↓</button>

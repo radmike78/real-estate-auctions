@@ -145,7 +145,8 @@ describe('item 5 (CC15-1, T15-3): Arizona court, after the owner’s period: the
     expect(r.t.label).toMatch(/If no one redeemed and no creditor still can, mark it handled and ask for the deed: the sheriff gives it only once every redemption period has ended \(A\.R\.S\. 12-1286\(A\)\)\.$/);
     expect(kd(r)).toContain('Next: the owner’s redemption period ended 2 days ago (Nov 2, 2026, to be safe*); each later lien creditor (a creditor whose lien came after the judgment) may then redeem, one after another, in a 5-day turn each (A.R.S. 12-1282(C)): see Your next action.'); // (X1r, CL17-2: one name for the later lien creditors)
     expect(dealPacketText(r.d, r.p, r.now)).toContain('Next: the owner’s redemption period ended 2 days ago (Nov 2, 2026, to be safe*); each later lien creditor (a creditor whose lien came after the judgment) may then redeem, one after another, in a 5-day turn each (A.R.S. 12-1282(C)): see NEXT ACTION above.'); // (X1r, CL17-2: one name for the later lien creditors)
-    expect(stageHint('closed', r.d)).toBe('The owner’s redemption period ended on Nov 1, 2026: find out whether anyone redeemed, later lien creditors in their 5-day turns included (A.R.S. 12-1282(C)), then get the deed once every redemption period has ended (A.R.S. 12-1286(A)).');
+    /* (X1s, CC18-1: the stage line counts to the same safe day as the step, Key dates, the certificate note and Analyze) */
+    expect(stageHint('closed', r.d)).toBe('The owner’s redemption period ended on Nov 2, 2026, to be safe* (its last day was Nov 1, 2026): find out whether anyone redeemed, later lien creditors in their 5-day turns included (A.R.S. 12-1282(C)), then get the deed once every redemption period has ended (A.R.S. 12-1286(A)).');
     expect(r.t.label).not.toMatch(/\bNov (3|7|8), 2026/); // (words, never a computed end for the creditors)
   });
   it('the day it may still run (X1p, CC15-1)', () => {

@@ -244,7 +244,7 @@ export function toolkitConfig(next?: { label: string; href: string; deal?: strin
     ],
     result: ({ stage }) => {
       if (stage === 'deal' && deal && next) return [
-        { label: `Your next step: ${next.label}`, href: next.href, why: `The same next step as “Your next step” on this page, for ${deal}.` },
+        { label: `Your next step: ${next.label}`, /* (X1s, CL18-3: the caller passes the step's landing: its own button on My plan, or its own link) */ href: next.href, why: `The same next step as “Your next step” on this page, for ${deal}.` },
         { label: 'Your investing roadmap', scrollTo: 'roadmap', why: `Where ${deal} is on the roadmap, and what “done” looks like for each step.` },
         { label: 'Your team', scrollTo: 'team', why: 'Who to call about it: an attorney, a title company, an insurance agent.' },
       ];

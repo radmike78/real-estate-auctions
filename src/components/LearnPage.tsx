@@ -1,5 +1,5 @@
 import { openDeal } from '../lib/analyze';
-import { planStepHref, stepHasActions } from './stepFocus';
+import { stepLinkHref } from './stepFocus';
 import { planNow, planStarted } from '../lib/planNext';
 import { LEARN_HEAD_WORDS, taskHeadParts, withoutAlso } from '../lib/dealStage';
 import { producesLinked } from '../lib/dealPacket';
@@ -97,7 +97,7 @@ export default function LearnPage() {
         <h3 className="learn-next-head">{head}</h3>
         {rest && <p><StepText text={rest} state={deal?.state} /></p>}
         <p>{!rest && text && text.replace(/\.$/, '') !== label.replace(/\.$/, '') ? text : `You’ll have ${deal ? producesLinked(t) : t.produces}.`}</p>
-        <a className="btn" href={/* (X1r, CL17-1: a property's step with buttons: onto those buttons on My plan, in view and focused) */ deal && !t.openDeal && stepHasActions(t) ? planStepHref(t.href) : t.href} onClick={(e) => { if (t.openDeal && deal) { e.preventDefault(); openDeal(deal); } }}>{planStarted(guidedPlan) ? 'Continue' : 'Start'}&nbsp;→</a>
+        <a className="btn" href={/* (X1r, CL17-1; X1s, CL18-1: a property's step with an action of its own, or a question: onto it on My plan, in view and focused; any other step keeps its own link, such as the roadmap step with its instructions) */ deal ? stepLinkHref(t) : t.href} onClick={(e) => { if (t.openDeal && deal) { e.preventDefault(); openDeal(deal); } }}>{planStarted(guidedPlan) ? 'Continue' : 'Start'}&nbsp;→</a>
         {deal && t.also && <AlsoNote also={t.also} dealId={deal.id} />}
         </>; })()}
         <p className="muted">Or keep reading: <a href={`#/learn/${next.key}`}>{next.title}&nbsp;→</a></p>

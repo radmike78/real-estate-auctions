@@ -196,7 +196,7 @@ describe('item 9 (CC16-1, CC16-2): Analyze’s box for a deal passed after a win
   it('the facts stay: the TX rescission and the CA 2924m wait, in the record box (X1q, CC16-2)', () => {
     // (X1r, CC17-2: the same facts, as the rule that applied: past tense, about the deal's buyer)
     expect(box({ state: 'TX', kind: 'trustee', passedFrom: 'won' }, 'flip', 'trustee').text).toContain('the lender or trustee could rescind the sale for 15 days after it, for a reason the law lists (Property Code 51.016).');
-    expect(box({ state: 'CA', kind: 'trustee', passedFrom: 'owned' }, 'rent', 'trustee').text).toContain('and the buyer didn’t get the deed until then (Civil Code 2924m).');
+    expect(box({ state: 'CA', kind: 'trustee', passedFrom: 'owned' }, 'rent', 'trustee').text).toContain('and you didn’t get the deed until then (Civil Code 2924m).'); // (X1s, CL18-4: “you”, the reader was the buyer)
     expect(box({ state: 'TX', kind: 'trustee', passedFrom: 'won' }, 'flip', 'trustee').text).toContain('The sale’s payment rules that applied:');
   });
   it('passed from Researching keeps “Before you commit” and its to-dos in every kind (X1q, CC16-1)', () => {

@@ -336,6 +336,8 @@ export default function App() {
         // Already here: a link to a section of this page (e.g. /toolkit/buy-box) scrolls to it; others go to the top.
         // A link to a roadmap step on this page (Continue again): the roadmap opens the step and focuses it.
         if (new URLSearchParams(to.split('?')[1] ?? '').get('step')) { window.dispatchEvent(new CustomEvent('deedowl:navigate')); return; }
+        /* (X1s, CL18-3: a link to the step's buttons on this page (My plan's "Not sure where to start?" Start →): it lands again) */
+        if (/\/next$/.test(to.split('?')[0])) { window.dispatchEvent(new CustomEvent('deedowl:navigate')); return; }
         const requestedSection = new URLSearchParams(to.split('?')[1] ?? '').get('section');
         const sec = document.getElementById(requestedSection ?? to.split('?')[0].split('/').pop() ?? '');
         for (let p = sec; p; p = p.parentElement) if (p instanceof HTMLDetailsElement) p.open = true;

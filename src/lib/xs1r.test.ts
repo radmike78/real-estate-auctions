@@ -80,17 +80,17 @@ describe('item 2 (CC17-1): a California court deal passed after a win, with “N
 });
 
 describe('item 3 (CC17-2, CL17-6): the record boxes speak of the rule that applied, about the deal, with no to-dos', () => {
-  const LIVE = /\bYou get (a certificate|the deed)|you must pay|or the sale is void|Rents you collect|your money is tied up|you don’t get the deed|from a title search\.|Keep these with its records|keeps the rest/;
+  /* (X1s, CL18-4: “Rents you collected” is the record's past tense; the live box's present tense stays out) */ const LIVE = /\bYou get (a certificate|the deed)|you must pay|or the sale is void|Rents you collect\b|your money is tied up|you don’t get the deed|from a title search\.|Keep these with its records|keeps the rest/;
   const cases: [string, Partial<Deal> & { state: Deal['state']; kind: Deal['kind'] }, string, string[]][] = [
-    ['NV tax sale', { state: 'NV', kind: 'taxSale', passedFrom: 'won' }, 'flip', ['the buyer had to pay the city, town or county what was owed within 20 days after the sale, or the sale was void and the Treasurer could keep up to 10% of what the buyer paid (NRS 361.595(6)).']],
-    ['NV court', { state: 'NV', kind: 'court', passedFrom: 'owned' }, 'rent', ['had 1 year after the sheriff’s sale, at the buyer’s price plus 1% a month', 'The buyer got a certificate of sale first.']],
-    ['NV HOA', { state: 'NV', kind: 'hoa', passedFrom: 'won' }, 'flip', ['The buyer got a certificate of sale first.', 'the United States could redeem for 120 days after the sale, longer than the owner’s 60 days (26 U.S.C. 7425(d)).']],
-    ['UT IRS', { state: 'UT', kind: 'irs', passedFrom: 'won' }, 'flip', ['had 180 days after the IRS sale, at the buyer’s price plus 20% a year, compounded daily (26 U.S.C. 6337(b), 6622). The buyer got a certificate of sale first.']],
-    ['TX tax sale', { state: 'TX', kind: 'taxSale', passedFrom: 'won' }, 'flip', ['counted from the day the buyer’s deed was recorded', 'The buyer got the deed first.']],
-    ['TX HOA', { state: 'TX', kind: 'hoa', passedFrom: 'owned' }, 'rent', ['The buyer got the deed first, but until the period ended could sell it to no one but a redeeming owner (209.011(c), 82.113(g)).']],
-    ['CA trustee', { state: 'CA', kind: 'trustee', passedFrom: 'owned' }, 'rent', ['the sale wasn’t final for 15 days, or up to 45 days if an eligible bidder gave notice of intent to bid, and the buyer didn’t get the deed until then (Civil Code 2924m).']],
-    ['AZ court', { state: 'AZ', kind: 'court', passedFrom: 'won' }, 'flip', [`then ${AZ_LATER} could redeem, one after another, in a 5-day turn each.`, 'Rents the buyer collected meanwhile were the buyer’s, credited against that price', 'The buyer got a certificate of sale first, and the sheriff’s deed could come only after every period (12-1286).']],
-    ['UT court', { state: 'UT', kind: 'court', passedFrom: 'owned' }, 'rent', ['Rents the buyer collected meanwhile were the buyer’s, credited against that price (69C(i))', 'The buyer got a certificate of sale first.']],
+    ['NV tax sale', { state: 'NV', kind: 'taxSale', passedFrom: 'won' }, 'flip', [/* (X1s, CL18-4: “you”) */ 'you had to pay the city, town or county what was owed within 20 days after the sale, or the sale was void and the Treasurer could keep up to 10% of what you paid (NRS 361.595(6)).']],
+    ['NV court', { state: 'NV', kind: 'court', passedFrom: 'owned' }, 'rent', [/* (X1s, CL18-4) */ 'had 1 year after the sheriff’s sale, at your price plus 1% a month', 'You got a certificate of sale first.']],
+    ['NV HOA', { state: 'NV', kind: 'hoa', passedFrom: 'won' }, 'flip', [/* (X1s, CC18-2: passed from Won, not marked paid) */ 'If you paid, you got a certificate of sale first.', 'the United States could redeem for 120 days after the sale, longer than the owner’s 60 days (26 U.S.C. 7425(d)).']],
+    ['UT IRS', { state: 'UT', kind: 'irs', passedFrom: 'won' }, 'flip', [/* (X1s, CC18-2, CL18-4) */ 'had 180 days after the IRS sale, at your price plus 20% a year, compounded daily (26 U.S.C. 6337(b), 6622). If you paid, you got a certificate of sale first.']],
+    ['TX tax sale', { state: 'TX', kind: 'taxSale', passedFrom: 'won' }, 'flip', [/* (X1s, CC18-2, CL18-4) */ 'counted from the day your deed was recorded', 'If you paid, you got the deed first.']],
+    ['TX HOA', { state: 'TX', kind: 'hoa', passedFrom: 'owned' }, 'rent', [/* (X1s, CL18-4) */ 'You got the deed first, but until the period ended you could sell it to no one but a redeeming owner (209.011(c), 82.113(g)).']],
+    ['CA trustee', { state: 'CA', kind: 'trustee', passedFrom: 'owned' }, 'rent', ['the sale wasn’t final for 15 days, or up to 45 days if an eligible bidder gave notice of intent to bid, and you didn’t get the deed until then (Civil Code 2924m).' /* (X1s, CL18-4) */]],
+    ['AZ court', { state: 'AZ', kind: 'court', passedFrom: 'won' }, 'flip', [`then ${AZ_LATER} could redeem, one after another, in a 5-day turn each.`, /* (X1s, CL18-4, CC18-2) */ 'Rents you collected meanwhile were yours, credited against that price', 'If you paid, you got a certificate of sale first, and the sheriff’s deed could come only after every period (12-1286).']],
+    ['UT court', { state: 'UT', kind: 'court', passedFrom: 'owned' }, 'rent', [/* (X1s, CL18-4) */ 'Rents you collected meanwhile were yours, credited against that price (69C(i))', 'You got a certificate of sale first.']],
     ['CA tax sale', { state: 'CA', kind: 'taxSale', passedFrom: 'won' }, 'flip', ['the owner could redeem only until the close of business on the last business day before the sale started (R&T 3707).']],
   ];
   for (const [name, deal, plan, want] of cases) it(`${name}: past tense, about the deal and its buyer (X1r, CC17-2)`, () => {
@@ -166,11 +166,12 @@ describe('item 6 (CL17-1): “Open its step” and “Continue” land on the st
   it('the /next sections exist and focus the step’s button (X1r, CL17-1)', () => {
     expect(appSource).toContain('roadmap|backup|next))?$/');
     expect(appSource).toContain('owned|sale-day|next))?$/');
-    expect(toolkitSource).toContain("if (section === 'next') { const t = setTimeout(() => { const now = planNow(); focusStepButton(document.querySelector('.plan-now-plan .plan-now-actions'), now.task, document.getElementById('plan-now-head-plan')); }, 80);");
-    expect(dealPacketSource).toContain("if (section === 'next' && deal) { const t = setTimeout(() => focusStepButton(document.querySelector('.packet-next-actions'), dealNextTask(deal), document.getElementById('packet-next-head')), 80);");
+    /* (X1s, CL18-1, CL18-2: a question, or a step with no button of its own, lands on the step's words: My plan's h3, the packet's step paragraph) */
+    expect(toolkitSource).toContain("focusStepButton(document.querySelector('.plan-now-plan .plan-now-actions'), now.task, document.querySelector<HTMLElement>('.plan-now-plan .plan-now-task h3') ?? document.getElementById('plan-now-head-plan'))");
+    expect(dealPacketSource).toContain("focusStepButton(document.querySelector('.packet-next-actions'), dealNextTask(deal), document.getElementById('packet-next-step'))");
     expect(dealsSource).toContain("stepHasActions(t) ? planStepHref(t.href) : t.href}>Open its step in My plan");
     expect(dealsSource).toContain("stepHasActions(t) ? `#/deals/packet/${d.id}/next` : `#/deals/packet/${d.id}`");
-    expect(learnSource).toContain('deal && !t.openDeal && stepHasActions(t) ? planStepHref(t.href) : t.href');
+    expect(learnSource).toContain('deal ? stepLinkHref(t) : t.href'); // (X1s, CL18-1: stepLinkHref keeps openDeal and the step's own link)
   });
   it('planStepHref keeps only the property, and stepHasActions reads the step’s buttons (X1r, CL17-1)', () => {
     expect(planStepHref('#/toolkit/roadmap?deal=analyzed%3Ad1&step=a-pay')).toBe('#/toolkit/next?deal=analyzed%3Ad1');
