@@ -65,30 +65,31 @@ describe('item 2 (CC19-1, CL19-1): a win passed with no payment on record: every
   const won = { passedFrom: 'won' as const };
   it('AZ court (X1t, CL19-1)', () => {
     const t = box({ state: 'AZ', kind: 'court', ...won });
-    expect(t).toContain('If you paid, the price was your price plus 8%, plus the taxes and assessments you paid, with interest (A.R.S. 12-1282, 12-1285), and rents you collected meanwhile were yours, credited against that price; a written demand');
-    expect(t).toContain('If you paid, you got a certificate of sale first, and the sheriff’s deed could come only after every period (12-1286).');
+    expect(t).toContain(/* (X1u, CC20-1: the buy-back price, “If you paid” once) */ 'If you paid, you got a certificate of sale first, and the buy-back price was your price plus 8%, plus the taxes and assessments you paid, with interest (A.R.S. 12-1282, 12-1285), and rents you collected meanwhile were yours, credited against that price; a written demand');
+    expect(t).toContain(/* (X1u, CC20-1: the buy-back price, “If you paid” once) */ '(12-1288). The sheriff’s deed could come only after every period (12-1286).');
     expect(t).not.toMatch(/\. The price was your price|\. Rents you collected/);
   });
   it('UT court (X1t, CL19-1)', () => {
     const t = box({ state: 'UT', kind: 'court', ...won });
-    expect(t).toContain('had 180 days after the sheriff’s sale. If you paid, the price was your price plus 6%, plus the taxes, assessments, insurance, upkeep and repairs you paid, plus 6%, but only those you recorded notice of with the county recorder (URCP 69C(d), (e)), and rents you collected meanwhile were yours, credited against that price (69C(i));');
-    expect(t).toContain('If you paid, you got a certificate of sale first.');
+    expect(t).toContain(/* (X1u, CC20-1: the buy-back price, “If you paid” once) */ 'had 180 days after the sheriff’s sale. If you paid, you got a certificate of sale first, and the buy-back price was your price plus 6%, plus the taxes, assessments, insurance, upkeep and repairs you paid, plus 6%, but only those you recorded notice of with the county recorder (URCP 69C(d), (e)), and rents you collected meanwhile were yours, credited against that price (69C(i));');
+    expect(t).not.toContain(/* (X1u, CC20-1: the buy-back price, “If you paid” once) */ 'If you paid, you got a certificate of sale first.');
   });
   it('NV HOA, NV court and IRS (X1t, CL19-1)', () => {
-    expect(box({ state: 'NV', kind: 'hoa', ...won })).toContain('had 60 days after the HOA sale. If you paid, the price was your price plus 1% a month, plus the taxes, assessments, payments on liens from before the sale and needed upkeep you paid (NRS 116.31166(3)). If you paid, you got a certificate of sale first.');
-    expect(box({ state: 'NV', kind: 'court', ...won })).toContain('had 1 year after the sheriff’s sale. If you paid, the price was your price plus 1% a month, plus taxes, assessments and earlier liens you paid (NRS 21.200, 21.210). If you paid, you got a certificate of sale first.');
-    expect(box({ state: 'NV', kind: 'irs', ...won })).toContain('had 180 days after the IRS sale. If you paid, the price was your price plus 20% a year, compounded daily (26 U.S.C. 6337(b), 6622). If you paid, you got a certificate of sale first.');
+    expect(box({ state: 'NV', kind: 'hoa', ...won })).toContain(/* (X1u, CC20-1: the buy-back price, “If you paid” once) */ 'had 60 days after the HOA sale. If you paid, you got a certificate of sale first, and the buy-back price was your price plus 1% a month, plus the taxes, assessments, payments on liens from before the sale and needed upkeep you paid (NRS 116.31166(3)).');
+    expect(box({ state: 'NV', kind: 'court', ...won })).toContain(/* (X1u, CC20-1: the buy-back price, “If you paid” once) */ 'had 1 year after the sheriff’s sale. If you paid, you got a certificate of sale first, and the buy-back price was your price plus 1% a month, plus taxes, assessments and earlier liens you paid (NRS 21.200, 21.210).');
+    expect(box({ state: 'NV', kind: 'irs', ...won })).toContain(/* (X1u, CC20-1: the buy-back price, “If you paid” once) */ 'had 180 days after the IRS sale. If you paid, you got a certificate of sale first, and the buy-back price was your price plus 20% a year, compounded daily (26 U.S.C. 6337(b), 6622).');
   });
   it('NV tax: the SID payment too (X1t, CL19-1)', () => {
     const t = box({ state: 'NV', kind: 'taxSale', ...won });
     expect(t).toContain('but if you paid, a suit to recover it could be brought');
-    expect(t).toContain('certificate of sale, then, if you paid, you had to pay the city, town or county what was owed within 20 days after the sale, or the sale was void and the Treasurer could keep up to 10% of what you paid (NRS 361.595(6)).');
+    expect(t).toContain(/* (X1u, CC20-1) */ 'certificate of sale, then, if you paid the price, you also had to pay the city, town or county what was owed within 20 days after the sale, or the sale was void and the Treasurer could keep up to 10% of what you paid (NRS 361.595(6)).');
   });
   it('TX tax: the purchaser’s deed, and the price only if you paid (X1t, CC19-1)', () => {
     const t = box({ state: 'TX', kind: 'taxSale', ...won });
-    expect(t).toContain('or else 180 days, counted from the day the purchaser’s deed was recorded. If you paid, the price was your price plus the recording fee and the taxes and costs you paid');
+    expect(t).toContain(/* (X1u, CC20-1: the buy-back price, “If you paid” once) */ 'or else 180 days, counted from the day the purchaser’s deed was recorded. If you paid, you got the deed first, and the buy-back price was your price plus the recording fee and the taxes and costs you paid');
     expect(t).not.toContain('your deed was recorded');
-    expect(t).toContain('(Tax Code 34.21). If you paid, you got the deed first.');
+    expect(t).toContain(/* (X1u, CC20-1: the buy-back price, “If you paid” once) */ '(Tax Code 34.21).');
+    expect(t).not.toContain('If you paid, you got the deed first.');
   });
   it('CA tax: the rescission refund (X1t, CL19-1)', () => {
     expect(box({ state: 'CA', kind: 'taxSale', ...won })).toContain('The board could also rescind the sale; if you paid, you then got back only the price plus county interest');
@@ -112,7 +113,7 @@ describe('item 2 (CC19-1, CL19-1): a win passed with no payment on record: every
 
 describe('item 3 (CC19-2): Arizona court win with no payment row: the law’s deadline (A.R.S. 12-1624)', () => {
   it('the step (X1t, CC19-2)', () => {
-    for (const day of ['2027-01-06', '2027-01-20']) {
+    for (const day of [/* (X1u, CL20-1: Jan 6 is inside the 5 working days, to Jan 12, so it asks only after; xs1u.test.ts pins Jan 5–12) */ '2027-01-13', '2027-01-20']) {
       const r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'contract' }, [row('Sale day', '2027-01-05', true)], day);
       expect(r.t.label).toBe('Did you pay for 7 Elm St? An Arizona sheriff’s sale is paid in full, with the statutory fees, within 5 working days after the sale, unless the sheriff agrees in writing to more time (A.R.S. 12-1624). If you haven’t paid, contact the sheriff’s civil office and an attorney today. If the sheriff agreed in writing to a later deadline, enter it as the Payment deadline in Key dates.');
       expect(r.t.label).not.toMatch(/seller sets|sale notice\*/);

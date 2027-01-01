@@ -69,7 +69,7 @@ describe('item 1 (T13-1): a won sale not yet paid: the payment step leads; an op
       expect(r.t.label.endsWith(` ${k === 'lien' ? ALSO.replace('Title and liens', 'Title and other liens') : ALSO}`), `${st} ${k}`).toBe(true);
       expect(r.t.tick?.label, `${st} ${k}`).toMatch(/^I paid/);
       expect(kd(r), `${st} ${k}`).toMatch(/^Next: the payment.*\(see Your next action\)\.$/m);
-      expect(stageHint(stageOf(r.d), r.d), `${st} ${k}`).toBe(st === 'NV' && k === 'lien' ? 'You were picked: answer the payment question next.' : 'Nothing is marked paid yet: see Your next action about the payment.');
+      expect(stageHint(stageOf(r.d), r.d), `${st} ${k}`).toBe(st === 'NV' && k === 'lien' ? 'You were picked: answer the payment question next.' : /* (X1u, CL20-1: an Arizona sheriff's sale on Jan 8 is inside its 5 working days, to Jan 12) */ st === 'AZ' && k === 'court' ? 'The payment deadline is running: 5 working days after the sale (Jan 12, 2027*), unless the sheriff agrees in writing to more time (A.R.S. 12-1624). Then wait for the sheriff’s certificate of sale.' : 'Nothing is marked paid yet: see Your next action about the payment.');
       // (never dropped: the evidence log still lists it, and the download carries both)
       expect(evLines(r)).toMatch(/Open \(Title and (other )?liens\): Is there a federal tax lien\?/);
       expect(dealPacketText(r.d, r.p, r.now)).toContain(`NEXT ACTION: ${r.t.label.slice(0, 40)}`);

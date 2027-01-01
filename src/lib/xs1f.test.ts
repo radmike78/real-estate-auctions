@@ -152,7 +152,7 @@ describe('item 6, CX5-F2: URCP 69C(i)(2)’s suit, where Arizona’s 12-1288(C) 
   it('wait step, Key dates row and ended step', () => {
     const SUIT = 'if you don’t serve it within 30 days after the request, they can sue within 60 days after the request to compel one, and the period then runs until 21 days after the court’s order (69C(i)(2))';
     const u = seed({ id: 'u', state: 'UT', kind: 'court', stage: 'closed' }, ct('2026-05-01'), '2026-06-01');
-    expect(task(u, 'redemption-wait').produces).toContain(SUIT);
+    expect(task(u, 'redemption-wait').produces).toContain(/* (X1u, CL20-4: the wait step's sentence split, every word kept) */ SUIT.replace(/^if/, 'If'));
     expect(dateGuide(u.d).find((g) => g.what === 'Redemption period ends')!.todo).toContain(SUIT);
     const e = seed({ id: 'u', state: 'UT', kind: 'court', stage: 'closed' }, ct('2026-05-01'), '2026-12-18');
     expect(e.t.label).toContain('; if you didn’t serve it within 30 days after the request, they can sue within 60 days after the request to compel one, and the period then runs until 21 days after the court’s order (URCP 69C(i)(2)).');

@@ -189,7 +189,7 @@ describe('item 3 (CC18-1): an Arizona owner’s period ending on a weekend or ho
     expect(certEndNote(w.d, w.now)).toBe(' (the owner’s redemption period ended Nov 4, 2026; then each later lien creditor may redeem in a 5-day turn, A.R.S. 12-1282(C), and the deed comes only after every turn, 12-1286(A))');
     expect(azSafeEndWords(w.d, w.now)).toBe('');
     const u = seed({ id: 'u', state: 'UT', kind: 'court', stage: 'closed', plan: 'flip' }, AZ_CT('2026-05-01', '2026-05-05'), '2026-11-02');
-    expect(certEndNote(u.d, u.now)).toMatch(/^ \(the redemption period ends [A-Z][a-z]{2} \d+, 2026\)$/);
+    expect(certEndNote(u.d, u.now)).toMatch(/* (X1u, CL20-3: a past end says ended) */ /^ \(the redemption period ended [A-Z][a-z]{2} \d+, 2026\)$/);
     expect(azSafeEndWords(u.d, u.now)).toBe('');
   });
 });
@@ -198,7 +198,8 @@ describe('items 4, 5 and 8 (CC18-2, CC18-3, CL18-4): the record boxes', () => {
   const box = (deal: Partial<Deal> & { state: Deal['state']; kind: Deal['kind'] }, plan: string, dates: Row[] = [row('Sale day', '2026-12-01', true)]) => { seed({ id: 's', stage: 'passed', ...deal }, dates, '2027-01-08'); return html(deal.state, deal.kind, plan).text; };
   it('a win passed with no payment on record: the certificate and the deed only “if you paid” (X1s, CC18-2)', () => {
     const t = box({ state: 'AZ', kind: 'court', passedFrom: 'won' }, 'rent');
-    expect(t).toContain('If you paid, you got a certificate of sale first, and the sheriff’s deed could come only after every period (12-1286).');
+    expect(t).toContain(/* (X1u, CC20-1: “If you paid” once, with the buy-back price) */ 'If you paid, you got a certificate of sale first, and the buy-back price was your price plus 8%');
+    expect(t).toContain('The sheriff’s deed could come only after every period (12-1286).');
     expect(box({ state: 'NV', kind: 'trustee', passedFrom: 'won' }, 'flip')).toContain('but a challenge window applied if you paid: 30 days after the trustee’s deed was recorded');
     expect(box({ state: 'AZ', kind: 'trustee', passedFrom: 'won' }, 'flip')).toContain('trustee’s sale: if you paid, the trustee’s deed conveyed the title');
     expect(box({ state: 'CA', kind: 'hoa', passedFrom: 'won' }, 'flip')).toContain('If you paid, the trustee’s deed came after that period, if no one redeemed (CCP 729.080(a)).');

@@ -19,7 +19,7 @@ import { PROGRESS_EVENT } from '../lib/roadmapState';
 import { planNow } from '../lib/planNext';
 import { focusStepButton } from './stepFocus';
 import TaskActions from './TaskActions';
-import StepText from './StepText';
+import StepText, { ProducesText } from './StepText';
 import StageSelect from './StageSelect';
 import { OWNED_EVENT } from '../lib/owned';
 
@@ -206,7 +206,7 @@ export default function DealPacketPage({ dealId, section }: { dealId: string; se
       <div className="packet-next">
         <h2 id="packet-next-head" className="packet-next-head" tabIndex={-1}>Your next action</h2>
         {/* (X1o, CL14-1, CL14-2, T14-2: a question that waits behind the step is its own paragraph, after the step's own link, with its own) */}
-        <p id="packet-next-step" aria-live="polite"><StepText text={nextLabel} state={deal.state} />{next.urgent ? (/[?.!]$/.test(nextLabel) ? '' : '.') : <>{/[?.!]$/.test(nextLabel) ? '' : '.'} <span className="muted">You’ll have: {next.produces}.</span></>}{' '}
+        <p id="packet-next-step" aria-live="polite"><StepText text={nextLabel} state={deal.state} />{next.urgent ? (/[?.!]$/.test(nextLabel) ? '' : '.') : <>{/[?.!]$/.test(nextLabel) ? '' : '.'} <span className="muted">{/* (X1u, CL20-4) */}<ProducesText lead="You’ll have: " produces={next.produces} state={deal.state} end="." /></span></>}{' '}
           {next.openDeal ? <a href="#/analyze" onClick={(e) => { e.preventDefault(); openDeal(deal); }}>Open in Analyze&nbsp;→</a>
             : next.setStage ? <button type="button" className="linkish" onClick={() => { setDealStage(deal.id, next.setStage!); setP(loadPacket(key)); focusNext(); }}>Do it now&nbsp;→</button>
             : next.key === 'qa-wait' ? <button type="button" className="linkish" onClick={() => toTheirAnswer()}>Record their answer&nbsp;↓</button>
