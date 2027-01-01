@@ -52,14 +52,14 @@ describe('item 1 (CL20-1, T20-1): an Arizona sheriff’s sale won, no Payment de
     expect(azCourtPayDay('')).toBe('');
   });
   const sale = [row('Sale day', '2027-01-05', true)];
-  const lead = 'Pay for 7 Elm St by Jan 12, 2027*. An Arizona sheriff’s sale is paid in full, with the statutory fees, within 5 working days after the sale, unless the sheriff agrees in writing to more time (A.R.S. 12-1624). Counting the days after the sale on Jan 5, 2027, and skipping Saturdays, Sundays and Arizona legal holidays (A.R.S. 1-301), the 5th working day is Jan 12, 2027. No statute defines “working day”, so confirm the day with the sheriff’s civil office*. Enter Jan 12, 2027, or a later day the sheriff agreed to in writing, as the Payment deadline in Key dates.';
+  const lead = 'Pay for 7 Elm St by Jan 12, 2027*. An Arizona sheriff’s sale is paid in full, with the statutory fees, within 5 working days after the sale, unless the sheriff agrees in writing to more time (A.R.S. 12-1624). Counting the days after the sale on Jan 5, 2027, and skipping Saturdays, Sundays and Arizona legal holidays (A.R.S. 1-301), the 5th working day is Jan 12, 2027. ' + /* (X1v, CC21-1) */ 'A.R.S. 12-1624 doesn’t define “working day”, so confirm the day with the sheriff’s civil office*. Enter Jan 12, 2027, or a later day the sheriff agreed to in writing, as the Payment deadline in Key dates.';
   it('from the sale day through Jan 12: pay by that day, offered as the Payment deadline; no “today”, attorney or “didn’t pay in time”', () => {
     for (const day of ['2027-01-05', '2027-01-06', '2027-01-08', '2027-01-11']) {
       const r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'contract' }, sale, day);
       expect(r.t.label).toBe(lead);
       expect(r.t.label).not.toMatch(/today|attorney|Did you pay/);
       expect(r.t.advance2).toBeUndefined();
-      expect(r.t.redate).toEqual({ label: 'Enter Jan 12, 2027 as the Payment deadline', row: 'Payment deadline', when: '2027-01-12', who: 'The sheriff' });
+      expect(r.t.redate).toEqual({ label: 'Enter Jan 12, 2027 as the Payment deadline', row: 'Payment deadline', when: '2027-01-12', who: /* (X1v, CC21-2: the reader's own entry) */ '' });
       expect(r.t.tick?.label).toBe('I paid: mark it handled');
       // (counted down only on the day before and the day itself; until then “You’ll have”, as on the sale day)
       expect(r.t.days).toBe(day === '2027-01-11' ? 1 : undefined);
@@ -81,7 +81,7 @@ describe('item 1 (CL20-1, T20-1): an Arizona sheriff’s sale won, no Payment de
   it('after Jan 12: the late wording and “I didn’t pay in time”, as before', () => {
     for (const day of ['2027-01-13', '2027-01-20']) {
       const r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'contract' }, sale, day);
-      expect(r.t.label).toBe('Did you pay for 7 Elm St? An Arizona sheriff’s sale is paid in full, with the statutory fees, within 5 working days after the sale, unless the sheriff agrees in writing to more time (A.R.S. 12-1624). If you haven’t paid, contact the sheriff’s civil office and an attorney today. If the sheriff agreed in writing to a later deadline, enter it as the Payment deadline in Key dates.');
+      expect(r.t.label).toBe(/* (X1v, CL21-6: the day that passed is named) */ 'Did you pay for 7 Elm St? The payment was due by Jan 12, 2027*, the 5th working day after the sale (A.R.S. 12-1624). An Arizona sheriff’s sale is paid in full, with the statutory fees, within 5 working days after the sale, unless the sheriff agrees in writing to more time (A.R.S. 12-1624). If you haven’t paid, contact the sheriff’s civil office and an attorney today. If the sheriff agreed in writing to a later deadline, enter it as the Payment deadline in Key dates.');
       expect(r.t.advance2?.label).toBe('I didn’t pay in time: mark it passed');
       expect(r.t.redate).toBeUndefined();
       expect(unpaidAfterSale(r.d, r.now)).toBe('state');
@@ -91,22 +91,22 @@ describe('item 1 (CL20-1, T20-1): an Arizona sheriff’s sale won, no Payment de
   });
   it('a holiday in the window is named (Jan 12 sale: MLK Day)', () => {
     const r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'contract' }, [row('Sale day', '2027-01-12', true)], '2027-01-14');
-    expect(r.t.label).toContain('(A.R.S. 1-301; Jan 18, 2027 is a legal holiday), the 5th working day is Jan 20, 2027.');
+    expect(r.t.label).toContain(/* (X1v, CC21-3: the day named as X1u's item 7 names one, in its own sentence) */ '(A.R.S. 1-301), the 5th working day is Jan 20, 2027. Monday, Jan 18, 2027, is an Arizona legal holiday.');
     expect(r.t.label).toMatch(/^Pay for 7 Elm St by Jan 20, 2027\*\./);
   });
   it('a blank Payment deadline row counts as none; a dated one keeps its own step', () => {
     const r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'contract' }, [...sale, row('Payment deadline')], '2027-01-06');
     expect(r.t.label).toBe(lead);
     const t = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'contract' }, [...sale, row('Payment deadline', '2027-01-12', false, 'The sheriff')], '2027-01-06');
-    expect(t.t.label).toBe('In 6 days: Payment deadline for 7 Elm St (who: The sheriff).');
+    expect(t.t.label).toBe(/* (X1v, T21-1: a dated row's pay step names its day; this one is the site's count, so it stays asterisked) */ 'Pay for 7 Elm St by its payment deadline (Jan 12, 2027), in 6 days. That’s the 5th working day after the sale (A.R.S. 12-1624)*; confirm the day with the sheriff’s civil office*. Mark it paid once you have.');
   });
   it('Analyze says the same day', () => {
     const r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'contract' }, sale, '2027-01-06');
     const t = analyze(r);
-    expect(t).toContain('You won it. An Arizona sheriff’s sale is paid in full, with the statutory fees, within 5 working days after the sale, unless the sheriff agrees in writing to more time (A.R.S. 12-1624): pay by Jan 12, 2027*, the 5th working day after it. No statute defines “working day”, so confirm the day with the sheriff’s civil office*; enter it, or a later day the sheriff agreed to in writing, as the Payment deadline in its deal packet’s Key dates, and mark it paid there.');
+    expect(t).toContain('You won it. An Arizona sheriff’s sale is paid in full, with the statutory fees, within 5 working days after the sale, unless the sheriff agrees in writing to more time (A.R.S. 12-1624): pay by Jan 12, 2027*, ' + /* (X1v, CL21-5, CC21-1) */ 'the 5th working day after the Jan 5, 2027 sale. A.R.S. 12-1624 doesn’t define “working day”, so confirm the day with the sheriff’s civil office*; enter that day, or a later day the sheriff agreed to in writing, as the Payment deadline in its deal packet’s Key dates, and mark it paid there.');
     expect(t).not.toContain('an attorney today');
     const late = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'contract' }, sale, '2027-01-13');
-    expect(analyze(late)).toContain('You won it, and nothing is marked paid. An Arizona sheriff’s sale is paid in full, with the statutory fees, within 5 working days after the sale, unless the sheriff agrees in writing to more time (A.R.S. 12-1624): if you haven’t paid, contact the sheriff’s civil office and an attorney today');
+    expect(analyze(late)).toContain(/* (X1v, CL21-6) */ 'You won it, and nothing is marked paid. The payment was due by Jan 12, 2027*, the 5th working day after the sale (A.R.S. 12-1624). An Arizona sheriff’s sale is paid in full, with the statutory fees, within 5 working days after the sale, unless the sheriff agrees in writing to more time (A.R.S. 12-1624): if you haven’t paid, contact the sheriff’s civil office and an attorney today');
   });
   it('other states and kinds: unchanged', () => {
     const u = seed({ id: 'u', state: 'UT', kind: 'court', stage: 'contract' }, [row('Sale day', '2027-01-05', true)], '2027-01-06');

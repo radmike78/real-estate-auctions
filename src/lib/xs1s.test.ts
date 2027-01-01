@@ -234,7 +234,8 @@ describe('items 4, 5 and 8 (CC18-2, CC18-3, CL18-4): the record boxes', () => {
 describe('item 6 (CC18-4): Arizona court, won and not yet paid: the payment deadline only (A.R.S. 12-1624)', () => {
   it('the stage line (X1s, CC18-4)', () => {
     const r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'contract' }, [row('Sale day', '2027-01-05', true), row('Payment deadline', '2027-01-12', false, 'Me')], '2027-01-06');
-    expect(stageHint('contract', r.d)).toBe('The payment deadline is running: 5 working days after the sale, unless the sheriff agrees in writing to more time (A.R.S. 12-1624). Then wait for the sheriff’s certificate of sale.');
+    // (X1v, CC21-2: the row is the site's own count, the 5th working day after the sale: the line names it, asterisked)
+    expect(stageHint('contract', r.d)).toBe('The payment deadline is running: 5 working days after the sale (Jan 12, 2027*), unless the sheriff agrees in writing to more time (A.R.S. 12-1624). Then wait for the sheriff’s certificate of sale.');
     expect(stageHint('contract', r.d)).not.toMatch(/recording/);
     const u = seed({ id: 'u', state: 'UT', kind: 'court', stage: 'contract' }, [row('Sale day', '2027-01-05', true), row('Payment deadline', '2027-01-12', false, 'Me')], '2027-01-06');
     expect(stageHint('contract', u.d)).toBe('Payment and recording deadlines are running.');
