@@ -61,7 +61,8 @@ describe('item 1 (T16-1): My plan’s “Not sure where to start?” first resul
   it('ToolkitPage passes stepHead, and My plan’s stage list drops the “Also” too (X1q, T16-1)', () => {
     expect(toolkitSource).toMatch(/toolkitConfig\(\(\(\) => \{ const now = planNow\(\); const t = now\.task; return \{ [^}]*label: stepHead\(t, now\.deal\)/);
     expect(toolkitSource).not.toMatch(/return \{ label: t\.label, href: t\.href \}/);
-    expect(planNextSource).toMatch(/withoutAlso\(t, t\.label\)\}\{t\.done && t\.doneLabel/);
+    // (X1w, T22-3: the list shows a passed Payment deadline's words, listLabel, while another step leads; still without its “Also”)
+    expect(planNextSource).toMatch(/withoutAlso\(t, \/\* [^*]*\*\/ t\.key !== task\.key && t\.listLabel \? t\.listLabel : t\.label\)\}\{t\.done && t\.doneLabel/);
   });
   it('the AZ court stage list’s ask step (it is Your next action) carries the Also only on Your next action (X1q, T16-1)', () => {
     const r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'closed', plan: 'flip' }, AZ_AFTER, '2026-11-04', {}, evq('occupancy', 'redeemed'));

@@ -68,7 +68,7 @@ describe('item 1 (CC21-1, MED): “A.R.S. 12-1624 doesn’t define “working da
 describe('item 2 (CC21-2, T21-1): “Enter <day> as the Payment deadline”: the reader’s own entry; the count stays asterisked', () => {
   it('the button saves no “The sheriff”', () => {
     const r = seed(AZC, SALE, '2027-01-08');
-    expect(r.t.redate).toEqual({ label: 'Enter Jan 12, 2027 as the Payment deadline', row: 'Payment deadline', when: '2027-01-12', who: '' });
+    expect(r.t.redate).toEqual({ label: 'Enter Jan 12, 2027 as the Payment deadline', row: 'Payment deadline', when: '2027-01-12', who: /* (X1w, CC22-1: who “Me”) */ 'Me' });
   });
   it('after the press, at any distance: “Pay for <name> by its payment deadline (<day>)…”, the count asterisked', () => {
     // (the row the button writes: the day, no who, open)
@@ -98,11 +98,11 @@ describe('item 2 (CC21-2, T21-1): “Enter <day> as the Payment deadline”: the
   });
   it('a later day the sheriff agreed to (typed): named, not asterisked as the count', () => {
     const r = seed(AZC, [...SALE, row('Payment deadline', '2027-01-20', false, 'The sheriff')], '2027-01-08');
-    expect(r.t.label).toBe('Pay for 7 Elm St by its payment deadline (Jan 20, 2027), in 12 days. Mark it paid once you have.');
-    expect(stageHint('contract', r.d)).toBe('The payment deadline is running: 5 working days after the sale, unless the sheriff agrees in writing to more time (A.R.S. 12-1624). Then wait for the sheriff’s certificate of sale.');
+    expect(r.t.label).toBe(/* (X1w, CC22-2: the count and the rule named too) */ 'Pay for 7 Elm St by its payment deadline (Jan 20, 2027), in 12 days. The 5th working day after the sale is Jan 12, 2027*; a later day applies only if the sheriff agreed to it in writing (A.R.S. 12-1624). Mark it paid once you have.');
+    expect(stageHint('contract', r.d)).toBe(/* (X1w, CL22-1: the count named while it runs) */ 'The payment deadline is running: 5 working days after the sale (Jan 12, 2027*), unless the sheriff agrees in writing to more time (A.R.S. 12-1624). Then wait for the sheriff’s certificate of sale.');
     expect(analyze(r)).toContain('by its payment deadline, Jan 20, 2027, then mark it paid in its deal packet.');
     const near = seed(AZC, [...SALE, row('Payment deadline', '2027-01-14', false, 'The sheriff')], '2027-01-10');
-    expect(near.t.label).toBe('Pay for 7 Elm St by its payment deadline (Jan 14, 2027), in 4 days. Mark it paid once you have.');
+    expect(near.t.label).toBe(/* (X1w, CC22-2) */ 'Pay for 7 Elm St by its payment deadline (Jan 14, 2027), in 4 days. The 5th working day after the sale is Jan 12, 2027*; a later day applies only if the sheriff agreed to it in writing (A.R.S. 12-1624). Mark it paid once you have.');
   });
   it('a passed dated row still asks “Did you pay…?”; other states unchanged', () => {
     const r = seed(AZC, [...SALE, row('Payment deadline', '2027-01-12')], '2027-01-13');
@@ -232,11 +232,11 @@ describe('item 9 (CL21-6): after the day, the late step names it', () => {
   it('Sale day in, no dated Payment deadline', () => {
     for (const day of ['2027-01-13', '2027-01-20']) {
       const r = seed(AZC, SALE, day);
-      const want = 'Did you pay for 7 Elm St? The payment was due by Jan 12, 2027*, the 5th working day after the sale (A.R.S. 12-1624). An Arizona sheriff’s sale is paid in full, with the statutory fees, within 5 working days after the sale, unless the sheriff agrees in writing to more time (A.R.S. 12-1624). If you haven’t paid, contact the sheriff’s civil office and an attorney today. If the sheriff agreed in writing to a later deadline, enter it as the Payment deadline in Key dates.';
+      const want = /* (X1w, CL22-3: 12-1624 once) */ 'Did you pay for 7 Elm St? The payment was due by Jan 12, 2027*, the 5th working day after the sale: an Arizona sheriff’s sale is paid in full, with the statutory fees, by then, unless the sheriff agrees in writing to more time (A.R.S. 12-1624). If you haven’t paid, contact the sheriff’s civil office and an attorney today. If the sheriff agreed in writing to a later deadline, enter it as the Payment deadline in Key dates.';
       expect(r.t.label).toBe(want);
       expect(home(r)).toContain(want);
       expect(dealPacketText(r.d, r.p, r.now)).toContain(`NEXT ACTION: ${want}`);
-      expect(analyze(r)).toContain('You won it, and nothing is marked paid. The payment was due by Jan 12, 2027*, the 5th working day after the sale (A.R.S. 12-1624). An Arizona sheriff’s sale');
+      expect(analyze(r)).toContain(/* (X1w, CL22-3) */ 'You won it, and nothing is marked paid. The payment was due by Jan 12, 2027*, the 5th working day after the sale: an Arizona sheriff’s sale');
       expect(unpaidAfterSale(r.d, r.now)).toBe('state');
     }
     // (the MLK Day sale: its own day)

@@ -144,7 +144,7 @@ export default function PlanNext({ variant, helper }: { variant: 'plan' | 'home'
             {now.tasks.map((t) => (
               <li key={t.key} className={t.done ? 'done' : t.key === task.key ? 'now' : undefined}>
                 <span className="plan-now-mark" aria-hidden>{t.done ? '✓' : t.key === task.key ? '→' : '○'}</span>
-                <span>{/* (X1q, T16-1: a stage task that is Your next action never shows its “Also” here) */ withoutAlso(t, t.label)}{t.done && t.doneLabel ? <span className="plan-now-done-note"> ({t.doneLabel})</span> : t.done ? <span className="sr-only"> (done)</span> : t.key === task.key ? <span className="sr-only"> (next)</span> : null}</span>
+                <span>{/* (X1q, T16-1: a stage task that is Your next action never shows its “Also” here) */ withoutAlso(t, /* (X1w, T22-3: a passed Payment deadline's words, as the step that leads says them) */ t.key !== task.key && t.listLabel ? t.listLabel : t.label)}{t.done && t.doneLabel ? <span className="plan-now-done-note"> ({t.doneLabel})</span> : t.done ? <span className="sr-only"> (done)</span> : t.key === task.key ? <span className="sr-only"> (next)</span> : null}</span>
               </li>
             ))}
           </ol></details>

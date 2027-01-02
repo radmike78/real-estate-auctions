@@ -115,7 +115,7 @@ describe('item 3 (CC19-2): Arizona court win with no payment row: the law’s de
   it('the step (X1t, CC19-2)', () => {
     for (const day of [/* (X1u, CL20-1: Jan 6 is inside the 5 working days, to Jan 12, so it asks only after; xs1u.test.ts pins Jan 5–12) */ '2027-01-13', '2027-01-20']) {
       const r = seed({ id: 'a', state: 'AZ', kind: 'court', stage: 'contract' }, [row('Sale day', '2027-01-05', true)], day);
-      expect(r.t.label).toBe(/* (X1v, CL21-6: the day that passed is named) */ 'Did you pay for 7 Elm St? The payment was due by Jan 12, 2027*, the 5th working day after the sale (A.R.S. 12-1624). An Arizona sheriff’s sale is paid in full, with the statutory fees, within 5 working days after the sale, unless the sheriff agrees in writing to more time (A.R.S. 12-1624). If you haven’t paid, contact the sheriff’s civil office and an attorney today. If the sheriff agreed in writing to a later deadline, enter it as the Payment deadline in Key dates.');
+      expect(r.t.label).toBe(/* (X1v, CL21-6: the day that passed is named; X1w, CL22-3: 12-1624 once) */ 'Did you pay for 7 Elm St? The payment was due by Jan 12, 2027*, the 5th working day after the sale: an Arizona sheriff’s sale is paid in full, with the statutory fees, by then, unless the sheriff agrees in writing to more time (A.R.S. 12-1624). If you haven’t paid, contact the sheriff’s civil office and an attorney today. If the sheriff agreed in writing to a later deadline, enter it as the Payment deadline in Key dates.');
       expect(r.t.label).not.toMatch(/seller sets|sale notice\*/);
     }
   });

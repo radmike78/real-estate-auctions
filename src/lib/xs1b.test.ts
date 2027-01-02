@@ -47,7 +47,10 @@ describe('X1b TX1-F1: a dated payment deadline that has passed asks "Did you pay
   ];
   it.each(cases)('%s %s: the question, the state’s words and both answers', (st, kind, words) => {
     const { t } = win(st, kind);
-    expect(t.label.startsWith('Did you pay for 7 Elm St? Payment was due Jun 3, 2026. If you haven’t paid, contact ')).toBe(true);
+    // (X1w, CC22-3, CL22-2: an Arizona sheriff's sale's row on or before the site's count (Jun 9, 2026 for a Jun 2 sale), with
+    //  that count passed too, names the count and the 12-1624 rule, as the no-row late step does)
+    if (st === 'AZ' && kind === 'court') expect(t.label.startsWith('Did you pay for 7 Elm St? The payment was due by Jun 9, 2026*, the 5th working day after the sale: an Arizona sheriff’s sale is paid in full, with the statutory fees, by then, unless the sheriff agrees in writing to more time (A.R.S. 12-1624). If you haven’t paid, contact ')).toBe(true);
+    else expect(t.label.startsWith('Did you pay for 7 Elm St? Payment was due Jun 3, 2026. If you haven’t paid, contact ')).toBe(true);
     expect(t.label).toContain(words);
     expect(t.advance2?.label).toBe(PASS);
     expect(t.advance2?.stage).toBe('passed');
