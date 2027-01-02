@@ -4,7 +4,7 @@ import { workStorage as localStorage } from '../lib/workStorage';
 import { useEffect, useState, type ReactNode } from 'react';
 import '../styles/r8-plan.css';
 import { loadDeals, openDeal, type Deal, type DealStage } from '../lib/analyze';
-import { withoutAlso, taskHeadParts, sealedBid, nextOpenDeal, stageTasks, deadlinePassed, needsAnswerNow, pressingWeight, dealNextTask, finishedDeal, setDealStage, STAGE_STEPS, wayOf, stageHint, stageLabel, type PlanTask, stageOf, sellerName, owedAfterPass, handOffNote } from '../lib/dealStage';
+import { withoutAlso, taskHeadParts, sealedBid, nextOpenDeal, stageTasks, deadlinePassed, needsAnswerNow, pressingWeight, dealNextTask, finishedDeal, setDealStage, STAGE_STEPS, wayOf, stageHint, stageLabel, type PlanTask, stageOf, sellerName, owedAfterPass, handOffNote, listIsNext } from '../lib/dealStage';
 import { EVIDENCE_AREAS, EVIDENCE_EVENT, loadLog } from '../lib/evidence';
 import { PLAN_EVENT } from '../lib/myPlan';
 import { OWNED_EVENT } from '../lib/owned';
@@ -142,9 +142,9 @@ export default function PlanNext({ variant, helper }: { variant: 'plan' | 'home'
           <h4>{stageLabel(stage, deal)}: {deal.name}</h4>
           <details><summary>See all tasks in this stage</summary><ol className="plan-now-tasks">
             {now.tasks.map((t) => (
-              <li key={t.key} className={t.done ? 'done' : t.key === task.key ? 'now' : undefined}>
-                <span className="plan-now-mark" aria-hidden>{t.done ? '✓' : t.key === task.key ? '→' : '○'}</span>
-                <span>{/* (X1q, T16-1: a stage task that is Your next action never shows its “Also” here) */ withoutAlso(t, /* (X1w, T22-3: a passed Payment deadline's words, as the step that leads says them) */ t.key !== task.key && t.listLabel ? t.listLabel : t.label)}{t.done && t.doneLabel ? <span className="plan-now-done-note"> ({t.doneLabel})</span> : t.done ? <span className="sr-only"> (done)</span> : t.key === task.key ? <span className="sr-only"> (next)</span> : null}</span>
+              <li key={t.key} className={t.done ? 'done' : listIsNext(t, task) ? 'now' : undefined}>
+                <span className="plan-now-mark" aria-hidden>{t.done ? '✓' : /* (X1x, CL23-2: also the pay task its Payment deadline's step is working on) */ listIsNext(t, task) ? '→' : '○'}</span>
+                <span>{/* (X1q, T16-1: a stage task that is Your next action never shows its “Also” here) */ withoutAlso(t, /* (X1w, T22-3: a passed Payment deadline's words, as the step that leads says them; X1x, CL23-3: short words, even while it leads) */ !t.done && t.listLabel ? t.listLabel : t.label)}{t.done && t.doneLabel ? <span className="plan-now-done-note"> ({t.doneLabel})</span> : t.done ? <span className="sr-only"> (done)</span> : listIsNext(t, task) ? <span className="sr-only"> (next)</span> : null}</span>
               </li>
             ))}
           </ol></details>

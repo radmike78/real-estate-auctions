@@ -1519,9 +1519,10 @@ const withDefault = (t: string, c?: SettledContext) => { const w = defaultWords(
 export const overdueIntro = (d: Deal): string => {
   // Only while picked or won and not yet paid (never at Researching, Passed or after).
   const when = (d.kind === 'lien' ? stageOf(d) === 'contract' && !paidAtWin(d) : pricePhase(d) === 'owed') ? paymentPassed(d) : '';
+  // (X1w, CC22-3, CL22-2, T22-2: an Arizona sheriff's sale whose row the count doesn't extend: the count named, asterisked.
+  //  X1x, CC23-3, CL23-1: also a later row still open once the count has passed.)
+  { const az = d.kind !== 'lien' && pricePhase(d) === 'owed' ? azCourtRowOverdue(d) : ''; if (az) return az; }
   if (!when) return '';
-  // (X1w, CC22-3, CL22-2, T22-2: an Arizona sheriff's sale whose row the count doesn't extend: the count named, asterisked.)
-  { const az = azCourtRowOverdue(d); if (az) return az; }
   return d.kind === 'lien'
     ? (d.state === 'NV'
       ? `You were picked, and the payment deadline (${prettyDay(when)}) has passed. If you paid, mark it handled in Key dates. If you didn’t pay, the parcel is offered again or goes to the city or county (NRS 271.560), so the certificate isn’t yours: mark the deal passed${d.county === 'Clark' ? '. If you were an alternate and it went to someone else, mark the deal passed too' : ''}. Ask ${sellerName(d.kind, d.state)} if you’re unsure.`

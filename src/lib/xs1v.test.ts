@@ -98,11 +98,11 @@ describe('item 2 (CC21-2, T21-1): “Enter <day> as the Payment deadline”: the
   });
   it('a later day the sheriff agreed to (typed): named, not asterisked as the count', () => {
     const r = seed(AZC, [...SALE, row('Payment deadline', '2027-01-20', false, 'The sheriff')], '2027-01-08');
-    expect(r.t.label).toBe(/* (X1w, CC22-2: the count and the rule named too) */ 'Pay for 7 Elm St by its payment deadline (Jan 20, 2027), in 12 days. The 5th working day after the sale is Jan 12, 2027*; a later day applies only if the sheriff agreed to it in writing (A.R.S. 12-1624). Mark it paid once you have.');
+    expect(r.t.label).toBe(/* (X1w, CC22-2: the count and the rule named too) */ 'Pay for 7 Elm St by its payment deadline (Jan 20, 2027), in 12 days. The 5th working day after the sale is Jan 12, 2027*; a later day applies only if the sheriff agreed to it in writing (A.R.S. 12-1624)*. Mark it paid once you have.'); // (X1x, CC23-2: asterisked)
     expect(stageHint('contract', r.d)).toBe(/* (X1w, CL22-1: the count named while it runs) */ 'The payment deadline is running: 5 working days after the sale (Jan 12, 2027*), unless the sheriff agrees in writing to more time (A.R.S. 12-1624). Then wait for the sheriff’s certificate of sale.');
     expect(analyze(r)).toContain('by its payment deadline, Jan 20, 2027, then mark it paid in its deal packet.');
     const near = seed(AZC, [...SALE, row('Payment deadline', '2027-01-14', false, 'The sheriff')], '2027-01-10');
-    expect(near.t.label).toBe(/* (X1w, CC22-2) */ 'Pay for 7 Elm St by its payment deadline (Jan 14, 2027), in 4 days. The 5th working day after the sale is Jan 12, 2027*; a later day applies only if the sheriff agreed to it in writing (A.R.S. 12-1624). Mark it paid once you have.');
+    expect(near.t.label).toBe(/* (X1w, CC22-2) */ 'Pay for 7 Elm St by its payment deadline (Jan 14, 2027), in 4 days. The 5th working day after the sale is Jan 12, 2027*; a later day applies only if the sheriff agreed to it in writing (A.R.S. 12-1624)*. Mark it paid once you have.'); // (X1x, CC23-2: asterisked)
   });
   it('a passed dated row still asks “Did you pay…?”; other states unchanged', () => {
     const r = seed(AZC, [...SALE, row('Payment deadline', '2027-01-12')], '2027-01-13');
